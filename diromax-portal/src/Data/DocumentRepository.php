@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 final class DocumentRepository {
 
 	/** Columns returned by every read. */
-	private const COLUMNS = 'id, public_id, case_id, update_id, kind, title, original_name, stored_name, mime, size, sha256, key_version, visible, created_at, uploaded_by, sign_required, request_id, sign_page, sign_spot, signed_from';
+	private const COLUMNS = 'id, public_id, case_id, update_id, kind, title, original_name, stored_name, mime, size, sha256, key_version, visible, created_at, uploaded_by, sign_required, request_id, sign_page, sign_spot, signed_from, sign_marks';
 
 	/**
 	 * Constructor.
@@ -29,9 +29,9 @@ final class DocumentRepository {
 	/**
 	 * Insert metadata for a stored file.
 	 *
-	 * @param array{public_id:string, case_id:int, update_id:int|null, kind:string, title:string, original_name:string, stored_name:string, mime:string, size:int, sha256:string, key_version:int, visible:bool, sign_required?:bool, request_id?:int|null, sign_page?:int|null, sign_spot?:string|null, signed_from?:int|null} $doc Fields.
-	 * @param int                                                                                                                                                                                                                                                                                                               $user_id Uploader.
-	 * @param string                                                                                                                                                                                                                                                                                                            $now     UTC DATETIME.
+	 * @param array{public_id:string, case_id:int, update_id:int|null, kind:string, title:string, original_name:string, stored_name:string, mime:string, size:int, sha256:string, key_version:int, visible:bool, sign_required?:bool, request_id?:int|null, sign_page?:int|null, sign_spot?:string|null, signed_from?:int|null, sign_marks?:string|null} $doc Fields.
+	 * @param int                                                                                                                                                                                                                                                                                                                                        $user_id Uploader.
+	 * @param string                                                                                                                                                                                                                                                                                                                                     $now     UTC DATETIME.
 	 * @return int New ID, 0 on failure.
 	 */
 	public function insert( array $doc, int $user_id, string $now ): int {

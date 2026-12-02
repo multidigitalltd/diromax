@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '13';
+	public const VERSION = '14';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
@@ -248,6 +248,7 @@ final class Schema {
   request_id bigint(20) unsigned DEFAULT NULL,
   sign_page smallint(5) unsigned DEFAULT NULL,
   sign_spot varchar(16) DEFAULT NULL,
+  sign_marks varchar(400) DEFAULT NULL,
   signed_from bigint(20) unsigned DEFAULT NULL,
   uploaded_by bigint(20) unsigned NOT NULL,
   created_at datetime NOT NULL,

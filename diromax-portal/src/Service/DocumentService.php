@@ -14,6 +14,7 @@ use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\DocumentRecord;
 use Diromax\Portal\Data\Logger;
 use Diromax\Portal\Domain\CaseStatus;
+use Diromax\Portal\Domain\SignMarks;
 use Diromax\Portal\Domain\SignSpot;
 use Diromax\Portal\Domain\Text;
 use Diromax\Portal\Pdf\SignedPdf;
@@ -46,6 +47,9 @@ final class DocumentService {
 
 	/** Uploads a client may make in an hour (spec 16.4). */
 	public const CLIENT_UPLOADS_PER_HOUR = 20;
+
+	/** The sign_spot choice that means "on the lines marked on the pages" (spec 26). */
+	public const MARKS = 'marks';
 
 	/**
 	 * Constructor.
@@ -164,21 +168,22 @@ final class DocumentService {
 	/**
 	 * Validate, encrypt and record an uploaded file.
 	 *
-	 * @param CaseRecord                      $client_case      Case.
-	 * @param array<string, mixed>            $file      One $_FILES item.
-	 * @param string                          $kind      Document kind.
-	 * @param string                          $title     Title; the file name when empty.
-	 * @param bool                            $visible   Shown to the client.
-	 * @param int                             $actor     Acting user.
-	 * @param bool                            $notify    Email the client about it.
-	 * @param int|null                        $update_id Update it belongs to.
-	 * @param bool                            $sign_required The clients are asked to sign it.
-	 * @param array{spot:string, page:string} $stamp Where the signatures go in the signed copy of a PDF (spec 25): a SignSpot place, or '' for none; a page number, or '' for the last.
-	 * @return DocumentRecord|WP_Error A PDF the parser cannot read is kept without a place (sign_spot null): signed as before, with no signed copy.
+	 * @param CaseRecord                                     $client_case      Case.
+	 * @param array<string, mixed>                           $file      One $_FILES item.
+	 * @param string                                         $kind      Document kind.
+	 * @param string                                         $title     Title; the file name when empty.
+	 * @param bool                                           $visible   Shown to the client.
+	 * @param int                                            $actor     Acting user.
+	 * @param bool                                           $notify    Email the client about it.
+	 * @param int|null                                       $update_id Update it belongs to.
+	 * @param bool                                           $sign_required The clients are asked to sign it.
+	 * @param array{spot:string, page:string, marks?:string} $stamp Where the signatures go in the signed copy of a PDF: a SignSpot place, or '' for none, and a page number, or '' for the last (spec 25); or spot 'marks' and the signature lines marked on the pages, JSON (Domain\SignMarks, spec 26).
+	 * @return DocumentRecord|WP_Error A PDF the parser cannot read is kept without a place (sign_spot and sign_marks null): signed as before, with no signed copy.
 	 */
 	public function upload( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id = null, bool $sign_required = false, array $stamp = array(
-		'spot' => '',
-		'page' => '',
+		'spot'  => '',
+		'page'  => '',
+		'marks' => '',
 	) ): DocumentRecord|WP_Error {
 		if ( ! $this->app->policy->can_manage_case( $actor, $client_case ) ) {
 			return Errors::forbidden();
@@ -207,29 +212,52 @@ final class DocumentService {
 
 		if ( null !== $place && $signable && 'application/pdf' === $checked['mime'] ) {
 			$pages = SignedPdf::pages( $checked['path'] );
+			$field = array() === $place['marks'] ? 'sign_page' : 'sign_marks';
 
-			if ( null !== $pages && $place['page'] > $pages ) {
+			if ( null !== $pages && max( $place['page'], SignMarks::last_page( $place['marks'] ) ) > $pages ) {
 				if ( $checked['temporary'] ) {
 					wp_delete_file( $checked['path'] );
 				}
 
-				return Errors::invalid( array( 'sign_page' => 'too_high' ) );
+				return Errors::invalid( array( $field => 'too_high' ) );
 			}
 
-			$extra = null === $pages ? array() : array(
-				'sign_spot' => $place['spot'],
-				'sign_page' => $place['page'],
-			);
+			$extra = self::place_columns( $place, $pages );
 		}
 
 		return $this->store_file( $client_case, $checked, $kind, $title, $visible, $actor, $notify, $update_id, $sign_required && $visible, null, $extra );
 	}
 
 	/**
+	 * The columns that keep the place for the signatures; none when the
+	 * parser cannot read the PDF.
+	 *
+	 * @param array    $place Checked place.
+	 * @phpstan-param array{spot:string, page:int, marks:list<array{page:int, x:float, y:float}>} $place
+	 * @param int|null $pages Pages the parser read.
+	 * @return array{sign_spot?:string, sign_page?:int, sign_marks?:string}
+	 */
+	private static function place_columns( array $place, ?int $pages ): array {
+		if ( null === $pages ) {
+			return array();
+		}
+
+		if ( array() !== $place['marks'] ) {
+			return array( 'sign_marks' => (string) wp_json_encode( $place['marks'] ) );
+		}
+
+		return array(
+			'sign_spot' => $place['spot'],
+			'sign_page' => $place['page'],
+		);
+	}
+
+	/**
 	 * The place chosen for the signatures.
 	 *
-	 * @param array{spot:string, page:string} $stamp Raw choice.
-	 * @return array{spot:string, page:int}|WP_Error|null Null for none.
+	 * @param array{spot:string, page:string, marks?:string} $stamp Raw choice.
+	 * @return array|WP_Error|null Null for none.
+	 * @phpstan-return array{spot:string, page:int, marks:list<array{page:int, x:float, y:float}>}|WP_Error|null
 	 */
 	private static function check_stamp( array $stamp ): array|WP_Error|null {
 		$spot = (string) ( $stamp['spot'] ?? '' );
@@ -237,6 +265,16 @@ final class DocumentService {
 
 		if ( '' === $spot ) {
 			return null;
+		}
+
+		if ( self::MARKS === $spot ) {
+			$marks = SignMarks::parse( (string) ( $stamp['marks'] ?? '' ) );
+
+			return null === $marks || array() === $marks ? Errors::invalid( array( 'sign_marks' => 'invalid' ) ) : array(
+				'spot'  => $spot,
+				'page'  => 0,
+				'marks' => $marks,
+			);
 		}
 
 		if ( ! SignSpot::valid( $spot ) ) {
@@ -248,8 +286,9 @@ final class DocumentService {
 		}
 
 		return array(
-			'spot' => $spot,
-			'page' => '' === $page ? 0 : (int) $page,
+			'spot'  => $spot,
+			'page'  => '' === $page ? 0 : (int) $page,
+			'marks' => array(),
 		);
 	}
 
@@ -652,17 +691,17 @@ final class DocumentService {
 	/**
 	 * Encrypt into the store and record the metadata.
 	 *
-	 * @param CaseRecord                                                               $client_case      Case.
-	 * @param array{path:string, name:string, ext:string, mime:string, temporary:bool} $file      Checked upload.
-	 * @param string                                                                   $kind      Kind.
-	 * @param string                                                                   $title     Title.
-	 * @param bool                                                                     $visible   Visibility.
-	 * @param int                                                                      $actor     Acting user.
-	 * @param bool                                                                     $notify    Email the client.
-	 * @param int|null                                                                 $update_id Update.
-	 * @param bool                                                                     $sign_required The clients are asked to sign it.
-	 * @param int|null                                                                 $request_id    The document request it answers.
-	 * @param array{sign_spot?:string, sign_page?:int, signed_from?:int}               $extra         Columns for a signed PDF: its place for the signatures, or the document a copy was made from.
+	 * @param CaseRecord                                                                     $client_case      Case.
+	 * @param array{path:string, name:string, ext:string, mime:string, temporary:bool}       $file      Checked upload.
+	 * @param string                                                                         $kind      Kind.
+	 * @param string                                                                         $title     Title.
+	 * @param bool                                                                           $visible   Visibility.
+	 * @param int                                                                            $actor     Acting user.
+	 * @param bool                                                                           $notify    Email the client.
+	 * @param int|null                                                                       $update_id Update.
+	 * @param bool                                                                           $sign_required The clients are asked to sign it.
+	 * @param int|null                                                                       $request_id    The document request it answers.
+	 * @param array{sign_spot?:string, sign_page?:int, sign_marks?:string, signed_from?:int} $extra         Columns for a signed PDF: its place for the signatures, or the document a copy was made from.
 	 * @return DocumentRecord|WP_Error
 	 */
 	private function store_file( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id, bool $sign_required = false, ?int $request_id = null, array $extra = array() ): DocumentRecord|WP_Error {

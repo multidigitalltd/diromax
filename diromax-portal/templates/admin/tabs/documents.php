@@ -12,12 +12,20 @@ declare( strict_types = 1 );
 
 use Diromax\Portal\Admin\Admin;
 use Diromax\Portal\Admin\Form;
+use Diromax\Portal\Domain\SignSpot;
+use Diromax\Portal\Service\DocumentService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Labels;
 
 defined( 'ABSPATH' ) || exit;
 
 $form = new Form( $view['flash'], 'document' );
+
+// After a failed upload the file is chosen again, and its lines marked again: back to the default place.
+$old_spot = (string) $form->old( 'sign_spot', SignSpot::DEFAULT );
+if ( DocumentService::MARKS === $old_spot ) {
+	$old_spot = SignSpot::DEFAULT;
+}
 ?>
 <?php if ( ! $view['key_ready'] ) : ?>
 	<div class="notice notice-error inline"><p><?php esc_html_e( 'העלאת מסמכים חסומה עד שיוגדר מפתח ההצפנה DX_PORTAL_KEY.', 'diromax-portal' ); ?></p></div>
@@ -56,18 +64,44 @@ $form = new Form( $view['flash'], 'document' );
 		</fieldset>
 		<fieldset class="dxa-field dxa-field--wide dxa-stamp">
 			<legend><?php esc_html_e( 'איפה החתימה תופיע בקובץ (PDF לחתימה בלבד)', 'diromax-portal' ); ?></legend>
-			<p class="description" id="dxa-document-stamp-help"><?php esc_html_e( 'אחרי כל חתימה נוצר עותק PDF חתום: החתימה, השם והתאריך במקום שנבחר, ועמוד אישור בסוף. כמה חותמים עומדים זה ליד זה.', 'diromax-portal' ); ?></p>
+			<p class="description" id="dxa-document-stamp-help"><?php esc_html_e( 'אחרי כל חתימה נוצר עותק PDF חתום: החתימה, השם והתאריך במקום שנבחר, ועמוד אישור בסוף.', 'diromax-portal' ); ?></p>
+			<div class="dxa-marker" data-dxa-marker hidden
+				data-lib="<?php echo esc_url( $view['pdfjs']['lib'] ); ?>"
+				data-worker="<?php echo esc_url( $view['pdfjs']['worker'] ); ?>"
+				data-loading="<?php esc_attr_e( 'טוען את הקובץ…', 'diromax-portal' ); ?>"
+				data-failed="<?php esc_attr_e( 'אי אפשר להציג את הקובץ כאן. אפשר לבחור מקום קבוע מהרשימה.', 'diromax-portal' ); ?>"
+				data-page="<?php /* translators: 1: page, 2: pages. */ esc_attr_e( 'עמוד %1$d מתוך %2$d', 'diromax-portal' ); ?>"
+				data-item="<?php /* translators: 1: signer's number, 2: page. */ esc_attr_e( 'שורה %1$d, לחותם %1$d: עמוד %2$d', 'diromax-portal' ); ?>"
+				data-mark="<?php /* translators: %d: signer's number. */ esc_attr_e( 'שורת חתימה %d. חיצים מזיזים, Delete מסיר.', 'diromax-portal' ); ?>"
+				data-added="<?php /* translators: 1: signer's number, 2: page. */ esc_attr_e( 'נוספה שורה %1$d בעמוד %2$d.', 'diromax-portal' ); ?>"
+				data-removed="<?php esc_attr_e( 'השורה הוסרה.', 'diromax-portal' ); ?>"
+				data-full="<?php esc_attr_e( 'אפשר לסמן עד 6 שורות.', 'diromax-portal' ); ?>"
+				data-remove="<?php esc_attr_e( 'הסרה', 'diromax-portal' ); ?>">
+				<p id="dxa-marker-help"><?php esc_html_e( 'לוחצים על הקו שעליו חותמים בעט, והחתימה תעמוד עליו. לכמה חותמים מסמנים כמה קווים: הראשון שחותם על קו 1, השני על קו 2. מזיזים בגרירה או בחיצים, ו-Delete מסיר.', 'diromax-portal' ); ?></p>
+				<div class="dxa-marker__bar">
+					<button type="button" class="button" data-dxa-marker-prev><?php esc_html_e( 'עמוד קודם', 'diromax-portal' ); ?></button>
+					<span class="dxa-marker__page" data-dxa-marker-page></span>
+					<button type="button" class="button" data-dxa-marker-next><?php esc_html_e( 'עמוד הבא', 'diromax-portal' ); ?></button>
+					<button type="button" class="button" data-dxa-marker-add><?php esc_html_e( 'הוספת קו באמצע העמוד', 'diromax-portal' ); ?></button>
+				</div>
+				<div class="dxa-marker__sheet" data-dxa-marker-sheet><canvas aria-hidden="true"></canvas></div>
+				<ol class="dxa-marker__list" data-dxa-marker-list></ol>
+				<p class="dxa-marker__status" role="status" data-dxa-marker-status></p>
+				<input type="hidden" name="sign_marks" value="" data-dxa-marker-value>
+			</div>
+			<?php $form->print_error( 'sign_marks' ); ?>
 			<span class="dxa-stamp__item">
 				<label for="<?php echo esc_attr( $form->id( 'sign_spot' ) ); ?>"><?php esc_html_e( 'מקום בעמוד', 'diromax-portal' ); ?></label>
 				<select <?php echo $form->attrs( 'sign_spot' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?>>
+					<option value="<?php echo esc_attr( DocumentService::MARKS ); ?>" hidden disabled data-dxa-marker-option><?php esc_html_e( 'על הקווים שסימנתי בעמוד', 'diromax-portal' ); ?></option>
 					<?php foreach ( $view['spots'] as $key => $label ) : ?>
-						<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $form->old( 'sign_spot', \Diromax\Portal\Domain\SignSpot::DEFAULT ), $key ); ?>><?php echo esc_html( $label ); ?></option>
+						<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $old_spot, $key ); ?>><?php echo esc_html( $label ); ?></option>
 					<?php endforeach; ?>
-					<option value=""<?php selected( $form->old( 'sign_spot', \Diromax\Portal\Domain\SignSpot::DEFAULT ), '' ); ?>><?php esc_html_e( 'בלי, רק אישור חתימה נפרד', 'diromax-portal' ); ?></option>
+					<option value=""<?php selected( $old_spot, '' ); ?>><?php esc_html_e( 'בלי, רק אישור חתימה נפרד', 'diromax-portal' ); ?></option>
 				</select>
 				<?php $form->print_error( 'sign_spot' ); ?>
 			</span>
-			<span class="dxa-stamp__item">
+			<span class="dxa-stamp__item" data-dxa-marker-fixed>
 				<label for="<?php echo esc_attr( $form->id( 'sign_page' ) ); ?>"><?php esc_html_e( 'מספר עמוד (ריק: האחרון)', 'diromax-portal' ); ?></label>
 				<input type="text" inputmode="numeric" dir="ltr" size="4" maxlength="3" <?php echo $form->attrs( 'sign_page' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?> value="<?php echo esc_attr( $form->old( 'sign_page' ) ); ?>" placeholder="<?php esc_attr_e( 'אחרון', 'diromax-portal' ); ?>">
 				<?php $form->print_error( 'sign_page' ); ?>
@@ -133,7 +167,7 @@ $form = new Form( $view['flash'], 'document' );
 							);
 							?>
 						</span>
-						<br><a href="<?php echo esc_url( Admin::certificate_url( $case->id, 'document', $document->id ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'אישור חתימה', 'diromax-portal' ); ?><span class="screen-reader-text"><?php esc_html_e( '(נפתח בחלון חדש)', 'diromax-portal' ); ?></span></a>
+						<br><a class="dxa-cert" href="<?php echo esc_url( Admin::certificate_url( $case->id, 'document', $document->id ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'אישור חתימה', 'diromax-portal' ); ?><span class="screen-reader-text"><?php esc_html_e( '(נפתח בחלון חדש)', 'diromax-portal' ); ?></span></a>
 					<?php elseif ( SignatureService::is_signable( $document ) ) : ?>
 						<br><span class="dxa-muted"><?php esc_html_e( 'ממתין לחתימת הלקוח', 'diromax-portal' ); ?></span>
 					<?php endif; ?>
@@ -155,6 +189,20 @@ $form = new Form( $view['flash'], 'document' );
 						);
 						?>
 																"><?php esc_html_e( 'המסמך החתום (PDF)', 'diromax-portal' ); ?></a>
+					<?php elseif ( array() !== $document->marks() && SignatureService::is_signable( $document ) ) : ?>
+						<br><span class="dxa-muted">
+							<?php
+							$lines = count( $document->marks() );
+							$on    = implode( ', ', array_unique( array_column( $document->marks(), 'page' ) ) );
+							echo esc_html(
+								1 === $lines
+									/* translators: %s: page. */
+									? sprintf( __( 'החתימה תוטמע בקובץ: על הקו שסומן, בעמוד %s', 'diromax-portal' ), $on )
+									/* translators: 1: number of lines, 2: pages. */
+									: sprintf( __( 'החתימות יוטמעו בקובץ: על %1$d הקווים שסומנו, לפי סדר החתימה (עמודים %2$s)', 'diromax-portal' ), $lines, $on )
+							);
+							?>
+						</span>
 					<?php elseif ( null !== $document->sign_spot && SignatureService::is_signable( $document ) ) : ?>
 						<br><span class="dxa-muted">
 							<?php

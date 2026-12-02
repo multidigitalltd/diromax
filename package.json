@@ -1,0 +1,9 @@
+{
+  "name": "diromax-shipped-scripts",
+  "private": true,
+  "description": "Browser libraries the portal plugin ships with. bin/build-pdfjs.mjs copies them into diromax-portal/assets/vendor/; CI fails when they differ from this lock.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}

@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Pdf;
 
 use Diromax\Portal\Domain\Bidi;
+use Diromax\Portal\Domain\SignMarks;
 use Diromax\Portal\Domain\SignSpot;
 
 defined( 'ABSPATH' ) || exit;
@@ -18,7 +19,9 @@ defined( 'ABSPATH' ) || exit;
  * Builds the signed copy of a PDF (spec 25): every page of the original as
  * it is, the clients' signatures stamped on the chosen page and spot (the
  * drawing, the name, the date and time), and a confirmation page at the end
- * with each signer's details and the original's SHA-256.
+ * with each signer's details and the original's SHA-256. When the manager
+ * marked the signature lines on the pages (spec 26), each signer signs on
+ * a line instead: the drawing just above it, the name and the date below.
  *
  * Pages are imported with FPDI's free parser, which reads PDF 1.4 and the
  * PDFs most tools write, but not compressed cross-reference streams (Word's
@@ -27,6 +30,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @phpstan-type Signer array{name:string, email:string, signed_at:string, method:string, ip:string, device:string, verified:string, image:string|null}
  * @phpstan-type Subject array{title:string, file:string, case:string, sha256:string, made_at:string}
+ * @phpstan-import-type Mark from SignMarks
  */
 final class SignedPdf {
 
@@ -66,12 +70,14 @@ final class SignedPdf {
 	 * @param string  $spot    SignSpot place.
 	 * @param array[] $signers In signing order; image is a PNG path, null when the typed name is the signature.
 	 * @param array   $subject What was signed.
+	 * @param array[] $marks   Signature lines marked on the pages, in signing order; when given, page and spot are not used.
 	 * @return string PDF bytes.
-	 * @phpstan-param Signer[] $signers
+	 * @phpstan-param list<Signer> $signers
 	 * @phpstan-param Subject $subject
+	 * @phpstan-param list<Mark> $marks
 	 * @throws \RuntimeException When the original cannot be read.
 	 */
-	public static function build( string $path, int $page, string $spot, array $signers, array $subject ): string {
+	public static function build( string $path, int $page, string $spot, array $signers, array $subject, array $marks = array() ): string {
 		Library::load();
 		$fonts = self::font_dir();
 
@@ -106,6 +112,7 @@ final class SignedPdf {
 			}
 
 			$target = SignSpot::page( $page, $count );
+			$lines  = SignMarks::by_page( $marks, count( $signers ), $count );
 
 			for ( $n = 1; $n <= $count; $n++ ) {
 				$template = $pdf->importPage( $n );
@@ -118,7 +125,11 @@ final class SignedPdf {
 				$pdf->AddPage( $size['orientation'], array( $size['width'], $size['height'] ) );
 				$pdf->useTemplate( $template );
 
-				if ( $n === $target ) {
+				if ( array() !== $marks ) {
+					foreach ( $lines[ $n ] ?? array() as $i => $mark ) {
+						self::on_line( $pdf, SignMarks::box( (float) $size['width'], (float) $size['height'], $mark ), $signers[ $i ] );
+					}
+				} elseif ( $n === $target ) {
 					foreach ( SignSpot::boxes( (float) $size['width'], (float) $size['height'], $spot, count( $signers ) ) as $i => $box ) {
 						self::stamp( $pdf, $box, $signers[ $i ] );
 					}
@@ -162,6 +173,36 @@ final class SignedPdf {
 		$pdf->SetFont( 'dx', '', 7 );
 		/* translators: %s: date and time. */
 		$pdf->Cell( $box['w'], 4, Bidi::visual( sprintf( __( 'נחתם דיגיטלית · %s', 'diromax-portal' ), $signer['signed_at'] ) ), 0, 0, 'C' );
+	}
+
+	/**
+	 * One signature on a line of the document: the drawing (or the typed
+	 * name) just above it, the name and the date in small type below it.
+	 * The document's own line stays the line; none is drawn.
+	 *
+	 * @param \setasign\Fpdi\Tfpdf\Fpdi                             $pdf    Document.
+	 * @param array{x:float, y:float, w:float, h:float, line:float} $box    From SignMarks::box(), mm.
+	 * @param array                                                 $signer Signer.
+	 * @phpstan-param Signer $signer
+	 */
+	private static function on_line( \setasign\Fpdi\Tfpdf\Fpdi $pdf, array $box, array $signer ): void {
+		[ $r, $g, $b ] = self::INK;
+		$pdf->SetTextColor( $r, $g, $b );
+
+		if ( null !== $signer['image'] && is_file( $signer['image'] ) ) {
+			$pdf->Image( $signer['image'], $box['x'], $box['y'], $box['w'], $box['h'], 'PNG' );
+		} else {
+			$pdf->SetFont( 'dx', 'B', 13 );
+			$pdf->SetXY( $box['x'], $box['line'] - 7 );
+			$pdf->Cell( $box['w'], 6, Bidi::visual( $signer['name'] ), 0, 0, 'C' );
+		}
+
+		$pdf->SetFont( 'dx', 'B', 7 );
+		$pdf->SetXY( $box['x'], $box['line'] + 0.8 );
+		$pdf->Cell( $box['w'], 3.2, Bidi::visual( $signer['name'] ), 0, 2, 'C' );
+		$pdf->SetFont( 'dx', '', 6 );
+		/* translators: %s: date and time. */
+		$pdf->Cell( $box['w'], 3.2, Bidi::visual( sprintf( __( 'נחתם דיגיטלית · %s', 'diromax-portal' ), $signer['signed_at'] ) ), 0, 0, 'C' );
 	}
 
 	/**
