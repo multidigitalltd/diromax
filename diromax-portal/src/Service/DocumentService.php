@@ -754,8 +754,9 @@ final class DocumentService {
 
 		$this->app->audit->record( 'document.uploaded', $client_case->id, 'document', $id, array( 'kind' => $document->kind ), $now );
 
+		// A document to sign is emailed at once, past the batch and the daily digest; others wait for the batch.
 		if ( $notify && $visible ) {
-			$this->app->notifier->enqueue( $client_case->id, 'document_added', $id, false );
+			$this->app->notifier->enqueue( $client_case->id, 'document_added', $id, SignatureService::is_signable( $document ) );
 		}
 
 		return $document;

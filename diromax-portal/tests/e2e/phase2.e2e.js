@@ -161,12 +161,25 @@ async function dismissPrivacy(page) {
   await page.goto(caseUrl + '?tab=documents');
   await axe(page, 'portal documents with the agreement to sign');
   await page.click('.dxp-agr .dxp-sign > summary');
-  // The keyboard path: the typed name signs, no drawing.
-  await page.check('.dxp-agr input[name=no_draw]');
+  // A drawing is required (1.17.1): no "cannot draw" box, and a form without a drawing is refused.
+  check('no "cannot draw" option; the way for someone who cannot draw is to contact the office', (await page.locator('input[name=no_draw]').count()) === 0 && (await page.textContent('.dxp-agr .dxp-pad__help')).includes('פנו למנהל הפרויקט'));
   await page.check('.dxp-agr input[name=confirm]');
   await page.click('.dxp-agr .dxp-sign__form button[type=submit]');
   await page.waitForLoadState('networkidle');
-  check('agreement signed with the typed name, banner gone', (await page.textContent('.dxp-notice--ok')).includes('החתימה נשמרה') && (await page.textContent('.dxp-agr')).includes('חתמת על המסמך') && !(await page.$('.dxp-todo')));
+  check('signing without a drawing is refused, and the notice says a drawing is needed', (await page.textContent('.dxp-notice')).includes('וציור חתימה בתוך המסגרת') && !(await page.textContent('.dxp-agr')).includes('חתמת על המסמך'));
+  if (!(await page.locator('.dxp-agr .dxp-sign').evaluate(e => e.open))) await page.click('.dxp-agr .dxp-sign > summary');
+  const agrPad = page.locator('.dxp-agr canvas');
+  await agrPad.scrollIntoViewIfNeeded();
+  const agrBox = await agrPad.boundingBox();
+  await page.mouse.move(agrBox.x + 30, agrBox.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(agrBox.x + 140, agrBox.y + 30, { steps: 8 });
+  await page.mouse.move(agrBox.x + 240, agrBox.y + 80, { steps: 8 });
+  await page.mouse.up();
+  if (!(await page.isChecked('.dxp-agr input[name=confirm]'))) await page.check('.dxp-agr input[name=confirm]');
+  await page.click('.dxp-agr .dxp-sign__form button[type=submit]');
+  await page.waitForLoadState('networkidle');
+  check('agreement signed with a drawing, banner gone', (await page.textContent('.dxp-notice--ok')).includes('החתימה נשמרה') && (await page.textContent('.dxp-agr')).includes('חתמת על המסמך') && !(await page.$('.dxp-todo')));
   await axe(page, 'portal documents after signing');
 
   await page.goto(caseUrl);

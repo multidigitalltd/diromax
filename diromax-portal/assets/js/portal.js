@@ -167,9 +167,25 @@
 		} );
 	}
 
+	// The email for a document to sign links to ?sign=<id> (a #sign-<id>
+	// works too): open that form, and put the keyboard on it, which also
+	// scrolls it into view.
+	function openLinked() {
+		var hash   = /^#sign-(\d+)$/.exec( window.location.hash );
+		var query  = /[?&]sign=(\d+)(&|$)/.exec( window.location.search );
+		var id     = hash ? hash[ 1 ] : ( query ? query[ 1 ] : '' );
+		var target = id ? document.getElementById( 'sign-' + id ) : null;
+
+		if ( target && 'DETAILS' === target.tagName ) {
+			target.open = true;
+			target.querySelector( 'summary' ).focus();
+		}
+	}
+
 	setupFilters();
 	setupPrint();
 	setupCopy();
 	setupReveal();
 	setupPads();
+	openLinked();
 }() );

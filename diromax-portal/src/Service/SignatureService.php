@@ -80,7 +80,7 @@ final class SignatureService {
 	 * @param CaseRecord            $client_case Case.
 	 * @param int                   $document_id Document.
 	 * @param int                   $user_id     Client.
-	 * @param array<string, string> $input       name, image, no_draw, confirm.
+	 * @param array<string, string> $input       name, image, confirm.
 	 * @return true|WP_Error
 	 */
 	public function sign_document( CaseRecord $client_case, int $document_id, int $user_id, array $input ): bool|WP_Error {
@@ -116,7 +116,7 @@ final class SignatureService {
 	/**
 	 * Check a portal signature before it is used (decision approvals).
 	 *
-	 * @param array<string, string> $input name, image, no_draw, confirm.
+	 * @param array<string, string> $input name, image, confirm.
 	 * @return array{name:string, image:string, id_number:string, errors:array<string, string>}
 	 */
 	public function check_portal( array $input ): array {
@@ -359,7 +359,7 @@ final class SignatureService {
 	 * Sign through a link: the code, then the signer's details.
 	 *
 	 * @param string                $token Link token.
-	 * @param array<string, string> $input code, name, id_number, image, no_draw, confirm.
+	 * @param array<string, string> $input code, name, id_number, image, confirm.
 	 * @return true|WP_Error
 	 */
 	public function sign_with_link( string $token, array $input ): bool|WP_Error {

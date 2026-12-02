@@ -28,9 +28,9 @@ final class SignatureInput {
 	/**
 	 * Validate.
 	 *
-	 * @param array<string, string> $input    name, image, no_draw, confirm, id_number.
+	 * @param array<string, string> $input    name, image, confirm, id_number. A drawing is required: a typed name does not sign.
 	 * @param bool                  $need_id  An ID number is required.
-	 * @return array{name:string, image:string, id_number:string, errors:array<string, string>} Image as raw PNG bytes, '' when not drawn.
+	 * @return array{name:string, image:string, id_number:string, errors:array<string, string>} Image as raw PNG bytes.
 	 */
 	public static function check( array $input, bool $need_id ): array {
 		$errors = array();
@@ -48,7 +48,7 @@ final class SignatureInput {
 		if ( null === $image ) {
 			$errors['image'] = 'invalid';
 			$image           = '';
-		} elseif ( '' === $image && '1' !== ( $input['no_draw'] ?? '' ) ) {
+		} elseif ( '' === $image ) {
 			$errors['image'] = 'required';
 		}
 

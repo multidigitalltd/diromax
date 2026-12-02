@@ -101,6 +101,54 @@ final class SignatureTest extends PortalTestCase {
 		$this->assertSame( (string) get_userdata( $manager )->user_email, end( $this->mails )['to'], 'The manager is told.' );
 	}
 
+	/**
+	 * Emails sent to one address.
+	 *
+	 * @param string $to Address.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function mails_to( string $to ): array {
+		return array_values( array_filter( $this->mails, static fn( array $mail ): bool => $to === $mail['to'] ) );
+	}
+
+	public function test_a_document_to_sign_is_emailed_at_once_even_to_a_member_on_the_daily_digest(): void {
+		$manager = $this->manager();
+		$owner   = $this->client( 'owner' . wp_rand() . '@example.org' );
+		$partner = $this->client( 'partner' . wp_rand() . '@example.org' );
+		$case    = $this->case_for( $manager, $owner );
+		$this->app->members->upsert( $case->id, $partner, MemberRole::Partner, true, $this->clock->mysql() );
+		$this->assertTrue( $this->app->case_service->set_member_mode( $case, $partner, 'daily', $partner ) );
+		$owner_mail   = (string) get_userdata( $owner )->user_email;
+		$partner_mail = (string) get_userdata( $partner )->user_email;
+		$this->mails  = array();
+
+		$agreement = $this->app->document_service->upload( $case, $this->sample_pdf(), 'agreement', 'הסכם ניהול', true, $manager, true );
+		$this->assertInstanceOf( DocumentRecord::class, $agreement );
+
+		foreach ( array( $owner_mail, $partner_mail ) as $to ) {
+			$sent = $this->mails_to( $to );
+			$this->assertCount( 1, $sent, 'Emailed with the upload, not with the next batch or digest: ' . $to );
+			$this->assertStringContainsString( 'מסמך ממתין לחתימתך: הסכם ניהול', (string) $sent[0]['subject'] );
+			$this->assertStringContainsString( 'sign=' . $agreement->id . '"', str_replace( '&#038;', '&', (string) $sent[0]['message'] ), 'The link opens the form to sign.' );
+		}
+
+		$this->mails = array();
+		$form        = $this->app->document_service->upload( $case, $this->sample_pdf(), 'other', 'טופס ייפוי כוח', true, $manager, true, null, true );
+		$this->assertInstanceOf( DocumentRecord::class, $form );
+		$this->assertCount( 1, $this->mails_to( $owner_mail ), 'A document marked for the client\'s signature too.' );
+
+		$this->mails = array();
+		$quote       = $this->app->document_service->upload( $case, $this->sample_pdf(), 'quote', 'הצעת מחיר', true, $manager, true );
+		$this->assertInstanceOf( DocumentRecord::class, $quote );
+		$this->assertSame( array(), $this->mails, 'A document to read waits for the batch.' );
+		$this->assertSame( 1, $this->app->notifier->pending( $case )['count'] );
+
+		$this->mails = array();
+		$this->app->document_service->upload( $case, $this->sample_pdf(), 'agreement', 'הסכם מוסתר', false, $manager, true );
+		$this->app->document_service->upload( $case, $this->sample_pdf(), 'agreement', 'הסכם בלי עדכון', true, $manager, false );
+		$this->assertSame( array(), $this->mails, 'Hidden from the client, or "email the client" unticked: no email.' );
+	}
+
 	public function test_portal_signing_is_for_owners_and_partners_of_the_case_only(): void {
 		[ $manager, $case, , $agreement ] = $this->signable();
 		$viewer                           = $this->client();
@@ -108,7 +156,7 @@ final class SignatureTest extends PortalTestCase {
 		$service = new SignatureService( $this->app );
 		$input   = array(
 			'name'    => 'מישהו',
-			'no_draw' => '1',
+			'image'   => self::PNG,
 			'confirm' => '1',
 		);
 
@@ -154,7 +202,7 @@ final class SignatureTest extends PortalTestCase {
 			$owner,
 			array(
 				'name'    => 'משפחת כהן',
-				'no_draw' => '1',
+				'image'   => self::PNG,
 				'confirm' => '1',
 			)
 		);
@@ -238,7 +286,7 @@ final class SignatureTest extends PortalTestCase {
 		$input = array(
 			'name'      => 'דנה לוי',
 			'id_number' => self::ID,
-			'no_draw'   => '1',
+			'image'     => self::PNG,
 			'confirm'   => '1',
 		);
 
@@ -328,7 +376,7 @@ final class SignatureTest extends PortalTestCase {
 			$owner,
 			array(
 				'name'    => 'משפחת כהן',
-				'no_draw' => '1',
+				'image'   => self::PNG,
 				'confirm' => '1',
 			)
 		);
@@ -377,7 +425,7 @@ final class SignatureTest extends PortalTestCase {
 			'code'      => $this->code_from_mail(),
 			'name'      => 'רונית לוי',
 			'id_number' => self::ID,
-			'no_draw'   => '1',
+			'image'     => self::PNG,
 			'confirm'   => '1',
 		);
 
@@ -408,8 +456,8 @@ final class SignatureTest extends PortalTestCase {
 		);
 		$this->assertIsInt( $id );
 		$signature = array(
-			'name'    => 'משפחת כהן',
-			'no_draw' => '1',
+			'name'  => 'משפחת כהן',
+			'image' => self::PNG,
 		);
 
 		$filter = $this->break_signature_inserts();

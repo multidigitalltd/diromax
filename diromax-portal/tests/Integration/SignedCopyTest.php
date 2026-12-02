@@ -173,7 +173,7 @@ final class SignedCopyTest extends PortalTestCase {
 	 * @param DocumentRecord $document    Document.
 	 * @param int            $user        Client.
 	 * @param string         $name        Name.
-	 * @param string         $image       Drawing; '' to sign with the typed name.
+	 * @param string         $image       Drawing.
 	 */
 	private function sign( CaseRecord $client_case, DocumentRecord $document, int $user, string $name, string $image = self::PNG ): void {
 		$this->assertTrue(
@@ -184,7 +184,6 @@ final class SignedCopyTest extends PortalTestCase {
 				array(
 					'name'    => $name,
 					'image'   => $image,
-					'no_draw' => '' === $image ? '1' : '',
 					'confirm' => '1',
 				)
 			)
@@ -241,7 +240,7 @@ final class SignedCopyTest extends PortalTestCase {
 		$this->assertSame( 3, $this->pages( $first ), 'The two pages, and the confirmation page.' );
 		$this->assertSame( array( $original->id ), array_map( static fn( DocumentRecord $d ): int => $d->id, $this->app->documents->for_case( $case->id, true ) ), 'The copy is listed with its original, not as a document of its own.' );
 
-		$this->sign( $case, $original, $partner, 'דנה כהן', '' );
+		$this->sign( $case, $original, $partner, 'דנה כהן' );
 		$second = $this->app->documents->copy_of( $original->id );
 
 		$this->assertNotNull( $second );
@@ -418,6 +417,39 @@ final class SignedCopyTest extends PortalTestCase {
 		);
 		$this->assertSame( 3, $this->pages( $last ) );
 		$this->assertSame( 3, $this->audited_signatures( $original->id ) );
+	}
+
+	public function test_a_typed_signature_from_before_1_17_1_still_prints_in_the_copy(): void {
+		$path             = (string) tempnam( sys_get_temp_dir(), 'dxt' );
+		$this->fixtures[] = $path;
+		copy( dirname( __DIR__ ) . '/fixtures/agreement.pdf', $path );
+		$typed   = array(
+			'name'      => 'משפחת כהן',
+			'email'     => 'cohen@example.org',
+			'signed_at' => '02.12.2026 10:00:00',
+			'method'    => 'באזור האישי',
+			'ip'        => '203.0.113.7',
+			'device'    => 'Mozilla/5.0',
+			'verified'  => '',
+			'image'     => null,
+		);
+		$subject = array(
+			'title'   => 'הסכם',
+			'file'    => 'agreement.pdf',
+			'case'    => 'רח׳ הזית 14',
+			'sha256'  => str_repeat( 'a', 64 ),
+			'made_at' => '02.12.2026 10:00:01',
+		);
+		$line    = array(
+			'page' => 2,
+			'x'    => 0.5,
+			'y'    => 0.8,
+		);
+
+		foreach ( array( array(), array( $line ) ) as $marks ) {
+			$bytes = SignedPdf::build( $path, 0, 'bottom-left', array( $typed ), $subject, $marks );
+			$this->assertStringStartsWith( '%PDF-', $bytes, 'A kept signature with no drawing: the name stands in its place.' );
+		}
 	}
 
 	public function test_hiding_or_deleting_the_original_takes_its_copy_along(): void {
