@@ -275,6 +275,24 @@
 .dxa-stamp legend { font-weight: 700; margin-bottom: 4px; }
 .dxa-stamp .description { flex-basis: 100%; margin: 0; }
 .dxa-stamp__item { display: flex; flex-direction: column; gap: 4px; }
+.dxa-stamp__item[hidden] { display: none; }
+/* Signature lines marked on a preview of the PDF (spec 26). */
+.dxa-marker { flex-basis: 100%; display: grid; gap: 8px; max-width: 680px; }
+.dxa-marker[hidden], .dxa-marker [hidden] { display: none; }
+.dxa-marker p { margin: 0; }
+.dxa-marker__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dxa-marker__page { min-width: 8em; text-align: center; font-variant-numeric: tabular-nums; }
+.dxa-marker__sheet { position: relative; overflow: hidden; border: 1px solid var(--a-line); background: var(--a-white); box-shadow: 0 1px 3px rgba(21, 23, 28, .12); cursor: crosshair; }
+.dxa-marker__sheet canvas { display: block; width: 100%; height: auto; }
+.dxa-mark { position: absolute; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; min-width: 24px; min-height: 24px; margin: 0; padding: 0 0 2px; border: 2px dashed var(--a-orange-text); border-bottom: 3px solid var(--a-orange-text); border-radius: 2px; background: rgba(238, 124, 26, .16); color: var(--a-ink); font: 700 14px/1 var(--a-font-num); cursor: grab; touch-action: none; }
+.dxa-mark:hover { background: rgba(238, 124, 26, .28); }
+.dxa-marker__list { margin: 0; padding-inline-start: 1.4em; }
+.dxa-marker__list:empty { display: none; }
+.dxa-marker__list li { margin: 2px 0; }
+.dxa-marker__remove { min-height: 24px; margin: 0; padding: 2px 6px; border: 0; background: none; color: var(--a-red); font: inherit; line-height: 20px; text-decoration: underline; cursor: pointer; }
+/* The links under a signed document: targets of 24px (WCAG 2.5.8). */
+.dxa-table a.dxa-cert, .dxa-table a.dxa-signed-copy { display: inline-block; padding-block: 2px; line-height: 20px; }
+.dxa-marker__status:empty { display: none; }
 .dxa-budget th[scope="row"] { min-width: 260px; }
 .dxa-budget .dxa-budget__name { width: 100%; max-width: 340px; }
 .dxa-budget__head th, .dxa-budget__head td { border-top: 2px solid var(--a-line); background: var(--a-white); }

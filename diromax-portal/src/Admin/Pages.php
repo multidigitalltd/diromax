@@ -37,6 +37,7 @@ use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\TaskService;
 use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Settings;
+use Diromax\Portal\Support\AssetFile;
 use Diromax\Portal\Support\Integrations;
 
 defined( 'ABSPATH' ) || exit;
@@ -512,6 +513,10 @@ final class Pages {
 				'documents' => $this->app->documents->for_case( $client_case->id, false ),
 				'kinds'     => Labels::document_kinds(),
 				'spots'     => Labels::sign_spots(),
+				'pdfjs'     => array(
+					'lib'    => AssetFile::url( 'assets/pdfjs/pdf.min.js' ) . '?ver=' . AssetFile::version( 'assets/pdfjs/pdf.min.js' ),
+					'worker' => AssetFile::url( 'assets/pdfjs/pdf.worker.min.js' ) . '?ver=' . AssetFile::version( 'assets/pdfjs/pdf.worker.min.js' ),
+				),
 				'copies'    => $this->app->documents->copies_for( $client_case->id ),
 				'requests'  => $this->app->doc_requests->for_case( $client_case->id, false ),
 				'signed'    => $this->signatures_by_document( $client_case ),

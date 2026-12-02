@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Diromax\Portal\Data;
 
+use Diromax\Portal\Domain\SignMarks;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -42,6 +44,7 @@ final readonly class DocumentRecord {
 	 * @param int|null    $sign_page     Page for the signatures in the signed copy: 0 for the last; null when the file is not stamped.
 	 * @param string|null $sign_spot  Place on that page (Domain\SignSpot); null when the file is not stamped.
 	 * @param int|null    $signed_from   For a signed copy: the document it was made from.
+	 * @param string|null $sign_marks    Signature lines marked on the pages (Domain\SignMarks), JSON; null when none.
 	 */
 	public function __construct(
 		public int $id,
@@ -64,7 +67,18 @@ final readonly class DocumentRecord {
 		public ?int $sign_page = null,
 		public ?string $sign_spot = null,
 		public ?int $signed_from = null,
+		public ?string $sign_marks = null,
 	) {}
+
+	/**
+	 * The signature lines marked on the pages, in signing order.
+	 *
+	 * @return array[]
+	 * @phpstan-return list<array{page:int, x:float, y:float}>
+	 */
+	public function marks(): array {
+		return null === $this->sign_marks ? array() : ( SignMarks::parse( $this->sign_marks ) ?? array() );
+	}
 
 	/**
 	 * Build from a database row.
@@ -94,6 +108,7 @@ final readonly class DocumentRecord {
 			sign_page: isset( $row['sign_page'] ) ? (int) $row['sign_page'] : null,
 			sign_spot: isset( $row['sign_spot'] ) ? (string) $row['sign_spot'] : null,
 			signed_from: isset( $row['signed_from'] ) ? (int) $row['signed_from'] : null,
+			sign_marks: isset( $row['sign_marks'] ) ? (string) $row['sign_marks'] : null,
 		);
 	}
 }

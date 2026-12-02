@@ -15,7 +15,9 @@ use Diromax\Portal\Data\DocumentRecord;
 use Diromax\Portal\Data\DocumentRepository;
 use Diromax\Portal\Data\Schema;
 use Diromax\Portal\Domain\MemberRole;
+use Diromax\Portal\Domain\SignMarks;
 use Diromax\Portal\Pdf\SignedPdf;
+use Diromax\Portal\Service\DocumentService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\SignedCopyService;
 use WP_Error;
@@ -60,9 +62,10 @@ final class SignedCopyTest extends PortalTestCase {
 	 * @param string     $page        Page, '' for the last.
 	 * @param string     $kind        Kind.
 	 * @param bool       $visible     Shown to the client.
+	 * @param string     $marks       Signature lines marked on the pages, JSON, with spot 'marks'.
 	 * @return DocumentRecord|WP_Error
 	 */
-	private function upload( CaseRecord $client_case, int $manager, string $fixture = 'agreement.pdf', string $spot = 'bottom-left', string $page = '', string $kind = 'agreement', bool $visible = true ): DocumentRecord|WP_Error {
+	private function upload( CaseRecord $client_case, int $manager, string $fixture = 'agreement.pdf', string $spot = 'bottom-left', string $page = '', string $kind = 'agreement', bool $visible = true, string $marks = '' ): DocumentRecord|WP_Error {
 		return $this->app->document_service->upload(
 			$client_case,
 			$this->pdf( $fixture ),
@@ -74,10 +77,79 @@ final class SignedCopyTest extends PortalTestCase {
 			null,
 			false,
 			array(
-				'spot' => $spot,
-				'page' => $page,
+				'spot'  => $spot,
+				'page'  => $page,
+				'marks' => $marks,
 			)
 		);
+	}
+
+	/**
+	 * Upload a fixture with signature lines marked on its pages.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $manager     Manager.
+	 * @param string     $marks       JSON.
+	 * @param string     $fixture     File.
+	 * @return DocumentRecord|WP_Error
+	 */
+	private function upload_marked( CaseRecord $client_case, int $manager, string $marks, string $fixture = 'agreement.pdf' ): DocumentRecord|WP_Error {
+		return $this->upload( $client_case, $manager, $fixture, DocumentService::MARKS, '', 'agreement', true, $marks );
+	}
+
+	/**
+	 * Where the drawn signatures are on each page of a signed copy: the
+	 * image placements (PDF "cm" operators) in each page's content.
+	 *
+	 * @param DocumentRecord $copy Signed copy.
+	 * @return array<int, string[]> Page => placements, "w 0 0 h x y", points.
+	 */
+	private function drawings( DocumentRecord $copy ): array {
+		$path             = ( new SignedCopyService( $this->app ) )->to_temp( $copy );
+		$this->fixtures[] = $path;
+		$bytes            = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local test file.
+		$pages            = array();
+
+		// Each stream by its /Length: compressed data may end in a byte that looks like the line end.
+		preg_match_all( '/\/Length ([0-9]+)[^>]*>>\s*stream\r?\n/', $bytes, $streams, PREG_OFFSET_CAPTURE );
+
+		foreach ( $streams[0] as $i => $match ) {
+			$content = @gzuncompress( substr( $bytes, $match[1] + strlen( $match[0] ), (int) $streams[1][ $i ][0] ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Not every stream is compressed content.
+
+			// The pages of the original are drawn from FPDI templates; the confirmation page has none.
+			if ( false === $content || ! str_contains( $content, '/TPL' ) ) {
+				continue;
+			}
+
+			preg_match_all( '/q ([0-9.]+ 0 0 [0-9.]+ [0-9.]+ [0-9.]+) cm \/I[0-9]+ Do Q/', $content, $images );
+			$pages[ count( $pages ) + 1 ] = $images[1];
+		}
+
+		return $pages;
+	}
+
+	/**
+	 * The placement SignedPdf writes for a mark on an A4 page of the fixture.
+	 *
+	 * @param float $x Fraction of the width.
+	 * @param float $y Fraction of the height.
+	 * @return string
+	 */
+	private static function placement( float $x, float $y ): string {
+		$k   = 72 / 25.4;
+		$w   = 595.28 / $k;
+		$h   = 841.89 / $k;
+		$box = SignMarks::box(
+			$w,
+			$h,
+			array(
+				'page' => 1,
+				'x'    => $x,
+				'y'    => $y,
+			)
+		);
+
+		return sprintf( '%.2F 0 0 %.2F %.2F %.2F', $box['w'] * $k, $box['h'] * $k, $box['x'] * $k, ( $h - ( $box['y'] + $box['h'] ) ) * $k );
 	}
 
 	/**
@@ -283,6 +355,69 @@ final class SignedCopyTest extends PortalTestCase {
 		$details = $wpdb->get_var( $wpdb->prepare( 'SELECT details FROM %i WHERE action = %s AND object_id = %d ORDER BY id DESC LIMIT 1', Schema::table( 'audit' ), 'document.signed_copy', $id ) );
 
 		return (int) ( json_decode( (string) $details, true )['signatures'] ?? 0 );
+	}
+
+	public function test_the_lines_marked_on_the_pages_are_kept_for_a_pdf_the_stamper_reads(): void {
+		$manager = $this->manager();
+		$case    = $this->case_for( $manager, $this->client() );
+
+		$marked = $this->upload_marked( $case, $manager, '[{"page":2,"x":0.3,"y":0.85},{"page":2,"x":0.7,"y":0.85}]' );
+		$this->assertInstanceOf( DocumentRecord::class, $marked );
+		$this->assertSame( array( null, null ), array( $marked->sign_spot, $marked->sign_page ), 'Lines instead of a fixed place.' );
+		$this->assertSame( array( 2, 2 ), array_column( $marked->marks(), 'page' ) );
+		$this->assertTrue( SignedCopyService::stamps( $marked ) );
+		$this->assertSame( $marked->marks(), $this->app->documents->find( $marked->id )?->marks(), 'Stored as posted.' );
+
+		$this->assertSame( array( 'sign_marks' => 'invalid' ), $this->upload_marked( $case, $manager, '' )->get_error_data()['fields'], 'The choice needs at least one line.' );
+		$this->assertSame( array( 'sign_marks' => 'invalid' ), $this->upload_marked( $case, $manager, '[{"page":1,"x":2,"y":0.5}]' )->get_error_data()['fields'] );
+		$this->assertSame( array( 'sign_marks' => 'too_high' ), $this->upload_marked( $case, $manager, '[{"page":3,"x":0.5,"y":0.5}]' )->get_error_data()['fields'], 'The fixture has two pages.' );
+
+		$this->assertNull( $this->upload( $case, $manager, 'agreement.pdf', 'bottom-left', '', 'agreement', true, '[{"page":1,"x":0.5,"y":0.5}]' )->sign_marks, 'Lines count only with the "marks" choice.' );
+		$this->assertNull( $this->upload( $case, $manager, 'agreement.pdf', DocumentService::MARKS, '', 'quote', true, '[{"page":1,"x":0.5,"y":0.5}]' )->sign_marks, 'Not for signature: no lines.' );
+
+		$word = $this->upload_marked( $case, $manager, '[{"page":1,"x":0.5,"y":0.5}]', 'agreement-compressed.pdf' );
+		$this->assertInstanceOf( DocumentRecord::class, $word );
+		$this->assertNull( $word->sign_marks, 'A PDF the parser cannot read is kept without lines.' );
+		$this->assertFalse( SignedCopyService::stamps( $word ) );
+	}
+
+	public function test_each_signer_signs_on_their_own_line(): void {
+		$manager  = $this->manager();
+		$owner    = $this->client();
+		$partner  = $this->client();
+		$third    = $this->client();
+		$case     = $this->case_for( $manager, $owner );
+		$original = $this->upload_marked( $case, $manager, '[{"page":2,"x":0.7,"y":0.85},{"page":1,"x":0.3,"y":0.4}]' );
+		$this->assertInstanceOf( DocumentRecord::class, $original );
+		$this->app->members->upsert( $case->id, $partner, MemberRole::Partner, true, $this->clock->mysql() );
+		$this->app->members->upsert( $case->id, $third, MemberRole::Partner, true, $this->clock->mysql() );
+
+		$this->sign( $case, $original, $owner, 'משפחת כהן' );
+		$first = $this->app->documents->copy_of( $original->id );
+		$this->assertNotNull( $first );
+		$this->assertSame(
+			array(
+				1 => array(),
+				2 => array( self::placement( 0.7, 0.85 ) ),
+			),
+			$this->drawings( $first ),
+			'The first signer on the first line: page 2, standing on the line.'
+		);
+
+		$this->sign( $case, $original, $partner, 'דנה כהן' );
+		$this->sign( $case, $original, $third, 'יוסי כהן' );
+		$last = $this->app->documents->copy_of( $original->id );
+		$this->assertNotNull( $last );
+		$this->assertSame(
+			array(
+				1 => array( self::placement( 0.3, 0.4 ) ),
+				2 => array( self::placement( 0.7, 0.85 ) ),
+			),
+			$this->drawings( $last ),
+			'The second on the second line; the third, with no line, only on the confirmation page.'
+		);
+		$this->assertSame( 3, $this->pages( $last ) );
+		$this->assertSame( 3, $this->audited_signatures( $original->id ) );
 	}
 
 	public function test_hiding_or_deleting_the_original_takes_its_copy_along(): void {

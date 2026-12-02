@@ -34,6 +34,8 @@ final class Messages {
 			'sign_page:invalid'     => __( 'מספר עמוד: מספר שלם, או ריק לעמוד האחרון.', 'diromax-portal' ),
 			'sign_page:too_high'    => __( 'בקובץ יש פחות עמודים מהמספר שנבחר. ריק: העמוד האחרון.', 'diromax-portal' ),
 			'sign_spot:invalid'     => __( 'בוחרים מקום לחתימה מהרשימה.', 'diromax-portal' ),
+			'sign_marks:invalid'    => __( 'מסמנים לפחות שורת חתימה אחת על העמוד, ועד 6. אפשר גם לבחור מקום קבוע מהרשימה.', 'diromax-portal' ),
+			'sign_marks:too_high'   => __( 'שורת חתימה סומנה בעמוד שאין בקובץ. בוחרים את הקובץ שוב ומסמנים מחדש.', 'diromax-portal' ),
 			'file:missing'          => __( 'לא נבחר קובץ, או שההעלאה נכשלה.', 'diromax-portal' ),
 			'file:too_large'        => __( 'הקובץ גדול מ-20MB.', 'diromax-portal' ),
 			'file:type'             => __( 'סוג הקובץ לא נתמך. אפשר להעלות PDF, JPG, PNG, WEBP, DOCX או XLSX.', 'diromax-portal' ),

@@ -53,7 +53,7 @@ final class SignedCopyService {
 	 * @return bool
 	 */
 	public static function stamps( DocumentRecord $document ): bool {
-		return null === $document->signed_from && null !== $document->sign_spot && 'application/pdf' === $document->mime;
+		return null === $document->signed_from && ( null !== $document->sign_spot || null !== $document->sign_marks ) && 'application/pdf' === $document->mime;
 	}
 
 	/**
@@ -140,7 +140,8 @@ final class SignedCopyService {
 					'case'    => $client_case->title,
 					'sha256'  => $original->sha256,
 					'made_at' => self::when( $this->app->clock->mysql() ),
-				)
+				),
+				$original->marks()
 			);
 		} catch ( \Throwable $error ) {
 			Logger::warning(
