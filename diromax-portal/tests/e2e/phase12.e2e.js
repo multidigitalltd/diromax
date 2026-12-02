@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const { portalSignIn } = require('./signin');
 const S = process.argv[2];
 const BASE = 'http://127.0.0.1:8088';
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -16,6 +17,8 @@ const fixture = (n) => path.join(__dirname, '..', 'fixtures', n);
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : '')); };
 const K = 72 / 25.4;
+// The client's password, set in phase2.e2e.js.
+const PASSWORD = 'גג חדש בקריית אונו 2026';
 const mailFiles = () => new Set(fs.readdirSync(path.join(S, 'mails')));
 const mailsSince = (seen) => [...mailFiles()].filter(f => !seen.has(f)).sort().map(f => JSON.parse(fs.readFileSync(path.join(S, 'mails', f), 'utf8')));
 
@@ -141,9 +144,20 @@ async function choose(page, caseUrl, title) {
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });
   const client = await cctx.newPage();
   watch(client);
-  const signLink = asked ? (asked.message.match(/href="([^"]*#sign-\d+)"/) || [])[1] : '';
-  await client.goto((signLink || '').replace(/&amp;/g, '&') || BASE + '/portal/');
-  check('the email\'s link opens the form to sign this agreement, with the keyboard on it', signLink.endsWith('#sign-' + id) && (await client.locator('#sign-' + id).evaluate(e => e.open)) && (await client.evaluate((sid) => document.activeElement === document.querySelector('#' + sid + ' > summary'), 'sign-' + id)), signLink);
+  const signLink = (asked ? (asked.message.match(/href="([^"]*#sign-\d+)"/) || [])[1] || '' : '').replace(/&amp;/g, '&').replace(/&#038;/g, '&');
+
+  // Signed out: the link goes through the sign-in, and still opens the form (Portal\ReturnTo).
+  const away = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+  const guest = await away.newPage();
+  watch(guest);
+  await guest.goto(signLink || BASE + '/portal/');
+  const atLogin = guest.url().includes('/portal/login/');
+  await portalSignIn(guest, S, { email: 'cohen@example.org', pass: PASSWORD });
+  check('signed out, the link goes through the sign-in and then opens the form to sign', atLogin && guest.url().includes('sign=' + id) && (await guest.locator('#sign-' + id).evaluate(e => e.open)), guest.url());
+  await away.close();
+
+  await client.goto(signLink || BASE + '/portal/');
+  check('the email\'s link opens the form to sign this agreement, with the keyboard on it', signLink.endsWith('?tab=documents&sign=' + id + '#sign-' + id) && (await client.locator('#sign-' + id).evaluate(e => e.open)) && (await client.evaluate((sid) => document.activeElement === document.querySelector('#' + sid + ' > summary'), 'sign-' + id)), signLink);
   if (!(await client.locator('#sign-' + id).evaluate(e => e.open))) await client.click('#sign-' + id + ' summary');
   await client.fill('#dxp-sign-' + id + '-name', 'משפחת כהן');
   await draw(client, '#sign-' + id + ' canvas');

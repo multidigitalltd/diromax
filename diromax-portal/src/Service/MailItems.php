@@ -203,7 +203,8 @@ final class MailItems {
 				stage: null,
 				link: array(
 					'label' => __( 'לקריאה וחתימה', 'diromax-portal' ),
-					'url'   => Router::case_url( $client_case, 'documents' ) . '#sign-' . $document->id,
+					// The query survives a sign-in on the way (Portal\ReturnTo); the fragment scrolls to the form.
+					'url'   => add_query_arg( 'sign', $document->id, Router::case_url( $client_case, 'documents' ) ) . '#sign-' . $document->id,
 				),
 				/* translators: %s: document title. */
 				subject: sprintf( __( 'מסמך ממתין לחתימתך: %s', 'diromax-portal' ), $document->title ),

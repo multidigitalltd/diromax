@@ -122,7 +122,7 @@ final class Controller {
 		}
 
 		if ( is_user_logged_in() ) {
-			$this->redirect( Router::portal_url() );
+			$this->redirect( ReturnTo::take() );
 			return;
 		}
 
@@ -180,7 +180,7 @@ final class Controller {
 			return;
 		}
 
-		$this->redirect( Router::portal_url() );
+		$this->redirect( ReturnTo::take() );
 	}
 
 	/**
@@ -223,7 +223,7 @@ final class Controller {
 		if ( ! LoginCodeService::enabled() ) {
 			LoginCodeService::log_bypass( $result, 'portal' );
 			$passwords->complete( $result, $remember );
-			$this->redirect( Router::portal_url() );
+			$this->redirect( ReturnTo::take() );
 			return;
 		}
 
@@ -310,7 +310,7 @@ final class Controller {
 		}
 
 		( new PasswordService( $this->app ) )->complete( $result['user'], $result['remember'] );
-		$this->redirect( Router::portal_url() );
+		$this->redirect( ReturnTo::take() );
 	}
 
 	/**
@@ -949,6 +949,11 @@ final class Controller {
 		$user = get_current_user_id();
 
 		if ( $user <= 0 ) {
+			// The page asked for opens after the sign-in, as a link in an email meant.
+			if ( isset( $_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'] ) && 'GET' === sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) {
+				ReturnTo::remember( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) );
+			}
+
 			$this->redirect( Router::login_url() );
 			exit;
 		}
