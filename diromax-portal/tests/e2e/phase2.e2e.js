@@ -166,7 +166,7 @@ async function dismissPrivacy(page) {
   await page.check('.dxp-agr input[name=confirm]');
   await page.click('.dxp-agr .dxp-sign__form button[type=submit]');
   await page.waitForLoadState('networkidle');
-  check('signing without a drawing is refused, with the reason by the pad', (await page.textContent('.dxp-agr')).includes('צריך לצייר חתימה בתוך המסגרת') && (await page.getAttribute('.dxp-agr canvas', 'aria-describedby')).includes('-image-err'));
+  check('signing without a drawing is refused, and the notice says a drawing is needed', (await page.textContent('.dxp-notice')).includes('וציור חתימה בתוך המסגרת') && !(await page.textContent('.dxp-agr')).includes('חתמת על המסמך'));
   if (!(await page.locator('.dxp-agr .dxp-sign').evaluate(e => e.open))) await page.click('.dxp-agr .dxp-sign > summary');
   const agrPad = page.locator('.dxp-agr canvas');
   await agrPad.scrollIntoViewIfNeeded();

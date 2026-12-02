@@ -203,8 +203,9 @@ final class MailItems {
 				stage: null,
 				link: array(
 					'label' => __( 'לקריאה וחתימה', 'diromax-portal' ),
-					// The query survives a sign-in on the way (Portal\ReturnTo); the fragment scrolls to the form.
-					'url'   => add_query_arg( 'sign', $document->id, Router::case_url( $client_case, 'documents' ) ) . '#sign-' . $document->id,
+					// The query survives a sign-in on the way (Portal\ReturnTo), and portal.js opens the form.
+					// No #fragment: Chrome clears the focus when it scrolls to one that is not focusable.
+					'url'   => add_query_arg( 'sign', $document->id, Router::case_url( $client_case, 'documents' ) ),
 				),
 				/* translators: %s: document title. */
 				subject: sprintf( __( 'מסמך ממתין לחתימתך: %s', 'diromax-portal' ), $document->title ),

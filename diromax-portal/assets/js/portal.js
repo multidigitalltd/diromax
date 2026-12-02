@@ -167,9 +167,9 @@
 		} );
 	}
 
-	// The email for a document to sign links to ?sign=<id>#sign-<id>: open
-	// that form, and put the keyboard on it. After a sign-in on the way only
-	// the query is left.
+	// The email for a document to sign links to ?sign=<id> (a #sign-<id>
+	// works too): open that form, and put the keyboard on it, which also
+	// scrolls it into view.
 	function openLinked() {
 		var hash   = /^#sign-(\d+)$/.exec( window.location.hash );
 		var query  = /[?&]sign=(\d+)(&|$)/.exec( window.location.search );

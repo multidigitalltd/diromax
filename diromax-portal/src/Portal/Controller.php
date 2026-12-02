@@ -665,7 +665,7 @@ final class Controller {
 		);
 		$no = array(
 			'confirm'           => __( 'כדי לאשר צריך לסמן שקראת את הפרטים.', 'diromax-portal' ),
-			'signature'         => __( 'כדי לחתום צריך שם מלא, וציור חתימה או סימון שאין אפשרות לצייר.', 'diromax-portal' ),
+			'signature'         => __( 'כדי לחתום צריך שם מלא וציור חתימה בתוך המסגרת.', 'diromax-portal' ),
 			'file'              => __( 'הקובץ לא התקבל: צריך PDF, JPG, PNG, WEBP, DOCX או XLSX עד 20MB.', 'diromax-portal' ),
 			'title'             => __( 'צריך לכתוב מה המסמך.', 'diromax-portal' ),
 			'request_closed'    => __( 'הבקשה למסמך הזה כבר טופלה או בוטלה.', 'diromax-portal' ),

@@ -8,7 +8,6 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { portalSignIn } = require('./signin');
 const S = process.argv[2];
 const BASE = 'http://127.0.0.1:8088';
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -17,8 +16,6 @@ const fixture = (n) => path.join(__dirname, '..', 'fixtures', n);
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : '')); };
 const K = 72 / 25.4;
-// The client's password, set in phase2.e2e.js.
-const PASSWORD = 'גג חדש בקריית אונו 2026';
 const mailFiles = () => new Set(fs.readdirSync(path.join(S, 'mails')));
 const mailsSince = (seen) => [...mailFiles()].filter(f => !seen.has(f)).sort().map(f => JSON.parse(fs.readFileSync(path.join(S, 'mails', f), 'utf8')));
 
@@ -135,7 +132,7 @@ async function choose(page, caseUrl, title) {
   const before = mailFiles();
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#form-document [type=submit]')]);
   const asked = mailsSince(before).find(m => m.to === 'cohen@example.org' && m.subject.includes('מסמך ממתין לחתימתך: הסכם לחתימה על הקו'));
-  check('the client is emailed at once, with a link to sign (1.17.1)', !!asked && /#sign-\d+/.test(asked.message), JSON.stringify(mailsSince(before).map(m => [m.to, m.subject])));
+  check('the client is emailed at once, with a link to sign (1.17.1)', !!asked && /[?&](amp;|#038;)?sign=\d+"/.test(asked.message), JSON.stringify(mailsSince(before).map(m => [m.to, m.subject])));
   check('the agreement is uploaded, and says the signatures go on the 2 lines', (await page.textContent('.notice-success')).includes('המסמך הועלה') && (await page.textContent('#wpbody, main')).includes('על 2 הקווים שסומנו'));
   const row = page.locator('tr', { has: page.locator('a', { hasText: 'הסכם לחתימה על הקו' }) }).filter({ hasText: 'הקווים שסומנו' });
   const id = new URL(await row.locator('a', { hasText: 'הסכם לחתימה על הקו' }).first().getAttribute('href'), BASE).searchParams.get('document_id');
@@ -144,7 +141,7 @@ async function choose(page, caseUrl, title) {
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });
   const client = await cctx.newPage();
   watch(client);
-  const signLink = (asked ? (asked.message.match(/href="([^"]*#sign-\d+)"/) || [])[1] || '' : '').replace(/&amp;/g, '&').replace(/&#038;/g, '&');
+  const signLink = (asked ? (asked.message.match(/href="([^"]*sign=\d+)"/) || [])[1] || '' : '').replace(/&amp;/g, '&').replace(/&#038;/g, '&');
 
   // Signed out: the link goes through the sign-in, and still opens the form (Portal\ReturnTo).
   const away = await browser.newContext({ viewport: { width: 1366, height: 900 } });
@@ -152,12 +149,20 @@ async function choose(page, caseUrl, title) {
   watch(guest);
   await guest.goto(signLink || BASE + '/portal/');
   const atLogin = guest.url().includes('/portal/login/');
-  await portalSignIn(guest, S, { email: 'cohen@example.org', pass: PASSWORD });
+  // Signed in with a link from the email (a password would count against its sign-in limit).
+  const seenLogin = mailFiles();
+  await guest.fill('#dxp-email', 'cohen@example.org');
+  await guest.click('button[type=submit]');
+  await guest.waitForTimeout(300);
+  const loginMail = mailsSince(seenLogin).find(m => m.to === 'cohen@example.org' && /\/portal\/login\/\?t=/.test(m.message));
+  await guest.goto(loginMail ? loginMail.message.match(/href="([^"]*\/portal\/login\/\?t=[^"]+)"/)[1].replace(/&#038;/g, '&') : BASE + '/portal/login/');
+  await Promise.all([guest.waitForNavigation({ waitUntil: 'load' }), guest.click('button:has-text("כניסה")')]);
   check('signed out, the link goes through the sign-in and then opens the form to sign', atLogin && guest.url().includes('sign=' + id) && (await guest.locator('#sign-' + id).evaluate(e => e.open)), guest.url());
   await away.close();
 
   await client.goto(signLink || BASE + '/portal/');
-  check('the email\'s link opens the form to sign this agreement, with the keyboard on it', signLink.endsWith('?tab=documents&sign=' + id + '#sign-' + id) && (await client.locator('#sign-' + id).evaluate(e => e.open)) && (await client.evaluate((sid) => document.activeElement === document.querySelector('#' + sid + ' > summary'), 'sign-' + id)), signLink);
+  const opened = await client.evaluate((sid) => { const d = document.getElementById(sid); return { found: !!d, open: !!(d && d.open), focus: !!d && document.activeElement === d.querySelector('summary'), active: document.activeElement.tagName + '.' + document.activeElement.className }; }, 'sign-' + id);
+  check('the email\'s link opens the form to sign this agreement, with the keyboard on it', signLink.endsWith('?tab=documents&sign=' + id) && opened.open && opened.focus, signLink + ' ' + JSON.stringify(opened));
   if (!(await client.locator('#sign-' + id).evaluate(e => e.open))) await client.click('#sign-' + id + ' summary');
   await client.fill('#dxp-sign-' + id + '-name', 'משפחת כהן');
   await draw(client, '#sign-' + id + ' canvas');

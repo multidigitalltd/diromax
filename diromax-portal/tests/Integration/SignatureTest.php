@@ -129,7 +129,7 @@ final class SignatureTest extends PortalTestCase {
 			$sent = $this->mails_to( $to );
 			$this->assertCount( 1, $sent, 'Emailed with the upload, not with the next batch or digest: ' . $to );
 			$this->assertStringContainsString( 'מסמך ממתין לחתימתך: הסכם ניהול', (string) $sent[0]['subject'] );
-			$this->assertStringContainsString( '#sign-' . $agreement->id, (string) $sent[0]['message'], 'The link opens the form to sign.' );
+			$this->assertStringContainsString( 'sign=' . $agreement->id . '"', str_replace( '&#038;', '&', (string) $sent[0]['message'] ), 'The link opens the form to sign.' );
 		}
 
 		$this->mails = array();
