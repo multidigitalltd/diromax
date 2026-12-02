@@ -54,6 +54,25 @@ $form = new Form( $view['flash'], 'document' );
 			<span><input type="checkbox" id="dxa-document-notify" name="notify" value="1" checked> <label for="dxa-document-notify"><?php esc_html_e( 'לעדכן את הלקוח במייל', 'diromax-portal' ); ?></label></span>
 			<span><input type="checkbox" id="dxa-document-sign" name="sign_required" value="1"<?php checked( '1', $form->old( 'sign_required' ) ); ?>> <label for="dxa-document-sign"><?php esc_html_e( 'לחתימת הלקוח (הסכם תמיד נחתם)', 'diromax-portal' ); ?></label></span>
 		</fieldset>
+		<fieldset class="dxa-field dxa-field--wide dxa-stamp">
+			<legend><?php esc_html_e( 'איפה החתימה תופיע בקובץ (PDF לחתימה בלבד)', 'diromax-portal' ); ?></legend>
+			<p class="description" id="dxa-document-stamp-help"><?php esc_html_e( 'אחרי כל חתימה נוצר עותק PDF חתום: החתימה, השם והתאריך במקום שנבחר, ועמוד אישור בסוף. כמה חותמים עומדים זה ליד זה.', 'diromax-portal' ); ?></p>
+			<span class="dxa-stamp__item">
+				<label for="<?php echo esc_attr( $form->id( 'sign_spot' ) ); ?>"><?php esc_html_e( 'מקום בעמוד', 'diromax-portal' ); ?></label>
+				<select <?php echo $form->attrs( 'sign_spot' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?>>
+					<?php foreach ( $view['spots'] as $key => $label ) : ?>
+						<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $form->old( 'sign_spot', \Diromax\Portal\Domain\SignSpot::DEFAULT ), $key ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+					<option value=""<?php selected( $form->old( 'sign_spot', \Diromax\Portal\Domain\SignSpot::DEFAULT ), '' ); ?>><?php esc_html_e( 'בלי, רק אישור חתימה נפרד', 'diromax-portal' ); ?></option>
+				</select>
+				<?php $form->print_error( 'sign_spot' ); ?>
+			</span>
+			<span class="dxa-stamp__item">
+				<label for="<?php echo esc_attr( $form->id( 'sign_page' ) ); ?>"><?php esc_html_e( 'מספר עמוד (ריק: האחרון)', 'diromax-portal' ); ?></label>
+				<input type="text" inputmode="numeric" dir="ltr" size="4" maxlength="3" <?php echo $form->attrs( 'sign_page' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?> value="<?php echo esc_attr( $form->old( 'sign_page' ) ); ?>" placeholder="<?php esc_attr_e( 'אחרון', 'diromax-portal' ); ?>">
+				<?php $form->print_error( 'sign_page' ); ?>
+			</span>
+		</fieldset>
 		<p class="submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'העלאה', 'diromax-portal' ); ?></button></p>
 	</form>
 </details>
@@ -117,6 +136,32 @@ $form = new Form( $view['flash'], 'document' );
 						<br><a href="<?php echo esc_url( Admin::certificate_url( $case->id, 'document', $document->id ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'אישור חתימה', 'diromax-portal' ); ?><span class="screen-reader-text"><?php esc_html_e( '(נפתח בחלון חדש)', 'diromax-portal' ); ?></span></a>
 					<?php elseif ( SignatureService::is_signable( $document ) ) : ?>
 						<br><span class="dxa-muted"><?php esc_html_e( 'ממתין לחתימת הלקוח', 'diromax-portal' ); ?></span>
+					<?php endif; ?>
+					<?php $dx_copy = $view['copies'][ $document->id ] ?? null; ?>
+					<?php if ( null !== $dx_copy ) : ?>
+						<br><a class="dxa-signed-copy" href="
+						<?php
+						echo esc_url(
+							wp_nonce_url(
+								add_query_arg(
+									array(
+										'action'      => 'dx_portal_download',
+										'document_id' => $dx_copy->id,
+									),
+									admin_url( 'admin-post.php' )
+								),
+								'dx_portal_download_' . $dx_copy->id
+							)
+						);
+						?>
+																"><?php esc_html_e( 'המסמך החתום (PDF)', 'diromax-portal' ); ?></a>
+					<?php elseif ( null !== $document->sign_spot && SignatureService::is_signable( $document ) ) : ?>
+						<br><span class="dxa-muted">
+							<?php
+							/* translators: 1: place on the page, 2: page. */
+							echo esc_html( sprintf( __( 'החתימה תוטמע בקובץ: %1$s, %2$s', 'diromax-portal' ), $view['spots'][ $document->sign_spot ] ?? '', 0 === (int) $document->sign_page ? __( 'בעמוד האחרון', 'diromax-portal' ) : sprintf( /* translators: %d: page number. */ __( 'בעמוד %d', 'diromax-portal' ), (int) $document->sign_page ) ) );
+							?>
+						</span>
 					<?php endif; ?>
 					<?php if ( 'client' === $document->kind ) : ?>
 						<br><span class="dxa-muted"><?php echo esc_html( sprintf( /* translators: %s: name. */ __( 'הועלה על ידי %s', 'diromax-portal' ), (string) ( get_userdata( $document->uploaded_by )->display_name ?? '' ) ) ); ?></span>

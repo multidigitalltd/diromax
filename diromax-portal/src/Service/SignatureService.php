@@ -70,7 +70,8 @@ final class SignatureService {
 	 * @return bool
 	 */
 	public static function is_signable( DocumentRecord $document ): bool {
-		return $document->visible && ( 'agreement' === $document->kind || $document->sign_required );
+		// A signed copy (spec 25) records signatures; it is never itself signed.
+		return $document->visible && null === $document->signed_from && ( 'agreement' === $document->kind || $document->sign_required );
 	}
 
 	/**
@@ -106,6 +107,7 @@ final class SignatureService {
 			return $id;
 		}
 
+		( new SignedCopyService( $this->app ) )->refresh( $client_case, $document );
 		$this->tell_manager( $client_case, $document->title, $checked['name'], 'documents' );
 
 		return true;
@@ -416,8 +418,21 @@ final class SignatureService {
 			return $failure ?? Errors::storage();
 		}
 
-		$copy = $this->app->renderer->signed_copy( $checked['name'], $document->title, $document->sha256, Labels::datetime( $now ) );
-		$this->log_mail( $link['case']->id, $user_id, (string) $request['signer_email'], 'signed_copy', $copy->subject, Mailer::send( (string) $request['signer_email'], $copy, null ) );
+		// The signed copy, when the document gets one, travels with the confirmation (spec 25).
+		$copies   = new SignedCopyService( $this->app );
+		$stamped  = $copies->refresh( $link['case'], $document );
+		$attached = null === $stamped ? '' : $copies->to_temp( $stamped );
+		$copy     = $this->app->renderer->signed_copy( $checked['name'], $document->title, $document->sha256, Labels::datetime( $now ), '' !== $attached );
+
+		try {
+			$sent = Mailer::send( (string) $request['signer_email'], $copy, null, '' === $attached ? array() : array( 'attachments' => array( $attached ) ) );
+		} finally {
+			if ( '' !== $attached ) {
+				wp_delete_file( $attached );
+			}
+		}
+
+		$this->log_mail( $link['case']->id, $user_id, (string) $request['signer_email'], 'signed_copy', $copy->subject, $sent );
 		$this->tell_manager( $link['case'], $document->title, $checked['name'], 'documents' );
 
 		return true;

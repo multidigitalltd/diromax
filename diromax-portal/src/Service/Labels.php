@@ -305,6 +305,22 @@ final class Labels {
 	}
 
 	/**
+	 * Places for the signatures in the signed copy of a PDF (spec 25), in SignSpot::SPOTS order.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function sign_spots(): array {
+		return array(
+			'bottom-left'   => __( 'למטה משמאל', 'diromax-portal' ),
+			'bottom-center' => __( 'למטה באמצע', 'diromax-portal' ),
+			'bottom-right'  => __( 'למטה מימין', 'diromax-portal' ),
+			'top-left'      => __( 'למעלה משמאל', 'diromax-portal' ),
+			'top-center'    => __( 'למעלה באמצע', 'diromax-portal' ),
+			'top-right'     => __( 'למעלה מימין', 'diromax-portal' ),
+		);
+	}
+
+	/**
 	 * Kinds of meeting (spec 20.1).
 	 *
 	 * @return array<string, string>

@@ -381,9 +381,10 @@ final class MailRenderer {
 	 * @param string $title  Document title.
 	 * @param string $sha256 Fingerprint of the signed file.
 	 * @param string $when   Date and time.
+	 * @param bool   $attached The signed copy of the PDF is attached.
 	 * @return MailMessage
 	 */
-	public function signed_copy( string $name, string $title, string $sha256, string $when ): MailMessage {
+	public function signed_copy( string $name, string $title, string $sha256, string $when, bool $attached = false ): MailMessage {
 		$view = $this->base(
 			null,
 			array(
@@ -395,7 +396,7 @@ final class MailRenderer {
 				'intro'     => sprintf( __( 'חתמת על "%1$s" ב-%2$s. תודה.', 'diromax-portal' ), $title, $when ),
 				'body'      => 'notice',
 				/* translators: %s: SHA-256. */
-				'notice'    => sprintf( __( 'טביעת האצבע (SHA-256) של הקובץ שנחתם: %s. היא מזהה בדיוק את הגרסה שעליה חתמת.', 'diromax-portal' ), $sha256 ),
+				'notice'    => sprintf( __( 'טביעת האצבע (SHA-256) של הקובץ שנחתם: %s. היא מזהה בדיוק את הגרסה שעליה חתמת.', 'diromax-portal' ), $sha256 ) . ( $attached ? ' ' . __( 'מצורף עותק של המסמך עם החתימה ועם עמוד אישור.', 'diromax-portal' ) : '' ),
 			)
 		);
 

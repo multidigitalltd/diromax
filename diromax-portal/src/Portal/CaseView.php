@@ -574,11 +574,12 @@ final class CaseView {
 	 * @param CaseRecord       $client_case Case.
 	 * @param int              $viewer      Viewing user.
 	 * @param SignatureService $signatures  Service.
-	 * @return array<int, array{signed:string, can_sign:bool}> Document ID => state.
+	 * @return array<int, array{signed:string, can_sign:bool, copy:string}> Document ID => state; copy is the signed copy's URL, '' when there is none.
 	 */
 	private function signing( CaseRecord $client_case, int $viewer, SignatureService $signatures ): array {
-		$may   = $signatures->may_sign( $client_case, $viewer );
-		$state = array();
+		$may    = $signatures->may_sign( $client_case, $viewer );
+		$copies = $this->app->documents->copies_for( $client_case->id );
+		$state  = array();
 
 		foreach ( $this->app->documents->for_case( $client_case->id, true ) as $document ) {
 			if ( ! SignatureService::is_signable( $document ) ) {
@@ -593,9 +594,12 @@ final class CaseView {
 				}
 			}
 
+			$copy = $copies[ $document->id ] ?? null;
+
 			$state[ $document->id ] = array(
 				'signed'   => $mine,
 				'can_sign' => $may && '' === $mine,
+				'copy'     => null !== $copy && $copy->visible ? Router::document_url( $copy ) : '',
 			);
 		}
 

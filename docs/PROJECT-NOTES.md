@@ -17,7 +17,8 @@ Level 3 obligations that live outside the code: an external penetration test bef
 
 - WordPress 6.8+ (tested on 7.1), PHP 8.3+ for the plugin. The theme still declares PHP 8.0 for its own code.
 - MySQL 8 / MariaDB 10.11, InnoDB, utf8mb4.
-- No runtime dependencies. Composer is used for development tools only (`composer.lock` is committed).
+- One runtime need since 1.16.0: the signed copy of a PDF (spec 25) uses FPDI (MIT) and tFPDF (LGPL-2.1). They are required in the root `composer.json`, so `composer.lock` pins them and `composer audit` checks them, and `php bin/build-lib.php` copies only the needed files into `diromax-portal/lib/` (shipped in the zip, not Composer-loaded at runtime; `Pdf\Library::load()` loads them only when a copy is made). CI fails if `lib/` differs from the lock. Everything else in Composer is a development tool (`composer.lock` is committed).
+- PDF fonts: a Hebrew subset of DejaVu Sans in `diromax-portal/assets/fonts/pdf/` (Bitstream Vera license, the subset command in its `LICENSE.txt`).
 - Mail through `wp_mail()`, like the rest of the site.
 - Document encryption with libsodium (bundled with PHP).
 
@@ -30,11 +31,12 @@ composer analyse                      # PHPStan level 8 (plugin: phpstan.neon.di
 composer test                         # PHPUnit: unit + WordPress integration (needs a MySQL test DB, see phpunit.xml.dist)
 bash diromax-portal/tests/e2e/setup.sh /tmp/dx-e2e   # throwaway WordPress for the browser tests
 # then, from diromax-portal/tests/e2e, in this order (each builds on the last):
-#   node client.e2e.js /tmp/dx-e2e; manager; phase2; theme; manage; phase3; and last perf.e2e.js
+#   node client.e2e.js /tmp/dx-e2e; manager; phase2; theme; manage; phase3 … phase11; mobile; and last perf.e2e.js
 php bin/build-assets.php              # minified CSS/JS for the theme and the plugin
 bash bin/build-zip.sh                 # dist/diromax.zip (theme)
 bash bin/build-plugin-zip.sh          # dist/diromax-portal.zip (plugin, without tests)
 php bin/build-icons.php               # app icons for the management app, from the theme logo (needs GD)
+php bin/build-lib.php                 # diromax-portal/lib/ (FPDI, tFPDF) from vendor/, after composer install
 ```
 
 ## Architecture
@@ -48,6 +50,7 @@ php bin/build-icons.php               # app icons for the management app, from t
   - `src/Data` — schema/migrations and one repository per table. Every query goes through `$wpdb->prepare()`.
   - `src/Service` — use cases (ledger, cases, documents, invites, login, notifications, mail).
   - `src/Admin`, `src/Portal` — controllers that build view models; `templates/` only prints them.
+  - `src/Pdf` — the signed copy (spec 25): `SignedPdf` imports the original's pages, stamps the signatures at the place `Domain\SignSpot` lays out and adds a confirmation page; Hebrew lines go through `Domain\Bidi` (visual order, a UAX #9 subset). `Service\SignedCopyService` makes it again after each signature. The copy is a document row with `signed_from` set: listed with its original, never signable, shown, hidden and deleted with it. A PDF the free FPDI parser cannot read (a compressed xref, Word's default) is kept without a place, and the upload says how to save it as PDF/A.
   - The management app at `/portal/manage/` (`Portal\ManageController`) renders the same admin templates and view models (`Admin\Pages::*_data()`) in a page of its own (`templates/manage/shell.php`), without the theme or wp-admin. `Admin::use_front()` points every plugin link at the app; form handlers detect the app from the form's referer (`Router::is_manage_url()`) and send the user back there. Same capability checks, same admin-post handlers and nonces. Rewrite rules refresh once per `Router::RULES_VERSION`, since replacing the plugin by upload does not run activation.
   - Releases: bump `Version` in `diromax-portal/diromax-portal.php` and `DX_PORTAL_VERSION` together (theme: `style.css` and `DX_VERSION`); `ReleaseTest` fails if they differ. Asset URLs carry the version and a content hash (`Support\AssetFile`, theme `dx_asset_version()`), so a changed file is never served from a stale cache. Changes are listed in `CHANGELOG.md`.
   - The key guard: `DocumentStore` remembers the fingerprint (an HMAC made with the key) of the key the first document was stored with; `DocumentService::key_status()` reports a changed key while documents exist, blocks uploads, and staff screens show an error.

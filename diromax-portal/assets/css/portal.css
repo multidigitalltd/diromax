@@ -152,6 +152,7 @@
 .dxp-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .dxp-status { font-size: 14px; color: var(--p-muted); margin: 0 0 10px; }
 .dxp input[type="file"], .dxp-file { max-width: 100%; }
+.dxp-signed-copy { margin: 8px 0 4px; }
 .dxp-table { position: relative; border: 2px solid var(--p-ink); background: var(--p-white); overflow-x: auto; }
 .dxp-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
 .dxp-table caption { text-align: start; padding: 14px 18px; font-weight: 800; font-size: 16px; border-bottom: 2px solid var(--p-ink); background: var(--p-bg); }

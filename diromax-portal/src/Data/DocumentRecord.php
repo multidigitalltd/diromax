@@ -22,23 +22,26 @@ final readonly class DocumentRecord {
 	/**
 	 * Constructor.
 	 *
-	 * @param int      $id            ID.
-	 * @param string   $public_id     Public identifier for download URLs.
-	 * @param int      $case_id       Case.
-	 * @param int|null $update_id     Update it belongs to.
-	 * @param string   $kind          One of KINDS.
-	 * @param string   $title         Title shown on screen.
-	 * @param string   $original_name Uploaded file name (metadata only, never a path).
-	 * @param string   $stored_name   Random name in the private store.
-	 * @param string   $mime          Verified MIME type.
-	 * @param int      $size          Plaintext size, bytes.
-	 * @param string   $sha256        Plaintext SHA-256.
-	 * @param int      $key_version   Encryption key version.
-	 * @param bool     $visible       Shown to the client.
-	 * @param string   $created_at    UTC.
-	 * @param int      $uploaded_by   Who uploaded it: staff, or a client for kind "client".
-	 * @param bool     $sign_required The clients are asked to sign it.
-	 * @param int|null $request_id    The document request it answers.
+	 * @param int         $id            ID.
+	 * @param string      $public_id     Public identifier for download URLs.
+	 * @param int         $case_id       Case.
+	 * @param int|null    $update_id     Update it belongs to.
+	 * @param string      $kind          One of KINDS.
+	 * @param string      $title         Title shown on screen.
+	 * @param string      $original_name Uploaded file name (metadata only, never a path).
+	 * @param string      $stored_name   Random name in the private store.
+	 * @param string      $mime          Verified MIME type.
+	 * @param int         $size          Plaintext size, bytes.
+	 * @param string      $sha256        Plaintext SHA-256.
+	 * @param int         $key_version   Encryption key version.
+	 * @param bool        $visible       Shown to the client.
+	 * @param string      $created_at    UTC.
+	 * @param int         $uploaded_by   Who uploaded it: staff, or a client for kind "client".
+	 * @param bool        $sign_required The clients are asked to sign it.
+	 * @param int|null    $request_id    The document request it answers.
+	 * @param int|null    $sign_page     Page for the signatures in the signed copy: 0 for the last; null when the file is not stamped.
+	 * @param string|null $sign_spot  Place on that page (Domain\SignSpot); null when the file is not stamped.
+	 * @param int|null    $signed_from   For a signed copy: the document it was made from.
 	 */
 	public function __construct(
 		public int $id,
@@ -58,6 +61,9 @@ final readonly class DocumentRecord {
 		public int $uploaded_by = 0,
 		public bool $sign_required = false,
 		public ?int $request_id = null,
+		public ?int $sign_page = null,
+		public ?string $sign_spot = null,
+		public ?int $signed_from = null,
 	) {}
 
 	/**
@@ -85,6 +91,9 @@ final readonly class DocumentRecord {
 			uploaded_by: (int) ( $row['uploaded_by'] ?? 0 ),
 			sign_required: '1' === (string) ( $row['sign_required'] ?? '0' ),
 			request_id: null === ( $row['request_id'] ?? null ) ? null : (int) $row['request_id'],
+			sign_page: isset( $row['sign_page'] ) ? (int) $row['sign_page'] : null,
+			sign_spot: isset( $row['sign_spot'] ) ? (string) $row['sign_spot'] : null,
+			signed_from: isset( $row['signed_from'] ) ? (int) $row['signed_from'] : null,
 		);
 	}
 }

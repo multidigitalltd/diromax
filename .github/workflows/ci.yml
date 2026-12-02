@@ -69,6 +69,13 @@ jobs:
           php bin/build-assets.php
           git diff --exit-code -- '*.min.css' '*.min.js'
 
+      # The PDF libraries the plugin ships are the audited, locked ones from vendor/.
+      - name: Shipped libraries match composer.lock
+        run: |
+          php bin/build-lib.php
+          git diff --exit-code -- diromax-portal/lib
+          test -z "$(git status --porcelain -- diromax-portal/lib)"
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-24.04
@@ -183,6 +190,10 @@ jobs:
       - name: Release 1.14.0 - quote comparison
         working-directory: diromax-portal/tests/e2e
         run: node phase10.e2e.js "$RUNNER_TEMP/e2e"
+
+      - name: Release 1.16.0 - the signature in the PDF
+        working-directory: diromax-portal/tests/e2e
+        run: node phase11.e2e.js "$RUNNER_TEMP/e2e"
 
       # Phones: every page at 320px and 390px, and every email sent above, with and without its <style>.
       - name: Phones - pages and emails fit the screen

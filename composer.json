@@ -1,10 +1,12 @@
 {
   "name": "multidigital/diromax",
-  "description": "Diromax website: theme and client portal plugin. Composer holds development tools only; nothing here ships to production.",
+  "description": "Diromax website: theme and client portal plugin. require: the PDF libraries the plugin ships, copied into diromax-portal/lib by bin/build-lib.php (locked and audited here). require-dev: development tools only.",
   "type": "project",
   "license": "GPL-2.0-or-later",
   "require": {
-    "php": ">=8.3"
+    "php": ">=8.3",
+    "setasign/fpdi": "2.6.10",
+    "setasign/tfpdf": "1.33"
   },
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "1.1.2",

@@ -14,7 +14,9 @@ use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\DocumentRecord;
 use Diromax\Portal\Data\Logger;
 use Diromax\Portal\Domain\CaseStatus;
+use Diromax\Portal\Domain\SignSpot;
 use Diromax\Portal\Domain\Text;
+use Diromax\Portal\Pdf\SignedPdf;
 use Diromax\Portal\Plugin;
 use Diromax\Portal\Security\DocumentStore;
 use Diromax\Portal\Support\Ids;
@@ -162,18 +164,22 @@ final class DocumentService {
 	/**
 	 * Validate, encrypt and record an uploaded file.
 	 *
-	 * @param CaseRecord           $client_case      Case.
-	 * @param array<string, mixed> $file      One $_FILES item.
-	 * @param string               $kind      Document kind.
-	 * @param string               $title     Title; the file name when empty.
-	 * @param bool                 $visible   Shown to the client.
-	 * @param int                  $actor     Acting user.
-	 * @param bool                 $notify    Email the client about it.
-	 * @param int|null             $update_id Update it belongs to.
-	 * @param bool                 $sign_required The clients are asked to sign it.
-	 * @return DocumentRecord|WP_Error
+	 * @param CaseRecord                      $client_case      Case.
+	 * @param array<string, mixed>            $file      One $_FILES item.
+	 * @param string                          $kind      Document kind.
+	 * @param string                          $title     Title; the file name when empty.
+	 * @param bool                            $visible   Shown to the client.
+	 * @param int                             $actor     Acting user.
+	 * @param bool                            $notify    Email the client about it.
+	 * @param int|null                        $update_id Update it belongs to.
+	 * @param bool                            $sign_required The clients are asked to sign it.
+	 * @param array{spot:string, page:string} $stamp Where the signatures go in the signed copy of a PDF (spec 25): a SignSpot place, or '' for none; a page number, or '' for the last.
+	 * @return DocumentRecord|WP_Error A PDF the parser cannot read is kept without a place (sign_spot null): signed as before, with no signed copy.
 	 */
-	public function upload( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id = null, bool $sign_required = false ): DocumentRecord|WP_Error {
+	public function upload( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id = null, bool $sign_required = false, array $stamp = array(
+		'spot' => '',
+		'page' => '',
+	) ): DocumentRecord|WP_Error {
 		if ( ! $this->app->policy->can_manage_case( $actor, $client_case ) ) {
 			return Errors::forbidden();
 		}
@@ -184,13 +190,119 @@ final class DocumentService {
 			return $blocked;
 		}
 
+		$place = self::check_stamp( $stamp );
+
+		if ( $place instanceof WP_Error ) {
+			return $place;
+		}
+
 		$checked = $this->check_upload( $file );
 
 		if ( $checked instanceof WP_Error ) {
 			return $checked;
 		}
 
-		return $this->store_file( $client_case, $checked, $kind, $title, $visible, $actor, $notify, $update_id, $sign_required && $visible );
+		$signable = $visible && ( 'agreement' === $kind || $sign_required );
+		$extra    = array();
+
+		if ( null !== $place && $signable && 'application/pdf' === $checked['mime'] ) {
+			$pages = SignedPdf::pages( $checked['path'] );
+
+			if ( null !== $pages && $place['page'] > $pages ) {
+				if ( $checked['temporary'] ) {
+					wp_delete_file( $checked['path'] );
+				}
+
+				return Errors::invalid( array( 'sign_page' => 'too_high' ) );
+			}
+
+			$extra = null === $pages ? array() : array(
+				'sign_spot' => $place['spot'],
+				'sign_page' => $place['page'],
+			);
+		}
+
+		return $this->store_file( $client_case, $checked, $kind, $title, $visible, $actor, $notify, $update_id, $sign_required && $visible, null, $extra );
+	}
+
+	/**
+	 * The place chosen for the signatures.
+	 *
+	 * @param array{spot:string, page:string} $stamp Raw choice.
+	 * @return array{spot:string, page:int}|WP_Error|null Null for none.
+	 */
+	private static function check_stamp( array $stamp ): array|WP_Error|null {
+		$spot = (string) ( $stamp['spot'] ?? '' );
+		$page = trim( (string) ( $stamp['page'] ?? '' ) );
+
+		if ( '' === $spot ) {
+			return null;
+		}
+
+		if ( ! SignSpot::valid( $spot ) ) {
+			return Errors::invalid( array( 'sign_spot' => 'invalid' ) );
+		}
+
+		if ( '' !== $page && ( 1 !== preg_match( '/^[0-9]{1,3}$/', $page ) || (int) $page < 1 ) ) {
+			return Errors::invalid( array( 'sign_page' => 'invalid' ) );
+		}
+
+		return array(
+			'spot' => $spot,
+			'page' => '' === $page ? 0 : (int) $page,
+		);
+	}
+
+	/**
+	 * Store a signed copy made from a document (spec 25): a PDF like the
+	 * original, visible as it is, linked to it, never itself to be signed.
+	 *
+	 * @param CaseRecord     $client_case Case.
+	 * @param DocumentRecord $original    Document it was made from.
+	 * @param string         $bytes       PDF.
+	 * @return DocumentRecord|WP_Error
+	 */
+	public function store_copy( CaseRecord $client_case, DocumentRecord $original, string $bytes ): DocumentRecord|WP_Error {
+		$path = TempFile::create( 'dx-portal-signed' );
+
+		if ( '' === $path || false === file_put_contents( $path, $bytes ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A private temporary file, encrypted into the store and deleted.
+			return Errors::storage();
+		}
+
+		$name = pathinfo( $original->original_name, PATHINFO_FILENAME );
+		/* translators: %s: document title. */
+		$title = sprintf( __( '%s (חתום)', 'diromax-portal' ), $original->title );
+
+		return $this->store_file(
+			$client_case,
+			array(
+				'path'      => $path,
+				'name'      => mb_substr( ( '' === $name ? 'document' : $name ) . '-signed.pdf', 0, 200 ),
+				'ext'       => 'pdf',
+				'mime'      => 'application/pdf',
+				'temporary' => true,
+			),
+			$original->kind,
+			$title,
+			$original->visible,
+			$original->uploaded_by,
+			false,
+			null,
+			false,
+			null,
+			array( 'signed_from' => $original->id )
+		);
+	}
+
+	/**
+	 * Remove a stored document and its file, without the checks of delete():
+	 * for a signed copy that a newer one replaces.
+	 *
+	 * @param DocumentRecord $document Document.
+	 */
+	public function discard( DocumentRecord $document ): void {
+		$this->app->store->delete( $document->stored_name );
+		$this->app->documents->delete( $document->id );
 	}
 
 	/**
@@ -300,6 +412,12 @@ final class DocumentService {
 		if ( $this->app->decisions->uses_document( $document->id ) ) {
 			// The decision's record of what the client saw depends on this file.
 			return new WP_Error( 'dx_document_in_use', __( 'המסמך מצורף להחלטה בתיק, ולכן אי אפשר למחוק אותו. אפשר להסתיר אותו מהלקוח.', 'diromax-portal' ) );
+		}
+
+		$copy = $this->app->documents->copy_of( $document->id );
+
+		if ( null !== $copy ) {
+			$this->discard( $copy );
 		}
 
 		$this->app->store->delete( $document->stored_name );
@@ -544,9 +662,10 @@ final class DocumentService {
 	 * @param int|null                                                                 $update_id Update.
 	 * @param bool                                                                     $sign_required The clients are asked to sign it.
 	 * @param int|null                                                                 $request_id    The document request it answers.
+	 * @param array{sign_spot?:string, sign_page?:int, signed_from?:int}               $extra         Columns for a signed PDF: its place for the signatures, or the document a copy was made from.
 	 * @return DocumentRecord|WP_Error
 	 */
-	private function store_file( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id, bool $sign_required = false, ?int $request_id = null ): DocumentRecord|WP_Error {
+	private function store_file( CaseRecord $client_case, array $file, string $kind, string $title, bool $visible, int $actor, bool $notify, ?int $update_id, bool $sign_required = false, ?int $request_id = null, array $extra = array() ): DocumentRecord|WP_Error {
 		$stored = $this->app->store->new_name();
 
 		try {
@@ -582,7 +701,7 @@ final class DocumentService {
 				'visible'       => $visible,
 				'sign_required' => $sign_required,
 				'request_id'    => $request_id,
-			),
+			) + $extra,
 			$actor,
 			$now
 		);
