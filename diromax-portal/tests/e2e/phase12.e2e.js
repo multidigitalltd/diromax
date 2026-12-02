@@ -22,11 +22,13 @@ const K = 72 / 25.4;
 function drawings(bytes) {
   const pages = [];
   const text = bytes.toString('latin1');
-  const re = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  // Each stream by its /Length: compressed data may end in a byte that looks like the line end.
+  const re = /\/Length (\d+)[^>]*>>\s*stream\r?\n/g;
   let m;
   while ((m = re.exec(text))) {
+    const start = m.index + m[0].length;
     let content;
-    try { content = zlib.inflateSync(Buffer.from(m[1], 'latin1')).toString('latin1'); } catch (e) { continue; }
+    try { content = zlib.inflateSync(bytes.subarray(start, start + Number(m[1]))).toString('latin1'); } catch (e) { continue; }
     if (!content.includes('/TPL')) continue;
     pages.push([...content.matchAll(/q ([0-9.]+) 0 0 ([0-9.]+) ([0-9.]+) ([0-9.]+) cm \/I[0-9]+ Do Q/g)].map(p => p.slice(1, 5).map(Number)));
   }
@@ -89,8 +91,18 @@ async function choose(page, caseUrl, title) {
 
   await choose(page, caseUrl, 'הסכם לחתימה על הקו');
   check('choosing the PDF shows its last page first, from the shipped pdf.js', (await page.textContent('[data-dxa-marker-page]')).trim() === 'עמוד 2 מתוך 2' && scripts.some(u => u.includes('/assets/pdfjs/pdf.min.js')) && scripts.some(u => u.includes('pdf.worker.min.js')), scripts.join(' '));
-  const painted = await page.locator('[data-dxa-marker-sheet] canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) ink++; return ink; });
+  const ink = () => page.locator('[data-dxa-marker-sheet] canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 128) n++; return n; });
+  const painted = await ink();
   check('the page is drawn', painted > 50, 'dark pixels: ' + painted);
+
+  // Pages asked for in a quick row: only the last one may paint, under its label.
+  await page.click('[data-dxa-marker-prev]');
+  await page.waitForSelector('[data-dxa-marker][data-dxa-marker-ready="1"]');
+  const first = await ink();
+  await page.evaluate(() => { const q = (s) => document.querySelector(s); q('[data-dxa-marker-next]').click(); q('[data-dxa-marker-prev]').click(); q('[data-dxa-marker-next]').click(); });
+  await page.waitForSelector('[data-dxa-marker][data-dxa-marker-ready="2"]');
+  await page.waitForTimeout(300);
+  check('after quick page changes the canvas shows the page its label names', (await page.textContent('[data-dxa-marker-page]')).trim() === 'עמוד 2 מתוך 2' && (await ink()) === painted && first !== painted, 'page 1: ' + first + ', page 2: ' + painted);
 
   await clickAt(page, 0.7, 0.85);
   let m = await marks(page);

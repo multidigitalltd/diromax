@@ -241,9 +241,18 @@
 			next.disabled     = page >= pdf.numPages;
 
 			pdf.getPage( page ).then( function ( proxy ) {
-				var base  = proxy.getViewport( { scale: 1 } );
-				var scale = ( sheet.clientWidth || 600 ) / base.width * ( window.devicePixelRatio || 1 );
-				var view  = proxy.getViewport( { scale: scale } );
+				var base, scale, view;
+
+				// Another page or file was asked for meanwhile: this one must not
+				// paint, or marks made next would go on the page the label shows
+				// over the page drawn.
+				if ( pdf !== state.pdf || page !== state.page ) {
+					return null;
+				}
+
+				base  = proxy.getViewport( { scale: 1 } );
+				scale = ( sheet.clientWidth || 600 ) / base.width * ( window.devicePixelRatio || 1 );
+				view  = proxy.getViewport( { scale: scale } );
 
 				if ( state.task ) {
 					state.task.cancel();

@@ -110,10 +110,11 @@ final class SignedCopyTest extends PortalTestCase {
 		$bytes            = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local test file.
 		$pages            = array();
 
-		preg_match_all( '/stream\r?\n(.*?)\r?\nendstream/s', $bytes, $streams );
+		// Each stream by its /Length: compressed data may end in a byte that looks like the line end.
+		preg_match_all( '/\/Length ([0-9]+)[^>]*>>\s*stream\r?\n/', $bytes, $streams, PREG_OFFSET_CAPTURE );
 
-		foreach ( $streams[1] as $stream ) {
-			$content = @gzuncompress( $stream ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Not every stream is compressed content.
+		foreach ( $streams[0] as $i => $match ) {
+			$content = @gzuncompress( substr( $bytes, $match[1] + strlen( $match[0] ), (int) $streams[1][ $i ][0] ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Not every stream is compressed content.
 
 			// The pages of the original are drawn from FPDI templates; the confirmation page has none.
 			if ( false === $content || ! str_contains( $content, '/TPL' ) ) {
