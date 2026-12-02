@@ -548,7 +548,6 @@ final class Controller {
 		$sign   = array(
 			'name'    => isset( $_POST['sign_name'] ) ? sanitize_text_field( wp_unslash( $_POST['sign_name'] ) ) : '',
 			'image'   => isset( $_POST['sign_image'] ) ? sanitize_text_field( wp_unslash( $_POST['sign_image'] ) ) : '',
-			'no_draw' => isset( $_POST['no_draw'] ) ? '1' : '',
 			'confirm' => $ok ? '1' : '',
 		);
 		$title  = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
@@ -867,7 +866,6 @@ final class Controller {
 			'name'      => isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '',
 			'id_number' => isset( $_POST['id_number'] ) ? sanitize_text_field( wp_unslash( $_POST['id_number'] ) ) : '',
 			'image'     => isset( $_POST['image'] ) ? sanitize_text_field( wp_unslash( $_POST['image'] ) ) : '',
-			'no_draw'   => isset( $_POST['no_draw'] ) ? '1' : '',
 			'confirm'   => isset( $_POST['confirm'] ) ? '1' : '',
 		);
 		// phpcs:enable

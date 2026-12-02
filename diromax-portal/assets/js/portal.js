@@ -167,9 +167,21 @@
 		} );
 	}
 
+	// The email for a document to sign links to #sign-<id>: open that form,
+	// and put the keyboard on it.
+	function openLinked() {
+		var target = window.location.hash ? document.getElementById( window.location.hash.slice( 1 ) ) : null;
+
+		if ( target && 'DETAILS' === target.tagName && /^sign-\d+$/.test( target.id ) ) {
+			target.open = true;
+			target.querySelector( 'summary' ).focus();
+		}
+	}
+
 	setupFilters();
 	setupPrint();
 	setupCopy();
 	setupReveal();
 	setupPads();
+	openLinked();
 }() );

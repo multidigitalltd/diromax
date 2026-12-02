@@ -192,6 +192,24 @@ final class MailItems {
 			return null;
 		}
 
+		if ( SignatureService::is_signable( $document ) ) {
+			return new MailCard(
+				tone: 'orange',
+				badge: __( 'מסמך לחתימה', 'diromax-portal' ),
+				title: $document->title,
+				rows: array( array( __( 'סוג', 'diromax-portal' ), Labels::document_kinds()[ $document->kind ] ?? '' ) ),
+				amount: null,
+				note: __( 'המסמך ממתין לחתימה שלך באזור האישי: קוראים, מציירים את החתימה על המסך, ומאשרים.', 'diromax-portal' ),
+				stage: null,
+				link: array(
+					'label' => __( 'לקריאה וחתימה', 'diromax-portal' ),
+					'url'   => Router::case_url( $client_case, 'documents' ) . '#sign-' . $document->id,
+				),
+				/* translators: %s: document title. */
+				subject: sprintf( __( 'מסמך ממתין לחתימתך: %s', 'diromax-portal' ), $document->title ),
+			);
+		}
+
 		return new MailCard(
 			tone: 'ink',
 			badge: __( 'מסמך חדש', 'diromax-portal' ),

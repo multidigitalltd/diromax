@@ -54,13 +54,12 @@ final class SignatureDomainTest extends TestCase {
 			),
 			false
 		);
-		$this->assertSame( array(), $typed['errors'], 'The typed name signs when the signer cannot draw.' );
-		$this->assertSame( '', $typed['image'] );
+		$this->assertSame( array( 'image' => 'required' ), $typed['errors'], 'A typed name no longer signs (1.17.1), even with the old "cannot draw" box posted.' );
 
 		$link = SignatureInput::check(
 			array(
 				'name'      => 'יוסי',
-				'no_draw'   => '1',
+				'image'     => self::PNG,
 				'confirm'   => '1',
 				'id_number' => '12345678-2',
 			),

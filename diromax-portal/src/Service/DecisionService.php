@@ -127,7 +127,7 @@ final class DecisionService {
 	 * @param string                $answer      approve or decline.
 	 * @param string                $note        Optional note.
 	 * @param bool                  $confirmed   The "I have read the details" box, required to approve.
-	 * @param array<string, string> $signature   name, image, no_draw: approving is signing (spec 16.6).
+	 * @param array<string, string> $signature   name, image: approving is signing (spec 16.6).
 	 * @return true|WP_Error
 	 */
 	public function answer( CaseRecord $client_case, int $id, int $user_id, string $answer, string $note, bool $confirmed, array $signature = array() ): bool|WP_Error {

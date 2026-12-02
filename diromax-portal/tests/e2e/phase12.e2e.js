@@ -16,6 +16,8 @@ const fixture = (n) => path.join(__dirname, '..', 'fixtures', n);
 const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : '')); };
 const K = 72 / 25.4;
+const mailFiles = () => new Set(fs.readdirSync(path.join(S, 'mails')));
+const mailsSince = (seen) => [...mailFiles()].filter(f => !seen.has(f)).sort().map(f => JSON.parse(fs.readFileSync(path.join(S, 'mails', f), 'utf8')));
 
 // The drawn signatures on each page of the original, from the copy's page
 // contents: "w 0 0 h x y" of each image placement, in points.
@@ -127,7 +129,10 @@ async function choose(page, caseUrl, title) {
   await page.screenshot({ path: out('phase12-marker.png'), fullPage: false });
   await axe(page, 'upload form with the page preview and two marks');
 
+  const before = mailFiles();
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#form-document [type=submit]')]);
+  const asked = mailsSince(before).find(m => m.to === 'cohen@example.org' && m.subject.includes('מסמך ממתין לחתימתך: הסכם לחתימה על הקו'));
+  check('the client is emailed at once, with a link to sign (1.17.1)', !!asked && /#sign-\d+/.test(asked.message), JSON.stringify(mailsSince(before).map(m => [m.to, m.subject])));
   check('the agreement is uploaded, and says the signatures go on the 2 lines', (await page.textContent('.notice-success')).includes('המסמך הועלה') && (await page.textContent('#wpbody, main')).includes('על 2 הקווים שסומנו'));
   const row = page.locator('tr', { has: page.locator('a', { hasText: 'הסכם לחתימה על הקו' }) }).filter({ hasText: 'הקווים שסומנו' });
   const id = new URL(await row.locator('a', { hasText: 'הסכם לחתימה על הקו' }).first().getAttribute('href'), BASE).searchParams.get('document_id');
@@ -136,9 +141,10 @@ async function choose(page, caseUrl, title) {
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });
   const client = await cctx.newPage();
   watch(client);
-  await client.goto(BASE + '/portal/');
-  await client.goto(client.url().split('?')[0] + '?tab=documents');
-  await client.click('#sign-' + id + ' summary');
+  const signLink = asked ? (asked.message.match(/href="([^"]*#sign-\d+)"/) || [])[1] : '';
+  await client.goto((signLink || '').replace(/&amp;/g, '&') || BASE + '/portal/');
+  check('the email\'s link opens the form to sign this agreement, with the keyboard on it', signLink.endsWith('#sign-' + id) && (await client.locator('#sign-' + id).evaluate(e => e.open)) && (await client.evaluate((sid) => document.activeElement === document.querySelector('#' + sid + ' > summary'), 'sign-' + id)), signLink);
+  if (!(await client.locator('#sign-' + id).evaluate(e => e.open))) await client.click('#sign-' + id + ' summary');
   await client.fill('#dxp-sign-' + id + '-name', 'משפחת כהן');
   await draw(client, '#sign-' + id + ' canvas');
   await client.check('#dxp-sign-ok-' + id);

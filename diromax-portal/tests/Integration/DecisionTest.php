@@ -19,10 +19,10 @@ use WP_Error;
 
 final class DecisionTest extends PortalTestCase {
 
-	/** A portal signature by someone who cannot draw: the typed name signs. */
+	/** A portal signature: the name and a drawing, as the pad posts it. */
 	private const SIGNATURE = array(
-		'name'    => 'משפחת כהן',
-		'no_draw' => '1',
+		'name'  => 'משפחת כהן',
+		'image' => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
 	);
 
 	private DecisionService $decisions;
