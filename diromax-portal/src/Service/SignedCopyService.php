@@ -28,8 +28,16 @@ defined( 'ABSPATH' ) || exit;
  * A copy that cannot be made never undoes a signature: the signature is
  * recorded first, the failure is logged, and the certificate page still
  * shows every detail.
+ *
+ * Copies of one document are made one at a time, under a lock, and each
+ * reads the signatures once it holds it. Two people who sign at once each
+ * make a copy in turn, and the last one holds both signatures: an older
+ * copy can never replace a newer one.
  */
 final class SignedCopyService {
+
+	/** Seconds a signature waits for a copy of the same document still being made. */
+	private const LOCK_WAIT = 30;
 
 	/**
 	 * Constructor.
@@ -60,6 +68,34 @@ final class SignedCopyService {
 			return null;
 		}
 
+		/**
+		 * Seconds a signature waits for a copy of the same document that
+		 * another request is still making.
+		 *
+		 * @param int $wait Seconds.
+		 */
+		$wait = (int) apply_filters( 'dx_portal_signed_copy_wait', self::LOCK_WAIT );
+
+		if ( ! $this->app->documents->lock_copy( $original->id, $wait ) ) {
+			Logger::warning( 'signed_copy.busy', array( 'document' => $original->id ) );
+			return null;
+		}
+
+		try {
+			return $this->make( $client_case, $original );
+		} finally {
+			$this->app->documents->unlock_copy( $original->id );
+		}
+	}
+
+	/**
+	 * Make the copy, holding the lock: the signatures as they are now.
+	 *
+	 * @param CaseRecord     $client_case Case.
+	 * @param DocumentRecord $original    Signed document.
+	 * @return DocumentRecord|null
+	 */
+	private function make( CaseRecord $client_case, DocumentRecord $original ): ?DocumentRecord {
 		$signatures = ( new SignatureService( $this->app ) )->of_document( $original );
 
 		if ( array() === $signatures ) {

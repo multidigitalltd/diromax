@@ -425,7 +425,8 @@ final class SignatureService {
 		$copy     = $this->app->renderer->signed_copy( $checked['name'], $document->title, $document->sha256, Labels::datetime( $now ), '' !== $attached );
 
 		try {
-			$sent = Mailer::send( (string) $request['signer_email'], $copy, null, '' === $attached ? array() : array( 'attachments' => array( $attached ) ) );
+			// Named as the copy, so mail clients see a PDF and not the temporary file's name.
+			$sent = Mailer::send( (string) $request['signer_email'], $copy, null, null === $stamped || '' === $attached ? array() : array( 'attachments' => array( $stamped->original_name => $attached ) ) );
 		} finally {
 			if ( '' !== $attached ) {
 				wp_delete_file( $attached );

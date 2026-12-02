@@ -12,6 +12,8 @@ namespace Diromax\Portal\Tests\Integration;
 
 use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\DocumentRecord;
+use Diromax\Portal\Data\DocumentRepository;
+use Diromax\Portal\Data\Schema;
 use Diromax\Portal\Domain\MemberRole;
 use Diromax\Portal\Pdf\SignedPdf;
 use Diromax\Portal\Service\SignatureService;
@@ -229,9 +231,58 @@ final class SignedCopyTest extends PortalTestCase {
 
 		$this->assertNotNull( $confirmation );
 		$this->assertCount( 1, (array) $confirmation['attachments'], 'The signed copy is attached.' );
+		$this->assertSame( array( 'הסכם-signed.pdf' ), array_keys( $confirmation['attachments'] ), 'Named as a PDF, not as the temporary file.' );
 		$this->assertStringContainsString( 'מצורף עותק של המסמך', (string) $confirmation['message'] );
-		$this->assertFileDoesNotExist( (string) $confirmation['attachments'][0], 'The decrypted attachment is deleted after the send.' );
+		$this->assertFileDoesNotExist( (string) $confirmation['attachments']['הסכם-signed.pdf'], 'The decrypted attachment is deleted after the send.' );
 		$this->assertNotNull( $this->app->documents->copy_of( $original->id ) );
+	}
+
+	public function test_copies_of_one_document_are_made_one_at_a_time(): void {
+		$manager  = $this->manager();
+		$owner    = $this->client();
+		$partner  = $this->client();
+		$case     = $this->case_for( $manager, $owner );
+		$original = $this->upload( $case, $manager );
+		$this->assertInstanceOf( DocumentRecord::class, $original );
+		$this->app->members->upsert( $case->id, $partner, MemberRole::Partner, true, $this->clock->mysql() );
+
+		// Another request, on its own connection, is making a copy of this document.
+		$other = new \wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+		$busy  = new DocumentRepository( $other );
+		$this->assertTrue( $busy->lock_copy( $original->id, 0 ) );
+		add_filter( 'dx_portal_signed_copy_wait', '__return_zero' );
+
+		$this->sign( $case, $original, $owner, 'משפחת כהן' );
+		$this->assertCount( 1, ( new SignatureService( $this->app ) )->of_document( $original ), 'The signature stands.' );
+		$this->assertNull( $this->app->documents->copy_of( $original->id ), 'No copy while another is being made: it cannot overwrite a newer one.' );
+
+		$other_document = $this->upload( $case, $manager );
+		$this->assertInstanceOf( DocumentRecord::class, $other_document );
+		$this->sign( $case, $other_document, $owner, 'משפחת כהן' );
+		$this->assertNotNull( $this->app->documents->copy_of( $other_document->id ), 'The lock is per document.' );
+
+		// The copy in the making is done; the next one reads every signature.
+		$busy->unlock_copy( $original->id );
+		$other->close();
+		$this->sign( $case, $original, $partner, 'דנה כהן' );
+		$copy = $this->app->documents->copy_of( $original->id );
+
+		$this->assertNotNull( $copy );
+		$this->assertSame( 2, $this->audited_signatures( $original->id ), 'The copy holds both signatures.' );
+	}
+
+	/**
+	 * How many signatures the latest signed copy of a document was made with.
+	 *
+	 * @param int $id Original.
+	 * @return int
+	 */
+	private function audited_signatures( int $id ): int {
+		global $wpdb;
+
+		$details = $wpdb->get_var( $wpdb->prepare( 'SELECT details FROM %i WHERE action = %s AND object_id = %d ORDER BY id DESC LIMIT 1', Schema::table( 'audit' ), 'document.signed_copy', $id ) );
+
+		return (int) ( json_decode( (string) $details, true )['signatures'] ?? 0 );
 	}
 
 	public function test_hiding_or_deleting_the_original_takes_its_copy_along(): void {

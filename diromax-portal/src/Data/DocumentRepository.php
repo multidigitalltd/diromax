@@ -181,6 +181,45 @@ final class DocumentRepository {
 	}
 
 	/**
+	 * Take the lock that makes the signed copies of one document one at a
+	 * time (a MySQL named lock, held by this connection until released or
+	 * the connection ends).
+	 *
+	 * @param int $id   Original.
+	 * @param int $wait Seconds to wait for another request that holds it.
+	 * @return bool False when it is still held after the wait.
+	 */
+	public function lock_copy( int $id, int $wait ): bool {
+		$sql = $this->db->prepare( 'SELECT GET_LOCK(%s, %d)', $this->copy_lock( $id ), max( 0, $wait ) );
+
+		return null !== $sql && '1' === (string) $this->db->get_var( $sql );
+	}
+
+	/**
+	 * Release the lock from lock_copy().
+	 *
+	 * @param int $id Original.
+	 */
+	public function unlock_copy( int $id ): void {
+		$sql = $this->db->prepare( 'SELECT RELEASE_LOCK(%s)', $this->copy_lock( $id ) );
+
+		if ( null !== $sql ) {
+			$this->db->get_var( $sql );
+		}
+	}
+
+	/**
+	 * Name of the copy lock: named locks are server-wide, so it carries
+	 * the site and the table.
+	 *
+	 * @param int $id Original.
+	 * @return string At most 64 characters, as MySQL allows.
+	 */
+	private function copy_lock( int $id ): string {
+		return 'dx_copy_' . md5( home_url() . '|' . Schema::table( 'documents' ) ) . '_' . $id;
+	}
+
+	/**
 	 * The signed copy of a document, if there is one.
 	 *
 	 * @param int $id Original.
