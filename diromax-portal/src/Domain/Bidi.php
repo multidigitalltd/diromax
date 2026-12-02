@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * times, addresses, IPs and browser strings.
  *
  * The rules of the Unicode bidi algorithm (UAX #9) that such lines need:
- * L (Latin letters), R (Hebrew), EN (digits) and neutrals; a single . , : /
+ * L (letters other than Hebrew and Arabic), R (Hebrew), EN (digits) and neutrals; a single . , : /
  * between digits joins them (W4); digits after Latin text are Latin (W7);
  * a bracket pair takes Latin direction when it holds Latin text after Latin
  * text (N0); other neutrals between two Latin characters are Latin, else
@@ -176,17 +176,22 @@ final class Bidi {
 	}
 
 	/**
-	 * Bidi class of one character: L (Latin letter), R (Hebrew), EN (digit),
-	 * CS (a separator that joins digits) or N.
+	 * Bidi class of one character: R (Hebrew or Arabic), EN (digit), L (any
+	 * other letter), CS (a separator that joins digits) or N.
+	 *
+	 * Letters are matched by general category, not by script: PCRE2 10.43 and
+	 * later match \p{Latin} by script extensions, which take in punctuation
+	 * such as the middle dot (U+00B7), so the result would depend on the
+	 * PCRE build.
 	 *
 	 * @param string $char Character.
 	 * @return string
 	 */
 	private static function type( string $char ): string {
 		return match ( true ) {
-			1 === preg_match( '/^[\x{0590}-\x{05FF}\x{FB1D}-\x{FB4F}]$/u', $char ) => 'R',
+			1 === preg_match( '/^[\x{0590}-\x{08FF}\x{FB1D}-\x{FDFF}\x{FE70}-\x{FEFF}]$/u', $char ) => 'R',
 			1 === preg_match( '/^\p{Nd}$/u', $char ) => 'EN',
-			1 === preg_match( '/^\p{Latin}$/u', $char ) => 'L',
+			1 === preg_match( '/^\p{L}$/u', $char ) => 'L',
 			in_array( $char, array( '.', ',', ':', '/' ), true ) => 'CS',
 			default => 'N',
 		};

@@ -26,6 +26,13 @@ final class BidiTest extends TestCase {
 		$this->assertSame( 'cohen@example.org :ל״אוד', Bidi::visual( 'דוא״ל: cohen@example.org' ) );
 	}
 
+	public function test_punctuation_is_neutral_whatever_the_pcre_build(): void {
+		// PCRE2 10.43+ counts the middle dot as Latin by script extensions; it is punctuation.
+		$this->assertSame( '2026 · ןהכ', Bidi::visual( 'כהן · 2026' ) );
+		$this->assertSame( 'Ltd · ןהכ', Bidi::visual( 'כהן · Ltd' ) );
+		$this->assertSame( 'Ελλάδα ,ןהכ', Bidi::visual( 'כהן, Ελλάδα' ), 'Any letter outside Hebrew reads left to right.' );
+	}
+
 	public function test_brackets_in_hebrew_are_mirrored(): void {
 		$this->assertSame( '(םותח) םכסה', Bidi::visual( 'הסכם (חתום)' ) );
 	}
