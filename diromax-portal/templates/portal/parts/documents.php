@@ -40,6 +40,10 @@ $sign_block = static function ( int $document_id, string $title ) use ( $signing
 		return;
 	}
 
+	if ( '' !== $state['copy'] ) {
+		printf( '<p class="dxp-signed-copy"><a class="dxp-btn dxp-btn--line" href="%1$s">%2$s</a></p>', esc_url( $state['copy'] ), esc_html__( 'הורדת המסמך החתום (PDF)', 'diromax-portal' ) );
+	}
+
 	if ( '' !== $state['signed'] ) {
 		/* translators: %s: date and time. */
 		printf( '<p class="dxp-ok">%s</p>', esc_html( sprintf( __( 'חתמת על המסמך: %s', 'diromax-portal' ), $state['signed'] ) ) );

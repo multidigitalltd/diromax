@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '12';
+	public const VERSION = '13';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
@@ -246,13 +246,17 @@ final class Schema {
   visible tinyint(1) NOT NULL DEFAULT 1,
   sign_required tinyint(1) NOT NULL DEFAULT 0,
   request_id bigint(20) unsigned DEFAULT NULL,
+  sign_page smallint(5) unsigned DEFAULT NULL,
+  sign_spot varchar(16) DEFAULT NULL,
+  signed_from bigint(20) unsigned DEFAULT NULL,
   uploaded_by bigint(20) unsigned NOT NULL,
   created_at datetime NOT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY public_id (public_id),
   UNIQUE KEY stored_name (stored_name),
   KEY case_kind (case_id,kind),
-  KEY update_id (update_id)
+  KEY update_id (update_id),
+  KEY signed_from (signed_from)
 ) {$c};",
 			"CREATE TABLE {$audit} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -666,6 +670,7 @@ final class Schema {
 			'dx_offers_compare' => array( 'offers', 'FOREIGN KEY (comparison_id) REFERENCES ' . self::table( 'comparisons' ) . ' (id) ON DELETE CASCADE' ),
 			'dx_offers_case'    => array( 'offers', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_offers_doc'     => array( 'offers', 'FOREIGN KEY (document_id) REFERENCES ' . self::table( 'documents' ) . ' (id) ON DELETE SET NULL' ),
+			'dx_docs_copy_of'   => array( 'documents', 'FOREIGN KEY (signed_from) REFERENCES ' . self::table( 'documents' ) . ' (id) ON DELETE CASCADE' ),
 		);
 	}
 

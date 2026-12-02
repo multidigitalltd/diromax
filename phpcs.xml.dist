@@ -5,6 +5,8 @@
 	<file>diromax-portal</file>
 
 	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<!-- Third-party libraries copied by bin/build-lib.php, checked by composer audit. -->
+	<exclude-pattern>*/diromax-portal/lib/*</exclude-pattern>
 	<exclude-pattern>*/assets/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>

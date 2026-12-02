@@ -511,6 +511,8 @@ final class Pages {
 			'documents' => array(
 				'documents' => $this->app->documents->for_case( $client_case->id, false ),
 				'kinds'     => Labels::document_kinds(),
+				'spots'     => Labels::sign_spots(),
+				'copies'    => $this->app->documents->copies_for( $client_case->id ),
 				'requests'  => $this->app->doc_requests->for_case( $client_case->id, false ),
 				'signed'    => $this->signatures_by_document( $client_case ),
 				'signing'   => $this->app->sign_requests->for_case( $client_case->id ),

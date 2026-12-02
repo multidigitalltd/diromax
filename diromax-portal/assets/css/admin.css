@@ -270,6 +270,11 @@
 
 /* Budget tree (spec 19.2) */
 .dxa-budget__top { margin: 0 0 12px; }
+/* Where the signature goes in the signed copy of a PDF (1.16.0). */
+.dxa-stamp { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; margin: 4px 0 12px; padding: 0; border: 0; }
+.dxa-stamp legend { font-weight: 700; margin-bottom: 4px; }
+.dxa-stamp .description { flex-basis: 100%; margin: 0; }
+.dxa-stamp__item { display: flex; flex-direction: column; gap: 4px; }
 .dxa-budget th[scope="row"] { min-width: 260px; }
 .dxa-budget .dxa-budget__name { width: 100%; max-width: 340px; }
 .dxa-budget__head th, .dxa-budget__head td { border-top: 2px solid var(--a-line); background: var(--a-white); }

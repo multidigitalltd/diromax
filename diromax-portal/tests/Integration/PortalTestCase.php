@@ -38,7 +38,7 @@ abstract class PortalTestCase extends \WP_UnitTestCase {
 	 *
 	 * @var string[]
 	 */
-	private array $fixtures = array();
+	protected array $fixtures = array();
 
 	public function set_up(): void {
 		parent::set_up();

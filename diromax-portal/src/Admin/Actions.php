@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Admin;
 
 use Diromax\Portal\Data\CaseRecord;
+use Diromax\Portal\Data\DocumentRecord;
 use Diromax\Portal\Domain\BudgetTemplate;
 use Diromax\Portal\Domain\PaymentPlan;
 use Diromax\Portal\Domain\Text;
@@ -64,7 +65,7 @@ final class Actions {
 		'settle_request'      => array( array( 'entry_id', 'entry_date', 'category', 'method', 'reference', 'notify' ), array() ),
 		'send_reminder'       => array( array( 'entry_id' ), array() ),
 		'add_update'          => array( array( 'title', 'stage', 'stage_mode', 'visible', 'notify' ), array( 'body' ) ),
-		'upload_document'     => array( array( 'kind', 'title', 'visible', 'notify', 'sign_required' ), array() ),
+		'upload_document'     => array( array( 'kind', 'title', 'visible', 'notify', 'sign_required', 'sign_spot', 'sign_page' ), array() ),
 		'request_document'    => array( array( 'title' ), array( 'note' ) ),
 		'cancel_doc_request'  => array( array( 'request_id' ), array() ),
 		'request_signature'   => array( array( 'document_id', 'signer_name', 'signer_email' ), array() ),
@@ -668,7 +669,27 @@ final class Actions {
 		$file   = self::file( 'file' );
 		$result = null === $file
 			? Errors::invalid( array( 'file' => 'missing' ) )
-			: $this->app->document_service->upload( $client_case, $file, 'client' === $input['kind'] ? 'other' : $input['kind'], $input['title'], '1' === $input['visible'], $actor, '1' === $input['notify'], null, '1' === $input['sign_required'] );
+			: $this->app->document_service->upload(
+				$client_case,
+				$file,
+				'client' === $input['kind'] ? 'other' : $input['kind'],
+				$input['title'],
+				'1' === $input['visible'],
+				$actor,
+				'1' === $input['notify'],
+				null,
+				'1' === $input['sign_required'],
+				array(
+					'spot' => $input['sign_spot'],
+					'page' => $input['sign_page'],
+				)
+			);
+
+		// A PDF to sign that the stamper cannot read: kept and signed as before, with a way to get the signature into the file.
+		if ( $result instanceof DocumentRecord && '' !== $input['sign_spot'] && 'application/pdf' === $result->mime && SignatureService::is_signable( $result ) && null === $result->sign_spot ) {
+			Flash::set( 'warning', __( 'המסמך הועלה ונשמר מוצפן, והלקוח יכול לחתום עליו. אבל את החתימה אי אפשר להטמיע בקובץ הזה: הוא נשמר בפורמט PDF דחוס. כדי שהחתימה תופיע בתוך הקובץ: בוורד, שמירה בשם ← PDF ← אפשרויות ← לסמן "תואם ISO 19005-1 (PDF/A)", ולהעלות מחדש.', 'diromax-portal' ) );
+			self::redirect( Admin::case_url( $client_case->id, 'documents' ) );
+		}
 
 		$this->finish( $client_case, 'documents', $result, __( 'המסמך הועלה ונשמר מוצפן.', 'diromax-portal' ), 'document', $input );
 	}
