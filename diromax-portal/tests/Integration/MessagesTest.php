@@ -163,6 +163,48 @@ final class MessagesTest extends PortalTestCase {
 		$later = $service->post( $case, $owner, 'הודעה אחרי הכל' );
 		$this->assertSame( array( $later ), array_column( $service->conversations( $case, $owner, false )['open'], 'id' ) );
 
+		// An email still saving its files was never shown: a closure stops before it, and it stays open.
+		$this->assertTrue( $service->close( $case, $owner, (int) $later ) );
+		$saving = $this->app->messages->insert(
+			array(
+				'case_id'      => $case->id,
+				'user_id'      => $owner,
+				'provider_id'  => 'pm-' . wp_rand(),
+				'sender_name'  => 'משפחת כהן',
+				'sender_email' => (string) get_userdata( $owner )->user_email,
+				'subject'      => 'Re: עדכון',
+				'body'         => 'תשובה עם קבצים',
+			),
+			$this->clock->mysql()
+		);
+		$shown  = $service->post( $case, $partner, 'הודעה שנראתה' );
+		$this->assertIsInt( $shown );
+		$this->assertSame( array( $shown ), array_column( $service->conversations( $case, $owner, false )['open'], 'id' ), 'The email still saving is not shown.' );
+		$this->assertSame( array( 'conversation' => 'pending' ), $service->close( $case, $owner, $shown )->get_error_data()['fields'], 'Only shown messages after it: nothing can close yet.' );
+		$this->app->messages->set_stage( $saving, 'saved' );
+		$this->assertSame( array( $saving, $shown ), array_column( $service->conversations( $case, $owner, false )['open'], 'id' ), 'Saved: it is in the open conversation.' );
+		$this->assertTrue( $service->close( $case, $owner, $shown ) );
+
+		$before_saving = $service->post( $case, $owner, 'לפני המייל' );
+		$saving        = $this->app->messages->insert(
+			array(
+				'case_id'      => $case->id,
+				'user_id'      => $owner,
+				'provider_id'  => 'pm-' . wp_rand(),
+				'sender_name'  => 'משפחת כהן',
+				'sender_email' => (string) get_userdata( $owner )->user_email,
+				'subject'      => 'Re: עדכון',
+				'body'         => 'עוד תשובה עם קבצים',
+			),
+			$this->clock->mysql()
+		);
+		$after_saving  = $service->post( $case, $owner, 'אחרי המייל' );
+		$this->assertTrue( $service->close( $case, $manager, (int) $after_saving ) );
+		$this->app->messages->set_stage( $saving, 'saved' );
+		$this->assertSame( array( $saving, $after_saving ), array_column( $service->conversations( $case, $owner, false )['open'], 'id' ), 'The closure stopped before the email: it, and what came after, stay open.' );
+		$this->assertSame( (int) $before_saving, $this->app->closures->closed_up_to( $case->id ) );
+		$later = $after_saving;
+
 		// A closed case: clients no longer close; staff still do.
 		$closed_case = $this->app->case_service->set_status( $case, 'closed', $manager );
 		$this->assertInstanceOf( CaseRecord::class, $closed_case );

@@ -194,6 +194,20 @@ final class MessageRepository {
 	}
 
 	/**
+	 * The first message of a case after a given one that is still saving
+	 * its files: it is not shown yet.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Message.
+	 * @return int 0 when none.
+	 */
+	public function first_saving_after( int $case_id, int $after ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( "SELECT MIN(id) FROM %i WHERE case_id = %d AND id > %d AND stage = 'saving'", Schema::table( 'messages' ), $case_id, $after )
+		);
+	}
+
+	/**
 	 * Messages of a case after a message: the open conversation.
 	 *
 	 * @param int $case_id Case.

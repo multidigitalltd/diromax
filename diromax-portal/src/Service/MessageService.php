@@ -165,8 +165,19 @@ final class MessageService {
 		}
 
 		// Never past the latest message: a later one must open the next conversation.
-		$up_to = min( $up_to, $this->app->messages->last_id( $client_case->id ) );
-		$after = $this->app->closures->closed_up_to( $client_case->id );
+		$up_to   = min( $up_to, $this->app->messages->last_id( $client_case->id ) );
+		$after   = $this->app->closures->closed_up_to( $client_case->id );
+		$pending = $this->app->messages->first_saving_after( $client_case->id, $after );
+
+		// Nor past an email still saving its files: no one has seen it, and it must stay open.
+		if ( $pending > 0 && $pending <= $up_to ) {
+			$up_to = $pending - 1;
+
+			if ( 0 === $this->app->messages->count_between( $client_case->id, $after, $up_to ) ) {
+				return Errors::invalid( array( 'conversation' => 'pending' ) );
+			}
+		}
+
 		$count = $up_to > $after ? $this->app->messages->count_between( $client_case->id, $after, $up_to ) : 0;
 
 		// Nothing open up to that message: closed meanwhile, or not a message of this case.
