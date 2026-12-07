@@ -259,8 +259,9 @@ function photo(name, width, height, rgb) {
   await page.goto(portalCase);
   check('staff previewing the portal have the chat button', await page.isVisible('.dxp-preview') && await page.isVisible('.dxc-fab'));
   await page.click('.dxp-pm [data-dxc-also]');
-  await page.waitForSelector('#dxc-drawer[open] [data-dxc-list] .dxc-msg');
-  check('the manager card\'s button opens the chat with the clients, the line ready', (await page.textContent('#dxc-drawer-title')).includes('שיחה עם הלקוחות') && (await page.evaluate(() => document.activeElement.id)) === 'dxc-drawer-body');
+  // Both sides closed the conversation above, so the window opens empty, ready for a new one.
+  await page.waitForFunction(() => document.getElementById('dxc-drawer').open && document.activeElement && document.activeElement.id === 'dxc-drawer-body');
+  check('the manager card\'s button opens the chat with the clients, the line ready', (await page.textContent('#dxc-drawer-title')).includes('שיחה עם הלקוחות') && await page.isVisible('#dxc-drawer [data-dxc-empty]'));
   await axe(page, 'portal preview with the chat window');
   await page.fill('#dxc-drawer-body', 'עדכון מתצוגת הלקוח');
   await page.keyboard.press('Enter');
