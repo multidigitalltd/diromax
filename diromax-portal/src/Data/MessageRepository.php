@@ -132,6 +132,7 @@ final class MessageRepository {
 
 	/**
 	 * Cases whose latest message is from a client: waiting for an answer.
+	 * A conversation someone closed waits for nothing.
 	 *
 	 * @param int $manager Manager, 0 for all.
 	 * @return array<int, array{case_id:int, case_title:string, number:string, sender_name:string, received_at:string}>
@@ -144,12 +145,14 @@ final class MessageRepository {
 				   INNER JOIN ( SELECT case_id, MAX(id) AS id FROM %i WHERE stage <> 'saving' GROUP BY case_id ) last ON last.id = m.id
 				   INNER JOIN %i c ON c.id = m.case_id
 				  WHERE m.direction = 'in' AND c.status = 'active' AND ( %d = 0 OR c.manager_id = %d )
+				    AND NOT EXISTS ( SELECT 1 FROM %i cl WHERE cl.case_id = m.case_id AND cl.last_message_id >= m.id )
 				  ORDER BY m.id LIMIT 50",
 				Schema::table( 'messages' ),
 				Schema::table( 'messages' ),
 				Schema::table( 'cases' ),
 				$manager,
-				$manager
+				$manager,
+				Schema::table( 'closures' )
 			),
 			ARRAY_A
 		);
@@ -175,6 +178,59 @@ final class MessageRepository {
 	public function count_for_case( int $case_id ): int {
 		return (int) $this->db->get_var(
 			$this->db->prepare( "SELECT COUNT(*) FROM %i WHERE case_id = %d AND stage <> 'saving'", Schema::table( 'messages' ), $case_id )
+		);
+	}
+
+	/**
+	 * The latest message of a case.
+	 *
+	 * @param int $case_id Case.
+	 * @return int 0 when there is none.
+	 */
+	public function last_id( int $case_id ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( "SELECT MAX(id) FROM %i WHERE case_id = %d AND stage <> 'saving'", Schema::table( 'messages' ), $case_id )
+		);
+	}
+
+	/**
+	 * The first message of a case after a given one that is still saving
+	 * its files: it is not shown yet.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Message.
+	 * @return int 0 when none.
+	 */
+	public function first_saving_after( int $case_id, int $after ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( "SELECT MIN(id) FROM %i WHERE case_id = %d AND id > %d AND stage = 'saving'", Schema::table( 'messages' ), $case_id, $after )
+		);
+	}
+
+	/**
+	 * Messages of a case after a message: the open conversation.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Last closed message, 0 for none.
+	 * @return int
+	 */
+	public function count_after( int $case_id, int $after ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( "SELECT COUNT(*) FROM %i WHERE case_id = %d AND id > %d AND stage <> 'saving'", Schema::table( 'messages' ), $case_id, $after )
+		);
+	}
+
+	/**
+	 * Messages of a case in a range of IDs, (after, up_to].
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Last closed message, 0 for none.
+	 * @param int $up_to   Last message to count.
+	 * @return int
+	 */
+	public function count_between( int $case_id, int $after, int $up_to ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( "SELECT COUNT(*) FROM %i WHERE case_id = %d AND id > %d AND id <= %d AND stage <> 'saving'", Schema::table( 'messages' ), $case_id, $after, $up_to )
 		);
 	}
 

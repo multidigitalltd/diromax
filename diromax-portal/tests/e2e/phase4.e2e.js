@@ -136,6 +136,34 @@ function photo(name, width, height, rgb) {
   await client.screenshot({ path: out('83-portal-messages.png'), fullPage: true });
   await axe(client, 'portal conversation');
 
+  // ---------- 1.19.0: closing the conversation, from either side ----------
+  before = mailFiles();
+  await client.click('.dxp-chat__close button[type=submit]');
+  await client.waitForLoadState('load');
+  check('the client closes the conversation: it folds under "earlier conversations", and no one is emailed', (await client.textContent('.dxp-notice--ok')).includes('השיחה נסגרה') && (await client.locator('.dxp-panel > ol.dxp-chat').count()) === 0 && (await client.locator('.dxp-chat__past ol.dxp-chat').count()) === 1 && (await client.textContent('.dxp-chat__past > summary')).includes('שיחות קודמות (1)') && (await client.locator('.dxp-chat__form').count()) === 1 && mailsSince(before).length === 0);
+  await client.click('.dxp-chat__past > summary');
+  await client.click('.dxp-chat__old > summary');
+  check('the earlier conversation keeps its messages, and who closed it', (await client.textContent('.dxp-chat__old')).includes('מתחילים ביום ראשון בבוקר.') && (await client.textContent('.dxp-chat__closed-by')).includes('השיחה נסגרה על ידי'));
+  await axe(client, 'portal conversation closed, earlier one open');
+
+  await page.goto(caseUrl + '?tab=messages');
+  check('the case shows no open conversation, and the tab counts none', (await page.textContent('.dxa-chat-empty')).includes('אין שיחה פתוחה') && (await page.locator('.dxa-tabs .nav-tab:has-text("הודעות") .dxa-tabs__n').count()) === 0 && (await page.textContent('.dxa-chat-past > summary')).includes('(1)'));
+
+  await client.fill('#dxp-msg-body', 'שאלה חדשה: מתי מגיע הרצף?');
+  await client.click('.dxp-chat__form button[type=submit]');
+  await client.waitForLoadState('load');
+  check('a new message opens a new conversation', (await client.locator('.dxp-panel > ol.dxp-chat > li').count()) === 1 && (await client.textContent('.dxp-panel > ol.dxp-chat')).includes('מתי מגיע הרצף'));
+
+  await page.goto(caseUrl + '?tab=messages');
+  before = mailFiles();
+  await page.click('.dxa-chat-close button[type=submit]');
+  await page.waitForLoadState('load');
+  check('the manager closes it too, emailing no one', (await page.textContent('.notice-success')).includes('השיחה נסגרה') && (await page.textContent('.dxa-chat-past > summary')).includes('(2)') && mailsSince(before).length === 0);
+  await page.click('.dxa-chat-past > summary');
+  await page.locator('.dxa-chat-old > summary').first().click();
+  check('the newest closed conversation comes first, closed by the team', (await page.locator('.dxa-chat-closed-by').first().textContent()).includes('(צוות)') && (await page.locator('.dxa-chat-old').first().textContent()).includes('מתי מגיע הרצף'));
+  await axe(page, 'case conversation with earlier ones');
+
   check('no script errors or failed assets', errors.length === 0, errors.join(' | '));
   fs.writeFileSync(out('phase4-results.json'), JSON.stringify(results, null, 2));
   await browser.close();

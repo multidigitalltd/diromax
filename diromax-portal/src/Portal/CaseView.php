@@ -139,7 +139,7 @@ final class CaseView {
 			'documents'  => $this->documents( $client_case ),
 			'updates'    => $this->updates( $client_case ),
 			'photos'     => ( new PhotoService( $this->app ) )->journal( $client_case, true ),
-			'messages'   => ( new MessageService( $this->app ) )->thread( $client_case, $viewer, false ),
+			'chat'       => ( new MessageService( $this->app ) )->conversations( $client_case, $viewer, false ),
 			'meetings'   => ( new MeetingService( $this->app ) )->for_client( $client_case, $viewer ),
 			// Only the finance tab shows the plan.
 			'plan'       => 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array(),

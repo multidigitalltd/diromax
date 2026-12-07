@@ -32,6 +32,10 @@ defined( 'ABSPATH' ) || exit;
  * reply, and answering that email comes back into the case. A viewer reads
  * the thread but does not write.
  *
+ * Either side may close the conversation (spec 29): it moves to the earlier
+ * conversations, and the next message, from the portal, the case or an
+ * email, opens a new one. Closing emails no one.
+ *
  * @phpstan-import-type MessageRow from \Diromax\Portal\Data\MessageRepository
  */
 final class MessageService {
@@ -135,6 +139,124 @@ final class MessageService {
 		$this->app->audit->record( 'message.replied', $client_case->id, 'message', $id, array( 'emailed' => $sent ), $this->app->clock->mysql() );
 
 		return $id;
+	}
+
+	/**
+	 * Close the open conversation up to the last message the closer saw.
+	 * Staff of the case, and the owners and partners while the case is
+	 * open, may close it. A message that came after it stays open.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $actor       Who closes it.
+	 * @param int        $up_to       Last message shown to them.
+	 * @return true|WP_Error
+	 */
+	public function close( CaseRecord $client_case, int $actor, int $up_to ): bool|WP_Error {
+		$staff = $this->app->policy->can_manage_case( $actor, $client_case );
+
+		if ( ! $staff ) {
+			if ( ! $this->app->policy->can_view_case( $actor, $client_case ) || $this->app->policy->can_use_admin( $actor ) ) {
+				return Errors::not_found();
+			}
+
+			if ( ! self::may_write( $this->app->members->role( $client_case->id, $actor ) ) || CaseStatus::Closed === $client_case->status ) {
+				return Errors::forbidden();
+			}
+		}
+
+		// Never past the latest message: a later one must open the next conversation.
+		$up_to   = min( $up_to, $this->app->messages->last_id( $client_case->id ) );
+		$after   = $this->app->closures->closed_up_to( $client_case->id );
+		$pending = $this->app->messages->first_saving_after( $client_case->id, $after );
+
+		// Nor past an email still saving its files: no one has seen it, and it must stay open.
+		if ( $pending > 0 && $pending <= $up_to ) {
+			$up_to = $pending - 1;
+
+			if ( 0 === $this->app->messages->count_between( $client_case->id, $after, $up_to ) ) {
+				return Errors::invalid( array( 'conversation' => 'pending' ) );
+			}
+		}
+
+		$count = $up_to > $after ? $this->app->messages->count_between( $client_case->id, $after, $up_to ) : 0;
+
+		// Nothing open up to that message: closed meanwhile, or not a message of this case.
+		if ( 0 === $count ) {
+			return Errors::invalid( array( 'conversation' => 'closed' ) );
+		}
+
+		$user = get_userdata( $actor );
+		$now  = $this->app->clock->mysql();
+		$id   = $this->app->closures->add( $client_case->id, $up_to, $actor, $user ? (string) $user->display_name : '', $staff ? 'staff' : 'client', $now );
+
+		if ( 0 === $id ) {
+			return Errors::storage();
+		}
+
+		$this->app->audit->record(
+			'conversation.closed',
+			$client_case->id,
+			'message',
+			$up_to,
+			array(
+				'messages' => $count,
+				'by'       => $staff ? 'staff' : 'client',
+			),
+			$now
+		);
+
+		return true;
+	}
+
+	/**
+	 * The open conversation and the closed ones, for a screen.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $viewer      Viewer.
+	 * @param bool       $staff       Built for a staff screen.
+	 * @return array{open:array<int, array<string, mixed>>, up_to:int, closed:array<int, array{messages:array<int, array<string, mixed>>, from:string, when:string, iso:string, by:string, staff:bool}>} Closed ones newest first; up_to is the open one's last message, 0 when it is empty.
+	 */
+	public function conversations( CaseRecord $client_case, int $viewer, bool $staff ): array {
+		$thread = $this->thread( $client_case, $viewer, $staff );
+		$closed = array();
+		$after  = 0;
+
+		foreach ( $this->app->closures->for_case( $client_case->id ) as $closure ) {
+			$part  = array_values( array_filter( $thread, static fn( array $message ): bool => $message['id'] > $after && $message['id'] <= $closure['last_message_id'] ) );
+			$after = max( $after, $closure['last_message_id'] );
+
+			if ( array() === $part ) {
+				// Older than the messages a screen shows.
+				continue;
+			}
+
+			$closed[] = array(
+				'messages' => $part,
+				'from'     => (string) $part[0]['when'],
+				'when'     => Labels::datetime( $closure['closed_at'] ),
+				'iso'      => str_replace( ' ', 'T', $closure['closed_at'] ) . 'Z',
+				'by'       => $closure['closed_name'],
+				'staff'    => 'staff' === $closure['side'],
+			);
+		}
+
+		$open = array_values( array_filter( $thread, static fn( array $message ): bool => $message['id'] > $after ) );
+
+		return array(
+			'open'   => $open,
+			'up_to'  => array() === $open ? 0 : (int) $open[ count( $open ) - 1 ]['id'],
+			'closed' => array_reverse( $closed ),
+		);
+	}
+
+	/**
+	 * Messages in the open conversation of a case: the tab's badge.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @return int
+	 */
+	public function open_count( CaseRecord $client_case ): int {
+		return $this->app->messages->count_after( $client_case->id, $this->app->closures->closed_up_to( $client_case->id ) );
 	}
 
 	/**

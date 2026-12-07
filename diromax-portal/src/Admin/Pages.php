@@ -558,8 +558,8 @@ final class Pages {
 				'key_ready' => $this->app->store->is_configured(),
 			),
 			'messages'  => array(
-				'messages' => ( new MessageService( $this->app ) )->thread( $client_case, get_current_user_id(), true ),
-				'enabled'  => InboundService::enabled(),
+				'chat'    => ( new MessageService( $this->app ) )->conversations( $client_case, get_current_user_id(), true ),
+				'enabled' => InboundService::enabled(),
 			),
 			'log'       => array(
 				'audit' => $this->app->audit->for_case( $client_case->id, 300 ),
@@ -634,7 +634,7 @@ final class Pages {
 			'decisions' => $pending,
 			'members'   => count( $this->app->members->for_case( $client_case->id ) ),
 			'tasks'     => $this->app->tasks->open_count( $client_case->id ),
-			'messages'  => $this->app->messages->count_for_case( $client_case->id ),
+			'messages'  => ( new MessageService( $this->app ) )->open_count( $client_case ),
 			'photos'    => $this->app->photos->count_for_case( $client_case->id, false ),
 			'meetings'  => $this->app->meetings->count_upcoming( $client_case->id, $this->app->clock->mysql() ),
 			'plan'      => $this->app->plan->count_drafts( $client_case->id ),
