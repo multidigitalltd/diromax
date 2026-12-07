@@ -17,6 +17,7 @@ use Diromax\Portal\Domain\CaseStatus;
 use Diromax\Portal\Domain\CaseSummary;
 use Diromax\Portal\Domain\EntryStatus;
 use Diromax\Portal\Domain\EntryType;
+use Diromax\Portal\Domain\LedgerEntry;
 use Diromax\Portal\Domain\Money;
 use Diromax\Portal\Domain\StageProgress;
 use Diromax\Portal\Domain\StageStatus;
@@ -88,6 +89,9 @@ final class CaseView {
 		$signatures = new SignatureService( $this->app );
 		$signer     = $signatures->may_sign( $client_case, $viewer );
 		$active     = in_array( $tab, Router::CASE_TABS, true ) ? $tab : 'finance';
+		$entries    = $this->entries( $rows, $tree );
+		// Only the finance tab shows the plan.
+		$plan = 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array();
 
 		return array(
 			'case'       => array(
@@ -102,12 +106,8 @@ final class CaseView {
 			'stages'     => self::stages( $client_case ),
 			'request'    => $this->request( $rows, $summary ),
 			'kpis'       => self::kpis( $summary ),
-			'entries'    => $this->entries( $rows, $tree ),
-			'totals'     => array(
-				'cost'      => Money::format( $summary->cost_to_date ),
-				'committed' => Money::format( $summary->committed ),
-				'payments'  => Money::format( $summary->payments ),
-			),
+			'entries'    => $entries,
+			'next'       => self::next( $entries, $plan ),
 			'categories' => $budget,
 			'balance'    => $summary->has_project_account ? array(
 				'payments' => Money::format( $summary->payments - $summary->refunds ),
@@ -141,8 +141,7 @@ final class CaseView {
 			'photos'     => ( new PhotoService( $this->app ) )->journal( $client_case, true ),
 			'chat'       => ( new MessageService( $this->app ) )->conversations( $client_case, $viewer, false ),
 			'meetings'   => ( new MeetingService( $this->app ) )->for_client( $client_case, $viewer ),
-			// Only the finance tab shows the plan.
-			'plan'       => 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array(),
+			'plan'       => $plan,
 			// The tab shows only once the manager publishes the timeline.
 			'schedule'   => ( new ScheduleService( $this->app ) )->for_client( $client_case ),
 			'quotes'     => ( new QuoteService( $this->app ) )->for_client( $client_case ),
@@ -150,10 +149,6 @@ final class CaseView {
 			'visits'     => 'visits' === $active ? ( new VisitService( $this->app ) )->for_client( $client_case ) : ( $this->app->visits->visits_for( $client_case->id, true ) ? array() : null ),
 			'can_write'  => MessageService::may_write( $this->app->members->role( $client_case->id, $viewer ) ) && CaseStatus::Closed !== $client_case->status,
 			'tab'        => $active,
-			'filters'    => array(
-				'types'      => Labels::types(),
-				'categories' => self::filter_sections( $budget, $rows, $tree ),
-			),
 		);
 	}
 
@@ -230,7 +225,7 @@ final class CaseView {
 			array(
 				'label'     => __( 'תקציב מאושר', 'diromax-portal' ),
 				'value'     => Money::format( $summary->budget ),
-				'note'      => __( 'כולל שכר ניהול ורזרבה', 'diromax-portal' ),
+				'note'      => '',
 				'highlight' => false,
 				'bar'       => null,
 			),
@@ -248,7 +243,7 @@ final class CaseView {
 			array(
 				'label'     => __( 'התחייבויות פתוחות', 'diromax-portal' ),
 				'value'     => Money::format( $summary->committed ),
-				'note'      => __( 'הסכמים חתומים שטרם שולמו', 'diromax-portal' ),
+				'note'      => '',
 				'highlight' => false,
 				'bar'       => null,
 			),
@@ -258,7 +253,7 @@ final class CaseView {
 			$tiles[] = array(
 				'label'     => __( 'יתרה בחשבון הפרויקט', 'diromax-portal' ),
 				'value'     => Money::format( $summary->project_balance ),
-				'note'      => $summary->project_balance >= 0 ? __( 'זמין להוצאות הבאות', 'diromax-portal' ) : __( 'דירומקס הקדימה את הסכום', 'diromax-portal' ),
+				'note'      => $summary->project_balance >= 0 ? '' : __( 'דירומקס הקדימה את הסכום', 'diromax-portal' ),
 				'highlight' => true,
 				'bar'       => null,
 			);
@@ -268,7 +263,7 @@ final class CaseView {
 			$tiles[] = array(
 				'label'     => __( 'לפירעון מהתמורה', 'diromax-portal' ),
 				'value'     => Money::format( $summary->deferred ),
-				'note'      => __( 'ייפרע מכספי המכירה', 'diromax-portal' ),
+				'note'      => '',
 				'highlight' => false,
 				'bar'       => null,
 			);
@@ -291,29 +286,31 @@ final class CaseView {
 			$documents[ $document->id ] = $document;
 		}
 
-		$list = array();
+		$list  = array();
+		$today = $this->app->clock->today();
 
 		foreach ( $rows as $row ) {
 			$entry    = $row->entry;
 			$document = null === $entry->document_id ? null : ( $documents[ $entry->document_id ] ?? null );
+			$due      = (string) ( $entry->due_date ?? $entry->entry_date );
 			$list[]   = array(
+				'group'       => self::group( $entry ),
+				'key'         => $due,
+				'due'         => Labels::date( $due ),
+				'overdue'     => EntryType::Request === $entry->type && $entry->is_overdue( $today ),
+				'to'          => EntryType::Request === $entry->type ? Labels::pay_to( $entry->pay_to, $entry->payee ) : $entry->payee,
 				'date'        => Labels::date( $entry->entry_date ),
-				'type'        => $entry->type->value,
 				'tag'         => Labels::entry_tag( $entry ),
 				'tone'        => self::tone( $entry->type, $entry->status ),
 				'description' => $entry->description,
 				'sub'         => self::subline( $row ),
 				'category'    => EntryType::Expense === $entry->type || '' !== $entry->category ? Labels::budget_line( $tree, $entry->category ) : '—',
-				'category_id' => self::section_key( $tree, $entry->category ),
-				'funding'     => null === $entry->funding ? '—' : ( Labels::funding()[ $entry->funding->value ] ?? '' ),
 				'amount'      => ( EntryType::Payment === $entry->type ? '+' : '' ) . Money::format( $entry->total ),
-				'vat'         => $entry->vat > 0 ? sprintf( /* translators: 1: net amount, 2: VAT. */ __( 'לפני מע״מ %1$s · מע״מ %2$s', 'diromax-portal' ), Money::format( $entry->net ), Money::format( $entry->vat ) ) : '',
 				'positive'    => EntryType::Payment === $entry->type,
 				'voided'      => $entry->voided,
 				'void_reason' => $row->void_reason,
 				'doc_url'     => null === $document ? '' : Router::document_url( $document ),
 				'doc_label'   => null === $document ? '' : ( Labels::document_kinds()[ $document->kind ] ?? '' ),
-				'counted'     => ! $entry->voided && EntryType::Request !== $entry->type,
 			);
 		}
 
@@ -346,6 +343,68 @@ final class CaseView {
 		);
 
 		return implode( ' · ', $parts );
+	}
+
+	/**
+	 * Where an entry shows in the finance tab (spec 30.3): "next" for an
+	 * open request or a commitment not yet paid, "done" for what was paid
+	 * (and voided entries, struck through), "" for a settled request, since
+	 * the payment that settled it is listed.
+	 *
+	 * @param LedgerEntry $entry Entry.
+	 * @return string
+	 */
+	private static function group( LedgerEntry $entry ): string {
+		return match ( true ) {
+			$entry->voided                                                                 => 'done',
+			EntryType::Request === $entry->type && EntryStatus::Open === $entry->status    => 'next',
+			EntryType::Expense === $entry->type && EntryStatus::Committed === $entry->status => 'next',
+			EntryType::Request === $entry->type                                            => '',
+			default                                                                        => 'done',
+		};
+	}
+
+	/**
+	 * Next payments for the client: open requests and commitments by date,
+	 * then the plan payments not yet requested, in the plan's order.
+	 *
+	 * @param array<int, array<string, mixed>> $entries Ledger rows for the table.
+	 * @param array<int, array<string, mixed>> $plan    Plan for the client.
+	 * @return array<int, array{title:string, sub:string, when:string, overdue:bool, chip:string, tone:string, amount:string}>
+	 */
+	private static function next( array $entries, array $plan ): array {
+		$open = array_values( array_filter( $entries, static fn( array $row ): bool => 'next' === $row['group'] ) );
+
+		usort( $open, static fn( array $a, array $b ): int => array( $a['key'], $a['description'] ) <=> array( $b['key'], $b['description'] ) );
+
+		$list = array_map(
+			static fn( array $row ): array => array(
+				'title'   => (string) $row['description'],
+				'sub'     => (string) $row['to'],
+				'when'    => (string) $row['due'],
+				'overdue' => (bool) $row['overdue'],
+				'chip'    => 'req' === $row['tone'] ? __( 'לתשלום', 'diromax-portal' ) : __( 'התחייבות', 'diromax-portal' ),
+				'tone'    => 'req' === $row['tone'] ? 'req' : 'com',
+				'amount'  => (string) $row['amount'],
+			),
+			$open
+		);
+
+		foreach ( $plan as $payment ) {
+			if ( 'planned' === $payment['state'] ) {
+				$list[] = array(
+					'title'   => (string) $payment['label'],
+					'sub'     => '',
+					'when'    => (string) $payment['when'],
+					'overdue' => false,
+					'chip'    => __( 'מתוכנן', 'diromax-portal' ),
+					'tone'    => 'plan',
+					'amount'  => (string) $payment['amount'],
+				);
+			}
+		}
+
+		return $list;
 	}
 
 	/**
@@ -441,42 +500,6 @@ final class CaseView {
 			'paid_pct'      => round( $line['paid'] * 100 / $base, 1 ),
 			'committed_pct' => round( ( $line['paid'] + $line['committed'] ) * 100 / $base, 1 ),
 		);
-	}
-
-	/**
-	 * The section an entry is filtered under.
-	 *
-	 * @param BudgetTree $tree     The case's budget.
-	 * @param string     $category The entry's key.
-	 * @return string
-	 */
-	private static function section_key( BudgetTree $tree, string $category ): string {
-		$section = $tree->section_of( $category );
-
-		return '' !== $section ? $section : $category;
-	}
-
-	/**
-	 * Sections the client can filter the ledger by: those in the budget
-	 * view, and those of visible entries.
-	 *
-	 * @param array<int, array{key:string, label:string}> $budget Client budget lines.
-	 * @param LedgerRow[]                                 $rows   Visible entries.
-	 * @param BudgetTree                                  $tree   The case's budget.
-	 * @return array<string, string> Key => label.
-	 */
-	private static function filter_sections( array $budget, array $rows, BudgetTree $tree ): array {
-		$sections = array_column( $budget, 'label', 'key' );
-
-		foreach ( $rows as $row ) {
-			if ( '' !== $row->entry->category ) {
-				$key = self::section_key( $tree, $row->entry->category );
-
-				$sections[ $key ] ??= Labels::budget_line( $tree, $key );
-			}
-		}
-
-		return $sections;
 	}
 
 	/**

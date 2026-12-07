@@ -37,14 +37,12 @@ $header   = array(
 				<th scope="row"><label for="dxa-vat"><?php esc_html_e( 'שיעור מע״מ (%)', 'diromax-portal' ); ?></label></th>
 				<td>
 					<input type="number" id="dxa-vat" name="settings[vat_rate]" value="<?php echo esc_attr( (string) ( $settings['vat_rate'] / 100 ) ); ?>" min="0" max="50" step="0.01" dir="ltr" class="small-text">
-					<p class="description"><?php esc_html_e( 'נשמר על כל תנועה בזמן ההזנה. שינוי כאן לא משנה תנועות קיימות.', 'diromax-portal' ); ?></p>
 				</td>
 			</tr>
 			<tr>
 				<th scope="row"><label for="dxa-payment"><?php esc_html_e( 'פרטי חשבון לתשלום לדירומקס', 'diromax-portal' ); ?></label></th>
 				<td>
 					<textarea id="dxa-payment" name="settings[payment_details]" rows="3" class="large-text" maxlength="500"><?php echo esc_textarea( $settings['payment_details'] ); ?></textarea>
-					<p class="description"><?php esc_html_e( 'מוצג בדרישות תשלום לדירומקס שלא נכתבו בהן פרטים אחרים. ברוב התיקים הלקוח משלם ישירות לספק, ואז הפרטים נכתבים בדרישה עצמה.', 'diromax-portal' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -68,12 +66,11 @@ $header   = array(
 		</ul>
 
 		<h3 id="dxa-plan-template"><?php esc_html_e( 'תוכנית תשלומים לתיק חדש', 'diromax-portal' ); ?></h3>
-		<p class="description" id="dxa-plan-help"><?php esc_html_e( 'התשלומים שכל תיק חדש מתחיל איתם. אחוז מחושב מהבסיס של התיק (סך התקציב, או סכום שקובעים בתיק). בתוך התיק אפשר לשנות, להוסיף תשלום בתאריך, ולמחוק. כדי למחוק שורה כאן, מרוקנים את השם ואת הסכום. שינוי כאן לא משנה תיקים קיימים.', 'diromax-portal' ); ?></p>
 		<?php
 		$plan_rows = array_values( (array) $settings['plan_template'] );
 		$plan_size = min( 20, count( $plan_rows ) + 3 );
 		?>
-		<div class="dxa-scroll"><table class="widefat dxa-table dxa-plan-template" aria-describedby="dxa-plan-help">
+		<div class="dxa-scroll"><table class="widefat dxa-table dxa-plan-template">
 			<caption class="screen-reader-text"><?php esc_html_e( 'תוכנית תשלומים לתיק חדש', 'diromax-portal' ); ?></caption>
 			<thead><tr>
 				<th scope="col">#</th>
@@ -180,7 +177,6 @@ $header   = array(
 			<?php endfor; ?>
 			</tbody>
 		</table></div>
-		<p class="description"><?php esc_html_e( 'עד 20 תשלומים. אחרי השמירה מופיעות עוד שורות ריקות.', 'diromax-portal' ); ?></p>
 
 		<h2><?php esc_html_e( 'מיילים ללקוחות', 'diromax-portal' ); ?></h2>
 		<table class="form-table" role="presentation">
@@ -203,7 +199,6 @@ $header   = array(
 				<th scope="row"><label for="dxa-hour"><?php esc_html_e( 'שעת השליחה היומית', 'diromax-portal' ); ?></label></th>
 				<td>
 					<input type="number" id="dxa-hour" name="settings[daily_hour]" value="<?php echo esc_attr( (string) $settings['daily_hour'] ); ?>" min="0" max="23" dir="ltr" class="small-text">
-					<p class="description"><?php esc_html_e( 'תזכורות תשלום, סיכומים יומיים והסיכום החודשי יוצאים פעם ביום, אחרי השעה הזו (לפי אזור הזמן של האתר).', 'diromax-portal' ); ?></p>
 				</td>
 			</tr>
 			<tr>

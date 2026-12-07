@@ -36,7 +36,7 @@ $header     = array(
 	'meta'    => $meta,
 	'actions' => array(
 		array(
-			'label'   => __( '+ תנועה', 'diromax-portal' ),
+			'label'   => __( '+ תשלום', 'diromax-portal' ),
 			'url'     => add_query_arg( 'add', '1', Admin::case_url( $case->id, 'finance' ) ),
 			'primary' => true,
 		),
@@ -75,7 +75,7 @@ $stages_url = Admin::case_url( $case->id, 'details' ) . '#dxa-stages';
 		<?php foreach ( $view['tabs'] as $key => $label ) : ?>
 			<?php $count = (int) ( $view['counts'][ 'group:' . $key ] ?? ( $view['counts'][ $key ] ?? 0 ) ); ?>
 			<?php $here = $key === $view['top']; ?>
-			<a href="<?php echo esc_url( Admin::case_url( $case->id, $key ) ); ?>" class="nav-tab<?php echo $here ? ' nav-tab-active' : ''; ?>"<?php echo $here ? ( array() === $view['subtabs'] ? ' aria-current="page"' : ' aria-current="true"' ) : ''; ?>>
+			<a href="<?php echo esc_url( Admin::case_url( $case->id, $key ) ); ?>" class="nav-tab<?php echo $here ? ' nav-tab-active' : ''; ?>"<?php echo $here ? ( array() === $view['subtabs'] && $key === $view['tab'] ? ' aria-current="page"' : ' aria-current="true"' ) : ''; ?>>
 				<?php echo esc_html( $label ); ?>
 				<?php if ( $count > 0 ) : ?>
 					<span class="dxa-tabs__n"><?php echo esc_html( (string) $count ); ?></span>
@@ -99,6 +99,15 @@ $stages_url = Admin::case_url( $case->id, 'details' ) . '#dxa-stages';
 	<?php endif; ?>
 
 	<div class="dxa-panel">
+		<?php if ( array() === $view['subtabs'] && $view['top'] !== $view['tab'] ) : ?>
+			<p class="dxa-up"><a href="<?php echo esc_url( Admin::case_url( $case->id, (string) $view['top'] ) ); ?>">
+				<span aria-hidden="true">&rarr;</span>
+				<?php
+				/* translators: %s: tab name. */
+				echo esc_html( sprintf( __( 'חזרה ל%s', 'diromax-portal' ), (string) ( $view['tabs'][ $view['top'] ] ?? '' ) ) );
+				?>
+			</a></p>
+		<?php endif; ?>
 		<?php require __DIR__ . '/tabs/' . $view['tab'] . '.php'; ?>
 	</div>
 </div>

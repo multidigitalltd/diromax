@@ -115,7 +115,6 @@ $dx_finding_fields = static function ( Form $form, ?array $finding, array $sever
 	<?php
 };
 ?>
-<p class="description"><?php esc_html_e( 'דוח לכל ביקור באתר, עם הממצאים: מה נמצא, איפה, מי מתקן ועד מתי. ממצא שעבר את מועד התיקון מסומן, ומופיע בלוח הבקרה ובסיכום הבוקר. הלקוח רואה ביקורים וממצאים שמסומנים "הלקוח רואה".', 'diromax-portal' ); ?></p>
 <ul class="dxa-visit-counts">
 	<li>
 		<?php

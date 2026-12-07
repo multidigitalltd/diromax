@@ -78,7 +78,6 @@ $form = new Form( $view['flash'], 'member' );
 <?php endif; ?>
 
 <h2 id="form-member"><?php esc_html_e( 'הוספת לקוח לתיק', 'diromax-portal' ); ?></h2>
-<p class="description"><?php esc_html_e( 'בעלים, שותפים, יורשים או מי שמלווה אותם. כל אחד מקבל כניסה משלו לאזור האישי.', 'diromax-portal' ); ?></p>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 	<input type="hidden" name="action" value="dx_portal_add_member">
 	<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">

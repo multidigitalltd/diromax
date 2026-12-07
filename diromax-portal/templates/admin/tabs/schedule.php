@@ -75,7 +75,6 @@ $dx_milestone_fields = static function ( Form $form, ?array $milestone ) use ( $
 	<?php
 };
 ?>
-<p class="description"><?php esc_html_e( 'מתי כל שלב מתוכנן להתחיל ולהסתיים, ואבני הדרך בדרך. הלקוח רואה את הלוח רק אחרי שמסמנים "להציג ללקוח". מאז, כשתאריך זז, הלקוח רואה את התאריך החדש, את התאריך המקורי, ואת ההסבר שכותבים כאן.', 'diromax-portal' ); ?></p>
 <p class="dxa-plan-sum__status">
 	<span class="dxa-plan-state dxa-plan-state--<?php echo $view['visible'] ? 'sent' : 'planned'; ?>"><?php echo esc_html( $view['visible'] ? __( 'מוצג ללקוח', 'diromax-portal' ) : __( 'עדיין לא מוצג ללקוח', 'diromax-portal' ) ); ?></span>
 </p>

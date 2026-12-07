@@ -15,24 +15,21 @@ defined( 'ABSPATH' ) || exit;
 
 $current  = $case ?? null;
 $fields   = array(
-	'title'         => array( __( 'כתובת הנכס', 'diromax-portal' ), __( 'כפי שתופיע ללקוח, למשל: רח׳ הזית 14, קריית אונו', 'diromax-portal' ), 200, true ),
-	'scope'         => array( __( 'מה עושים בנכס', 'diromax-portal' ), __( 'למשל: הוספת יחידת דיור על הגג', 'diromax-portal' ), 300, false ),
+	'title'         => array( __( 'כתובת הנכס', 'diromax-portal' ), __( 'רח׳ הזית 14, קריית אונו', 'diromax-portal' ), 200, true ),
+	'scope'         => array( __( 'מה עושים בנכס', 'diromax-portal' ), __( 'הוספת יחידת דיור על הגג', 'diromax-portal' ), 300, false ),
 	'property_type' => array( __( 'סוג הנכס', 'diromax-portal' ), '', 60, false ),
-	'track'         => array( __( 'מסלול', 'diromax-portal' ), __( 'למשל: מימון מתוך הפרויקט', 'diromax-portal' ), 120, false ),
-	'fee_terms'     => array( __( 'שכר ניהול לפי ההסכם', 'diromax-portal' ), __( 'למשל: 10% מהתקציב המאושר, ייפרע מהתמורה', 'diromax-portal' ), 300, false ),
+	'track'         => array( __( 'מסלול', 'diromax-portal' ), __( 'מימון מתוך הפרויקט', 'diromax-portal' ), 120, false ),
+	'fee_terms'     => array( __( 'שכר ניהול לפי ההסכם', 'diromax-portal' ), __( '10% מהתקציב המאושר, ייפרע מהתמורה', 'diromax-portal' ), 300, false ),
 );
 $managers = is_array( $view['managers'] ?? null ) ? $view['managers'] : array();
 ?>
 <table class="form-table" role="presentation">
-	<?php foreach ( $fields as $name => [ $label, $hint, $max, $required ] ) : ?>
+	<?php foreach ( $fields as $name => [ $label, $example, $max, $required ] ) : ?>
 		<tr>
 			<th scope="row"><label for="<?php echo esc_attr( $form->id( $name ) ); ?>"><?php echo esc_html( $label ); ?><?php echo $required ? ' <span class="dxa-req">' . esc_html__( '(חובה)', 'diromax-portal' ) . '</span>' : ''; ?></label></th>
 			<td>
-				<input type="text" class="regular-text" <?php echo $form->attrs( $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?> value="<?php echo esc_attr( $form->old( $name, null === $current ? (string) ( $view['prefill'][ $name ] ?? '' ) : (string) $current->{$name} ) ); ?>" maxlength="<?php echo esc_attr( (string) $max ); ?>"<?php echo $required ? ' required' : ''; ?>>
+				<input type="text" class="regular-text" <?php echo $form->attrs( $name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?> value="<?php echo esc_attr( $form->old( $name, null === $current ? (string) ( $view['prefill'][ $name ] ?? '' ) : (string) $current->{$name} ) ); ?>" maxlength="<?php echo esc_attr( (string) $max ); ?>" placeholder="<?php echo esc_attr( $example ); ?>"<?php echo $required ? ' required' : ''; ?>>
 				<?php $form->print_error( $name ); ?>
-				<?php if ( '' !== $hint ) : ?>
-					<p class="description"><?php echo esc_html( $hint ); ?></p>
-				<?php endif; ?>
 			</td>
 		</tr>
 	<?php endforeach; ?>

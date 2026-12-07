@@ -33,7 +33,6 @@ $notice = $view['notice'] ?? null;
 	<div class="dxp-split dxp-split--top">
 		<section class="dxp-box" aria-labelledby="dxp-modes-title">
 			<h2 id="dxp-modes-title"><?php esc_html_e( 'מיילים על התיק', 'diromax-portal' ); ?></h2>
-			<p class="dxp-note"><?php esc_html_e( 'דרישת תשלום, תזכורת והחלטה שמחכה לך נשלחות מיד גם בסיכום יומי. קישורי כניסה והודעות אבטחה נשלחים תמיד.', 'diromax-portal' ); ?></p>
 			<form method="post" action="<?php echo esc_url( (string) $view['self'] ); ?>">
 				<input type="hidden" name="dx_step" value="modes">
 				<?php wp_nonce_field( 'dx_portal_modes', '_dx_nonce', false ); ?>
@@ -55,15 +54,6 @@ $notice = $view['notice'] ?? null;
 
 		<section class="dxp-box" aria-labelledby="dxp-password-title">
 			<h2 id="dxp-password-title"><?php echo $view['has_password'] ? esc_html__( 'החלפת סיסמה', 'diromax-portal' ) : esc_html__( 'כניסה עם סיסמה', 'diromax-portal' ); ?></h2>
-			<p class="dxp-note">
-				<?php
-				echo esc_html(
-					$view['has_password']
-						? __( 'אפשר להיכנס עם הסיסמה או עם קישור למייל, מה שנוח.', 'diromax-portal' )
-						: __( 'לא חובה. הכניסה עם קישור למייל ממשיכה לעבוד גם אם תגדיר סיסמה.', 'diromax-portal' )
-				);
-				?>
-			</p>
 			<form class="dxp-form" method="post" action="<?php echo esc_url( (string) $view['self'] ); ?>">
 				<input type="hidden" name="dx_step" value="password">
 				<?php wp_nonce_field( 'dx_portal_password', '_dx_nonce', false ); ?>

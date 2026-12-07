@@ -104,8 +104,8 @@ final class BudgetTreeTest extends PortalTestCase {
 		);
 		$this->assertSame( 'יועצים ומדידות (כללי)', $lines['consultants']['children'][2]['label'] );
 		$this->assertContains( 'יועצים ומדידות › יועץ תנועה', array_column( $view['entries'], 'category' ) );
-		$this->assertSame( array( 'consultants' ), array_values( array_unique( array_column( $view['entries'], 'category_id' ) ) ), 'The client filters by section.' );
-		$this->assertSame( array( 'consultants' => 'יועצים ומדידות' ), $view['filters']['categories'] );
+		$this->assertSame( array( 'done' ), array_values( array_unique( array_column( $view['entries'], 'group' ) ) ), 'Paid expenses are under the payments made (1.20.0).' );
+		$this->assertSame( array(), $view['next'], 'Nothing waits to be paid.' );
 	}
 
 	public function test_removing_a_sub_section_moves_its_entries_to_the_section(): void {

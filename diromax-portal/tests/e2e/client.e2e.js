@@ -92,11 +92,12 @@ async function dismissPrivacy(page) {
   await page.screenshot({ path: out('03-case-finance.png'), fullPage: true });
   await axe(page, 'case — finance');
 
-  // 6. Filters (progressive enhancement).
-  await page.selectOption('#dxp-f-type', 'payment');
-  const visibleRows = await page.$$eval('.dxp-table tbody tr', rows => rows.filter(r => !r.hidden).length);
-  check('type filter narrows the table', visibleRows === 1, String(visibleRows));
-  await page.selectOption('#dxp-f-type', '');
+  // 6. Next payments, then payments made (1.20.0).
+  const dueText = await page.textContent('.dxp-due');
+  const paidText = await page.textContent('.dxp-paid');
+  check('next payments: the open request and the commitment', dueText.includes('מקדמה לשלב הביצוע') && dueText.includes('הסכם קבלן ראשי, מקדמה') && !paidText.includes('מקדמה לשלב הביצוע') && !paidText.includes('הסכם קבלן ראשי'));
+  check('payments made: the client\'s payment, marked as money in', (await page.locator('.dxp-paid__item--in').count()) === 1 && (await page.textContent('.dxp-paid__item--in')).includes('60,000'));
+  check('the budget by section is folded', (await page.locator('details.dxp-fold').evaluate(e => !e.open)));
 
   // 7. Other tabs.
   await page.goto(caseUrl + '?tab=documents');

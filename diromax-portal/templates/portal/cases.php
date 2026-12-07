@@ -15,6 +15,7 @@ $cases = is_array( $view['cases'] ?? null ) ? $view['cases'] : array();
 ?>
 <section class="dxp-head" aria-labelledby="dxp-cases-title">
 	<div class="dxp-wrap">
+		<p class="dxp-hello"><?php echo esc_html( (string) ( $view['hello'] ?? '' ) ); ?></p>
 		<p class="dxp-eyebrow"><span class="dxp-dot" aria-hidden="true"></span><?php esc_html_e( 'אזור אישי', 'diromax-portal' ); ?></p>
 		<h1 id="dxp-cases-title"><?php esc_html_e( 'התיקים שלי', 'diromax-portal' ); ?></h1>
 		<?php require __DIR__ . '/parts/account.php'; ?>
@@ -22,7 +23,7 @@ $cases = is_array( $view['cases'] ?? null ) ? $view['cases'] : array();
 </section>
 <div class="dxp-wrap dxp-pad">
 	<?php if ( array() === $cases ) : ?>
-		<p class="dxp-lead"><?php esc_html_e( 'עדיין אין תיקים פתוחים בחשבון הזה. אם זה נראה לא נכון, כדאי לפנות למנהל הפרויקט.', 'diromax-portal' ); ?></p>
+		<p class="dxp-lead"><?php esc_html_e( 'עדיין אין תיקים בחשבון הזה.', 'diromax-portal' ); ?></p>
 	<?php else : ?>
 		<ul class="dxp-cards">
 			<?php foreach ( $cases as $case ) : ?>

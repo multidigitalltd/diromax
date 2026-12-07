@@ -18,7 +18,6 @@ $dx_shown = 0;
 ?>
 <section class="dxp-panel" aria-labelledby="dxp-photos-title">
 	<h2 id="dxp-photos-title" class="dxp-sr"><?php esc_html_e( 'יומן צילומים', 'diromax-portal' ); ?></h2>
-	<p class="dxp-lead"><?php esc_html_e( 'צילומים מהשטח לאורך שלבי התהליך. לחיצה על צילום פותחת אותו בגודל מלא.', 'diromax-portal' ); ?></p>
 	<?php foreach ( (array) $view['photos'] as $dx_stage ) : ?>
 		<section class="dxp-photos" aria-labelledby="<?php echo esc_attr( 'dxp-photos-' . $dx_stage['number'] ); ?>">
 			<h3 id="<?php echo esc_attr( 'dxp-photos-' . $dx_stage['number'] ); ?>">

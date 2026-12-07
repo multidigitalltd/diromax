@@ -406,10 +406,11 @@ final class PaymentPlanTest extends PortalTestCase {
 
 		$pages = new Pages( $this->app );
 		$view  = $pages->case_data( $case, $manager, 'plan' );
-		$this->assertSame( array( 'plan', 1, 'תוכנית תשלומים' ), array( $view['tab'], $view['counts']['plan'], $view['subtabs']['plan'] ) );
+		$this->assertSame( array( 'plan', 1 ), array( $view['tab'], $view['counts']['plan'] ) );
 		$this->assertSame( array( 'finance', 'כספים', 1 ), array( $view['top'], $view['tabs']['finance'], $view['counts']['group:finance'] ), 'Under the one money tab, whose badge counts its parts (1.18.0).' );
-		$this->assertSame( array( 'finance', 'budget', 'plan', 'quotes' ), array_keys( $view['subtabs'] ) );
+		$this->assertSame( array(), $view['subtabs'], 'The money tab has no second row: the budget and the plan open from links on it (1.20.0).' );
 		$this->assertSame( array(), array_intersect( array( 'budget', 'plan', 'quotes' ), array_keys( $view['tabs'] ) ), 'The parts are not in the bar.' );
+		$this->assertSame( array( 'decisions', 'quotes' ), array_keys( $pages->case_data( $case, $manager, 'quotes' )['subtabs'] ), 'Quotes sit under "החלטות", with a second row (1.20.0).' );
 		$this->assertSame( array(), $pages->case_data( $case, $manager, 'tasks' )['subtabs'], 'Other tabs have no second row.' );
 		$this->assertSame( 'draft', $view['rows'][0]['state'] );
 

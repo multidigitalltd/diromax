@@ -182,7 +182,7 @@ final class ManageController {
 				'start_url'        => Router::manage_url(),
 				'scope'            => $pretty ? Router::manage_url() : home_url( '/' ),
 				'display'          => 'standalone',
-				'background_color' => '#f4f4f2',
+				'background_color' => '#ffffff',
 				'theme_color'      => '#15171c',
 				'icons'            => array( $icon( 192, 'any' ), $icon( 512, 'any' ), $icon( 192, 'maskable' ), $icon( 512, 'maskable' ) ),
 			),

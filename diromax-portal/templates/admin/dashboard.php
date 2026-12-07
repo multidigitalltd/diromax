@@ -49,13 +49,11 @@ $request_actions = static function ( array $row, string $today ): void {
 	</div>
 	<?php
 };
-$user_name = wp_get_current_user()->display_name;
-$header    = array(
+$header = array(
 	'current' => 'dashboard',
-	'eyebrow' => $view['all'] ? __( 'כל התיקים הפעילים במשרד', 'diromax-portal' ) : __( 'התיקים הפעילים שלך', 'diromax-portal' ),
-	'title'   => __( 'לוח בקרה', 'diromax-portal' ),
-	/* translators: %s: user's name. */
-	'meta'    => array( sprintf( __( 'שלום, %s', 'diromax-portal' ), $user_name ), Labels::date( (string) $view['today'] ) ),
+	'eyebrow' => __( 'לוח בקרה', 'diromax-portal' ),
+	'title'   => (string) $view['hello'],
+	'meta'    => array( Labels::date( (string) $view['today'] ), $view['all'] ? __( 'כל התיקים הפעילים במשרד', 'diromax-portal' ) : __( 'התיקים הפעילים שלך', 'diromax-portal' ) ),
 	'actions' => array(
 		array(
 			'label'   => __( '+ תיק חדש', 'diromax-portal' ),
@@ -76,7 +74,6 @@ $header    = array(
 	<?php if ( ! $view['has_cases'] ) : ?>
 		<section class="dxa-welcome" aria-labelledby="dxa-welcome-title">
 			<h2 id="dxa-welcome-title"><?php esc_html_e( 'ברוכים הבאים לתיקי הלקוחות', 'diromax-portal' ); ?></h2>
-			<p class="dxa-welcome__lead"><?php esc_html_e( 'כאן מנהלים כל פרויקט השבחה מההסכם ועד המכירה: תקציב, הוצאות, דרישות תשלום, מסמכים ועדכונים. הלקוח רואה את התיק שלו באזור האישי באתר, ומקבל מייל מעוצב על כל עדכון.', 'diromax-portal' ); ?></p>
 			<ol class="dxa-welcome__steps">
 				<li><strong><?php esc_html_e( 'פותחים תיק', 'diromax-portal' ); ?></strong> <?php esc_html_e( 'כתובת הנכס, ההסכם ומנהל הפרויקט.', 'diromax-portal' ); ?></li>
 				<li><strong><?php esc_html_e( 'קובעים תקציב', 'diromax-portal' ); ?></strong> <?php esc_html_e( 'לפי סעיפים: תכנון, יועצים, אגרות, ביצוע.', 'diromax-portal' ); ?></li>
@@ -239,7 +236,6 @@ $header    = array(
 						</li>
 					<?php endforeach; ?>
 				</ul>
-				<p class="description"><?php esc_html_e( 'תיקים שההודעה האחרונה בהם היא של הלקוח.', 'diromax-portal' ); ?></p>
 			</section>
 		<?php endif; ?>
 

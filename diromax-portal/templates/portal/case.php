@@ -61,6 +61,7 @@ $choosing = count( array_filter( (array) $view['quotes'], static fn( array $comp
 		<?php endif; ?>
 		<div class="dxp-head__grid">
 			<div class="dxp-head__main">
+				<p class="dxp-hello"><?php echo esc_html( (string) ( $view['hello'] ?? '' ) ); ?></p>
 				<p class="dxp-eyebrow"><span class="dxp-dot" aria-hidden="true"></span><?php esc_html_e( 'אזור אישי · תיק', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $case['number'] ); ?></span></p>
 				<h1 id="dxp-case-title"><?php echo esc_html( (string) $case['title'] ); ?></h1>
 				<p class="dxp-lead">

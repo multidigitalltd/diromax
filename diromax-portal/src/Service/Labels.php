@@ -46,6 +46,43 @@ final class Labels {
 	}
 
 	/**
+	 * A greeting for the hour of the day, with the person's name (spec 30.4).
+	 *
+	 * @param int    $hour Hour, 0 to 23, in the site's time zone.
+	 * @param string $name First name, or empty.
+	 * @return string
+	 */
+	public static function greeting( int $hour, string $name ): string {
+		$words = match ( true ) {
+			$hour >= 5 && $hour < 12  => __( 'בוקר טוב', 'diromax-portal' ),
+			$hour >= 12 && $hour < 17 => __( 'צהריים טובים', 'diromax-portal' ),
+			$hour >= 17 && $hour < 21 => __( 'ערב טוב', 'diromax-portal' ),
+			default                   => __( 'לילה טוב', 'diromax-portal' ),
+		};
+
+		/* translators: 1: greeting, 2: first name. */
+		return '' === $name ? $words : sprintf( __( '%1$s, %2$s', 'diromax-portal' ), $words, $name );
+	}
+
+	/**
+	 * What to call a user: the first name, else the display name.
+	 *
+	 * @param int $user User.
+	 * @return string
+	 */
+	public static function first_name( int $user ): string {
+		$data = get_userdata( $user );
+
+		if ( false === $data ) {
+			return '';
+		}
+
+		$first = trim( (string) $data->first_name );
+
+		return '' !== $first ? $first : trim( (string) $data->display_name );
+	}
+
+	/**
 	 * A ledger entry's budget line: "Section › Sub-section" from the case's
 	 * budget; "Other" for none; the old settings label for a key the
 	 * budget does not have.
@@ -61,15 +98,15 @@ final class Labels {
 	}
 
 	/**
-	 * Entry types for a select.
+	 * The new-payment form's "מה קרה?" choices (spec 30), by entry type.
 	 *
 	 * @return array<string, string>
 	 */
-	public static function types(): array {
+	public static function entry_kinds(): array {
 		return array(
-			EntryType::Expense->value => __( 'הוצאה', 'diromax-portal' ),
-			EntryType::Payment->value => __( 'תשלום מהלקוח', 'diromax-portal' ),
-			EntryType::Request->value => __( 'דרישת תשלום', 'diromax-portal' ),
+			EntryType::Expense->value => __( 'תשלום לספק', 'diromax-portal' ),
+			EntryType::Payment->value => __( 'התקבל מהלקוח', 'diromax-portal' ),
+			EntryType::Request->value => __( 'לבקש מהלקוח', 'diromax-portal' ),
 			EntryType::Refund->value  => __( 'החזר ללקוח', 'diromax-portal' ),
 		);
 	}

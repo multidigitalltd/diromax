@@ -1,47 +1,11 @@
 /**
  * Diromax client portal — progressive enhancements only.
- * Everything works without this file; it adds table filters, a print button,
- * a "copy payment details" button and the signature drawing pad (without it,
+ * Everything works without this file; it adds the report's print button, a "copy payment details" button and the signature drawing pad (without it,
  * the "cannot draw" box signs with the typed name). No innerHTML, no
  * dependencies.
  */
 ( function () {
 	'use strict';
-
-	function setupFilters() {
-		var box = document.querySelector( '[data-dxp-filters]' );
-		var rows = Array.prototype.slice.call( document.querySelectorAll( '.dxp-table tbody tr' ) );
-		var status = document.querySelector( '[data-dxp-count]' );
-
-		if ( ! box || ! rows.length ) {
-			return;
-		}
-
-		var selects = Array.prototype.slice.call( box.querySelectorAll( '[data-dxp-filter]' ) );
-
-		function apply() {
-			var shown = 0;
-
-			rows.forEach( function ( row ) {
-				var match = selects.every( function ( select ) {
-					var value = select.value;
-					return '' === value || row.getAttribute( 'data-' + select.getAttribute( 'data-dxp-filter' ) ) === value;
-				} );
-
-				row.hidden = ! match;
-				shown += match ? 1 : 0;
-			} );
-
-			if ( status ) {
-				status.textContent = shown === rows.length ? '' : shown + ' / ' + rows.length;
-			}
-		}
-
-		selects.forEach( function ( select ) {
-			select.addEventListener( 'change', apply );
-		} );
-		box.hidden = false;
-	}
 
 	function setupPrint() {
 		var button = document.querySelector( '[data-dxp-print]' );
@@ -182,7 +146,6 @@
 		}
 	}
 
-	setupFilters();
 	setupPrint();
 	setupCopy();
 	setupReveal();

@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 <section class="dxp-panel" aria-labelledby="dxp-upd-title">
 	<h2 id="dxp-upd-title" class="dxp-sr"><?php esc_html_e( 'עדכונים', 'diromax-portal' ); ?></h2>
 	<?php if ( array() === $view['updates'] ) : ?>
-		<p class="dxp-lead"><?php esc_html_e( 'עדיין אין עדכונים. כל התקדמות בתיק תופיע כאן, וגם תגיע אליך במייל.', 'diromax-portal' ); ?></p>
+		<p class="dxp-lead"><?php esc_html_e( 'עדיין אין עדכונים.', 'diromax-portal' ); ?></p>
 	<?php else : ?>
 		<ol class="dxp-tl">
 			<?php foreach ( $view['updates'] as $update ) : ?>

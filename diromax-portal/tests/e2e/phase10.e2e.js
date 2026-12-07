@@ -40,7 +40,7 @@ async function submit(page, selector) {
   watch(page);
   const caseUrl = BASE + '/portal/manage/case/1/';
   await page.goto(caseUrl + '?tab=quotes');
-  check('quotes are a part of the money tab, with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('הצעות מחיר') && await page.locator('#form-quote').evaluate(e => e.open));
+  check('quotes are a part of the decisions tab (1.20.0), with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('החלטות') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('הצעות מחיר') && await page.locator('#form-quote').evaluate(e => e.open));
   await axe(page, 'quotes tab, empty');
 
   await page.fill('#dxa-quote-title', 'מודד מוסמך');
@@ -110,7 +110,16 @@ async function submit(page, selector) {
   await submit(page, '#form-commit' + id + ' [type=submit]');
   check('the choice is recorded in the ledger as a commitment', (await page.textContent('.notice-success')).includes('נרשמה בכספים כהתחייבות') && (await page.locator('#form-commit' + id).count()) === 0);
   await page.goto(caseUrl + '?tab=finance');
-  check('…with the supplier and the amount', (await page.textContent('#dxa-ledger-table')).includes('גיאו-מפות') && (await page.textContent('#dxa-ledger-table')).includes('5,500'));
+  check('…under next payments, with the supplier and the amount', (await page.textContent('#dxa-next')).includes('גיאו-מפות') && (await page.textContent('#dxa-next')).includes('5,500') && (await page.textContent('#dxa-next')).includes('לשלם לספק'));
+
+  // ---------- 1.20.0: "שולם" on the commitment moves it to the payments made ----------
+  const due = page.locator('#dxa-next .dxa-due__item', { hasText: 'גיאו-מפות' });
+  await due.locator('details[id^="form-pay-"] > summary').click();
+  const payDate = await due.locator('details[id^="form-pay-"] input[type="date"]');
+  check('paying asks for the day, today at the latest', (await payDate.inputValue()) === localDate(0) && (await payDate.getAttribute('max')) === localDate(0));
+  await submit(page, '#dxa-next .dxa-due__item:has-text("גיאו-מפות") details[id^="form-pay-"] [type=submit]');
+  check('the commitment is paid: out of next payments, into payments made', (await page.textContent('.notice-success')).includes('התשלום נרשם') && (await page.locator('#dxa-next .dxa-due__item', { hasText: 'גיאו-מפות' }).count()) === 0 && (await page.locator('#dxa-ledger-table tr[data-dxa-row="supplier"]', { hasText: 'גיאו-מפות' }).count()) === 1);
+  await axe(page, 'money tab after paying a commitment');
 
   check('no script errors or failed assets', errors.length === 0, errors.join(' | '));
   fs.writeFileSync(out('phase10-results.json'), JSON.stringify(results, null, 2));

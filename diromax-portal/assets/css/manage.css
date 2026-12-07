@@ -3,12 +3,12 @@
  * The base that wp-admin's own stylesheets give the admin screens; the
  * design itself comes from admin.css, shared with wp-admin.
  */
-html { background: #f4f4f2; }
+html { background: #fff; }
 body.dxa-front { margin: 0; min-height: 100vh; font-family: var(--a-font); font-size: 14px; line-height: 1.55; color: var(--a-body); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dxa-front *, .dxa-front *::before, .dxa-front *::after { box-sizing: border-box; }
 .dxa-front h1, .dxa-front h2, .dxa-front h3 { margin: 1em 0 .5em; line-height: 1.25; }
 .dxa-front p { margin: 0 0 1em; }
-.dxa-front code { padding: 2px 6px; background: var(--a-bg); font-size: 13px; }
+.dxa-front code { padding: 2px 6px; border-radius: 6px; background: var(--a-soft); font-size: 13px; }
 .dxa-front fieldset { margin: 0; padding: 0; border: 0; }
 .dxa-front label { cursor: pointer; }
 .dxa-front button, .dxa-front input, .dxa-front select, .dxa-front textarea { font: inherit; }
@@ -22,17 +22,17 @@ body.dxa-front { margin: 0; min-height: 100vh; font-family: var(--a-font); font-
 /* A jump to a form after an error (#form-…) lands below the sticky bar, not under it (WCAG 2.4.11). */
 html { scroll-padding-block-start: var(--dxa-top-height, 72px); }
 
-.dxa-front table.widefat { width: 100%; border-collapse: collapse; border-spacing: 0; }
+.dxa-front table.widefat { width: 100%; border-collapse: separate; border-spacing: 0; }
 .dxa-front .widefat th, .dxa-front .widefat td { text-align: start; vertical-align: top; }
 .dxa-front .widefat tbody th { font-weight: 400; }
-.dxa-front .form-table { width: 100%; border-collapse: collapse; }
+.dxa-front .form-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .dxa-front .form-table th { width: 240px; text-align: start; vertical-align: top; font-weight: 700; }
 .dxa-front .regular-text { width: 25em; max-width: 100%; }
 .dxa-front .small-text { width: 7em; }
 .dxa-front .large-text { width: 100%; }
 .dxa-front .description { margin: 6px 0 0; font-size: 13px; }
 
-.dxa-front .notice { margin: 0 0 16px; padding: 2px 16px; background: var(--a-white); border: 1px solid var(--a-line); border-inline-start-width: 5px; }
+.dxa-front .notice { margin: 0 0 16px; padding: 2px 16px; background: var(--a-white); border: 1px solid var(--a-card-line); border-inline-start-width: 5px; border-radius: var(--a-r-sm); }
 .dxa-front .notice p { margin: .7em 0; }
 .dxa-front .notice-success { border-inline-start-color: #1a7f37; }
 .dxa-front .notice-error { border-inline-start-color: var(--a-red); }
@@ -40,7 +40,7 @@ html { scroll-padding-block-start: var(--dxa-top-height, 72px); }
 .dxa-front .notice-info { border-inline-start-color: var(--a-teal-deep); }
 
 .dxa-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
-.dxa-screen .wrap.dxa .dxa-filters a { display: inline-block; padding: 6px 14px; border: 1px solid var(--a-line); background: var(--a-white); color: var(--a-ink); font-weight: 600; text-decoration: none; }
+.dxa-screen .wrap.dxa .dxa-filters a { display: inline-block; padding: 6px 16px; border: 1px solid var(--a-line); border-radius: var(--a-pill); background: var(--a-white); color: var(--a-ink); font-weight: 600; text-decoration: none; }
 .dxa-screen .wrap.dxa .dxa-filters a[aria-current="page"] { border-color: var(--a-ink); background: var(--a-ink); color: var(--a-white); }
 .dxa-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
 

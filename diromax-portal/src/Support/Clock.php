@@ -70,6 +70,15 @@ class Clock {
 	}
 
 	/**
+	 * The hour now in the site's time zone, 0 to 23.
+	 *
+	 * @return int
+	 */
+	public function hour(): int {
+		return (int) ( new \DateTimeImmutable( '@' . $this->now() ) )->setTimezone( wp_timezone() )->format( 'G' );
+	}
+
+	/**
 	 * Move a frozen clock forward (tests only).
 	 *
 	 * @param int $seconds Seconds to advance.

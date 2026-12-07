@@ -57,7 +57,7 @@ async function submit(page, selector) {
   watch(page);
   const caseUrl = BASE + '/portal/manage/case/1/';
   await page.goto(caseUrl + '?tab=plan');
-  check('the payment plan is a part of the money tab, with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('תוכנית תשלומים') && await page.locator('#form-plan').evaluate(e => e.open));
+  check('the payment plan opens from the money tab, with a way back and the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs').count()) === 0 && (await page.textContent('.dxa-up a')).includes('חזרה לכספים') && await page.locator('#form-plan').evaluate(e => e.open));
   check('the summary shows the base: the budget total', (await page.textContent('.dxa-plan-sum')).includes('סך התקציב') && (await page.textContent('.dxa-plan-sum')).includes('₪'));
   await axe(page, 'plan tab, empty');
 
@@ -96,7 +96,7 @@ async function submit(page, selector) {
   check('marking the stage done makes a draft, and says so', (await page.textContent('.notice-success')).includes('נוצרה 1 טיוטה של דרישת תשלום'));
   await page.goto(caseUrl + '?tab=plan');
   const draft = page.locator('.dxa-plan-draft').first();
-  check('the draft waits for approval, with its amount', (await draft.textContent()).includes('תשלום עם המסירה') && (await draft.locator('input[name="amount"]').inputValue()) === '15000' && (await page.textContent('.dxa-subtabs a:has-text("תוכנית תשלומים")')).includes('1') && Number(await page.textContent('.dxa-tabs .nav-tab:has-text("כספים") .dxa-tabs__n')) >= 1);
+  check('the draft waits for approval, with its amount', (await draft.textContent()).includes('תשלום עם המסירה') && (await draft.locator('input[name="amount"]').inputValue()) === '15000' && Number(await page.textContent('.dxa-tabs .nav-tab:has-text("כספים") .dxa-tabs__n')) >= 1);
   await axe(page, 'plan tab with a draft');
 
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });
@@ -104,7 +104,8 @@ async function submit(page, selector) {
   watch(client);
   await client.goto(BASE + '/portal/');
   const portalCase = client.url().split('?')[0];
-  check('the client sees the plan, with the draft still as planned', (await client.textContent('.dxp-plan')).includes('תשלום עם המסירה') && (await client.textContent('.dxp-plan__item--planned')).includes('15,000 ₪') && !(await client.textContent('.dxp-panel')).includes('נשלחה דרישה'));
+  const planned = client.locator('.dxp-due__item', { hasText: 'תשלום עם המסירה' });
+  check('the client sees the payment under next payments, the draft still as planned', (await planned.count()) === 1 && (await planned.textContent()).includes('15,000 ₪') && (await planned.textContent()).includes('מתוכנן'));
 
   await page.goto(BASE + '/portal/manage/');
   check('the dashboard lists the draft', (await page.textContent('#dxa-dash-drafts')).includes('דרישות תשלום לאישור') && (await page.textContent('.dxa-card:has(#dxa-dash-drafts)')).includes('תשלום עם המסירה'));
@@ -116,10 +117,12 @@ async function submit(page, selector) {
   await submit(page, '.dxa-plan-draft [type=submit].button-primary');
   check('approving records the request', (await page.textContent('.notice-success')).includes('דרישת התשלום נשלחה ללקוח') && (await page.textContent('.dxa-plan')).includes('נשלחה דרישה') && (await page.textContent('.dxa-plan')).includes('15,500 ₪') && (await page.locator('.dxa-plan-draft').count()) === 0);
   await page.goto(caseUrl + '?tab=finance');
-  check('…in the ledger, as an open request', (await page.textContent('#dxa-ledger-table')).includes('תשלום עם המסירה'));
+  const sentItem = page.locator('#dxa-next .dxa-due__item', { hasText: 'תשלום עם המסירה' });
+  check('…under next payments, once, as a request sent', (await sentItem.count()) === 1 && (await sentItem.textContent()).includes('דרישה נשלחה') && (await sentItem.textContent()).includes('15,500'));
 
   await client.goto(portalCase);
-  check('the client sees it sent, with the amount approved', (await client.textContent('.dxp-plan__item--sent')).includes('15,500 ₪') && (await client.textContent('.dxp-table')).includes('תשלום עם המסירה'));
+  const sent = client.locator('.dxp-due__item', { hasText: 'תשלום עם המסירה' });
+  check('the client sees it once, to pay, with the amount approved', (await sent.count()) === 1 && (await sent.textContent()).includes('15,500 ₪') && (await sent.textContent()).includes('לתשלום'));
   await client.screenshot({ path: out('96-portal-plan.png'), fullPage: false });
   await axe(client, 'portal finance with the plan');
 

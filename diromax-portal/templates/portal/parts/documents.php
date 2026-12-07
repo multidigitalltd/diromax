@@ -71,7 +71,6 @@ $sign_block = static function ( int $document_id, string $title ) use ( $signing
 			<input type="hidden" name="dx_step" value="sign">
 			<input type="hidden" name="document" value="<?php echo esc_attr( (string) $document_id ); ?>">
 			<?php wp_nonce_field( 'dx_portal_sign_doc_' . $document_id, '_dx_nonce', false ); ?>
-			<p class="dxp-dec__note"><?php esc_html_e( 'קודם קוראים את המסמך (הקישור למעלה). החתימה נשמרת עם התאריך, השעה וטביעת אצבע של הקובץ, ומנהל הפרויקט מקבל הודעה.', 'diromax-portal' ); ?></p>
 			<?php require __DIR__ . '/signature-pad.php'; ?>
 			<p class="dxp-check">
 				<input type="checkbox" id="<?php echo esc_attr( 'dxp-sign-ok-' . $document_id ); ?>" name="confirm" value="1" required>
@@ -179,7 +178,6 @@ $sign_block = static function ( int $document_id, string $title ) use ( $signing
 							<label for="dxp-upload-file"><?php esc_html_e( 'הקובץ (PDF, תמונה, Word או Excel, עד 20MB)', 'diromax-portal' ); ?></label>
 							<input type="file" id="dxp-upload-file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx" required>
 						</p>
-						<p class="dxp-dec__note"><?php esc_html_e( 'הקובץ נשמר מוצפן, ומנהל הפרויקט מקבל הודעה.', 'diromax-portal' ); ?></p>
 						<p><button type="submit" class="dxp-btn dxp-btn--orange"><?php esc_html_e( 'העלאה', 'diromax-portal' ); ?></button></p>
 					</form>
 				</details>

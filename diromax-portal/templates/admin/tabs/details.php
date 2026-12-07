@@ -45,8 +45,6 @@ $lead = null === $case->lead_id ? null : get_post( $case->lead_id );
 	<?php require __DIR__ . '/../parts/case-fields.php'; ?>
 
 	<h2><?php esc_html_e( 'שלבי התהליך', 'diromax-portal' ); ?></h2>
-	<p class="description"><?php esc_html_e( 'לכל שלב סטטוס משלו, ואפשר לסמן כמה שלבים "בתהליך" באותו זמן. תאריכי ההתחלה והסיום בפועל נרשמים ביום השמירה. שלב שעבר את היעד ולא הושלם מסומן.', 'diromax-portal' ); ?>
-		<a href="<?php echo esc_url( Admin::case_url( $case->id, 'schedule' ) ); ?>"><?php esc_html_e( 'את היעד של כל שלב, ואת לוח הזמנים ללקוח, קובעים בלשונית "לוח זמנים".', 'diromax-portal' ); ?></a></p>
 	<div class="dxa-stages" id="dxa-stages">
 		<?php foreach ( $view['stages'] as $number => $name ) : ?>
 			<?php
@@ -105,7 +103,6 @@ $lead = null === $case->lead_id ? null : get_post( $case->lead_id );
 	</select>
 	<button type="submit" class="button"><?php esc_html_e( 'עדכון סטטוס', 'diromax-portal' ); ?></button>
 </form>
-<p class="description"><?php esc_html_e( 'תיק סגור נשאר גלוי ללקוח לפי תקופת הגישה שבהגדרות, ואחר כך הגישה נסגרת.', 'diromax-portal' ); ?></p>
 
 <?php if ( null !== $view['purge'] ) : ?>
 	<?php

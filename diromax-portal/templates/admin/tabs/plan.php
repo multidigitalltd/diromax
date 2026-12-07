@@ -115,7 +115,6 @@ $dx_plan_fields = static function ( Form $form, ?array $payment ) use ( $view ):
 $base_form = new Form( $view['flash'], 'base' );
 $add_form  = new Form( $view['flash'], 'plan' );
 ?>
-<p class="description"><?php esc_html_e( 'התשלומים שסוכמו עם הלקוח. כשתשלום מגיע (בסיום השלב, בתאריך, או כשמחליטים), נוצרת טיוטה של דרישת תשלום. בודקים אותה, ורק אחרי האישור היא נשלחת ללקוח.', 'diromax-portal' ); ?></p>
 
 <section class="dxa-box dxa-plan-sum" aria-labelledby="dxa-plan-sum-title">
 	<h2 id="dxa-plan-sum-title"><?php esc_html_e( 'סיכום', 'diromax-portal' ); ?></h2>
@@ -283,7 +282,7 @@ $add_form  = new Form( $view['flash'], 'plan' );
 					<?php elseif ( 'draft' === $payment['status'] ) : ?>
 						<a href="#form-approve<?php echo esc_attr( (string) $payment['id'] ); ?>"><?php esc_html_e( 'לאישור', 'diromax-portal' ); ?></a>
 					<?php elseif ( 'sent' === $payment['status'] ) : ?>
-						<a href="<?php echo esc_url( Admin::case_url( $case->id, 'finance' ) . '#dxa-ledger-table' ); ?>"><?php esc_html_e( 'לדרישה בכספים', 'diromax-portal' ); ?></a>
+						<a href="<?php echo esc_url( Admin::case_url( $case->id, 'finance' ) . '#dxa-next' ); ?>"><?php esc_html_e( 'לדרישה בכספים', 'diromax-portal' ); ?></a>
 					<?php endif; ?>
 					<?php if ( in_array( $payment['status'], array( 'planned', 'cancelled' ), true ) && ! $closed ) : ?>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-inline">
@@ -306,7 +305,6 @@ $add_form  = new Form( $view['flash'], 'plan' );
 <?php else : ?>
 	<details class="dxa-box dxa-box--add" id="form-plan"<?php echo array() === $rows || $add_form->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 		<summary><h2><?php esc_html_e( 'תשלום חדש בתוכנית', 'diromax-portal' ); ?></h2></summary>
-		<p class="description"><?php esc_html_e( 'אחוז מחושב מהבסיס שבסיכום למעלה. תשלום שהזמן שלו כבר הגיע (השלב הסתיים, או שהתאריך עבר) הופך מיד לטיוטה לאישור.', 'diromax-portal' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-entry">
 			<?php $dx_plan_hidden( 'plan_add', $case->id ); ?>
 			<?php $dx_plan_fields( $add_form, null ); ?>

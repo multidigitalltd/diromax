@@ -13,14 +13,25 @@
 		} );
 	}
 
+	// The type is a select, or a group of radios ("מה קרה?").
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-dxa-entry]' ), function ( container ) {
-		var select = container.querySelector( '[data-dxa-type]' );
+		var control = container.querySelector( '[data-dxa-type]' );
 
-		syncEntry( container, select ? select.value : container.getAttribute( 'data-dxa-entry' ) );
+		function current() {
+			var picked = control ? control.querySelector( 'input:checked' ) : null;
 
-		if ( select ) {
-			select.addEventListener( 'change', function () {
-				syncEntry( container, select.value );
+			if ( picked ) {
+				return picked.value;
+			}
+
+			return control && 'SELECT' === control.tagName ? control.value : container.getAttribute( 'data-dxa-entry' );
+		}
+
+		syncEntry( container, current() );
+
+		if ( control ) {
+			control.addEventListener( 'change', function () {
+				syncEntry( container, current() );
 			} );
 		}
 	} );
@@ -47,6 +58,11 @@
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-dxa-filter]' ), function ( bar ) {
 		var table = document.getElementById( bar.getAttribute( 'data-dxa-filter' ) );
 		var type  = bar.querySelector( '[data-dxa-filter-type]' );
+		var value = function () {
+			var picked = type.querySelector ? type.querySelector( 'input:checked' ) : null;
+
+			return picked ? picked.value : type.value;
+		};
 		var text  = bar.querySelector( '[data-dxa-filter-text]' );
 		var count = bar.querySelector( '[data-dxa-filter-count]' );
 		var rows;
@@ -65,12 +81,15 @@
 		}
 
 		function apply() {
-			var wanted = type.value;
+			var wanted = value();
 			var words  = text.value.trim().toLowerCase();
 			var shown  = 0;
 
 			rows.forEach( function ( row ) {
-				var match = ( '' === wanted || row.getAttribute( 'data-dxa-row' ) === wanted ) && ( '' === words || -1 !== rowText( row ).indexOf( words ) );
+				// "All" shows the rows marked as the default set, else every row.
+				var group = row.getAttribute( 'data-dxa-row' );
+				var inSet = '' === wanted ? ! row.hasAttribute( 'data-dxa-extra' ) : group === wanted;
+				var match = inSet && ( '' === words || -1 !== rowText( row ).indexOf( words ) );
 
 				row.hidden = ! match;
 				shown     += match ? 1 : 0;
@@ -80,6 +99,7 @@
 		}
 
 		bar.hidden = false;
+		apply();
 		type.addEventListener( 'change', apply );
 		text.addEventListener( 'input', apply );
 	} );

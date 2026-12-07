@@ -27,12 +27,10 @@ $signed_out = isset( $_GET['out'] );
 		<?php if ( 'sent' === $state ) : ?>
 			<h1 id="dxp-auth-title"><?php esc_html_e( 'בדקו את תיבת הדואר', 'diromax-portal' ); ?></h1>
 			<p class="dxp-lead" role="status"><?php esc_html_e( 'אם הכתובת רשומה אצלנו, נשלח אליה עכשיו קישור כניסה. הקישור תקף ל-15 דקות ולשימוש אחד.', 'diromax-portal' ); ?></p>
-			<p class="dxp-note"><?php esc_html_e( 'לא הגיע מייל בתוך כמה דקות? כדאי לבדוק בתיקיית הספאם, או לפנות למנהל הפרויקט.', 'diromax-portal' ); ?></p>
 			<p><a class="dxp-btn" href="<?php echo esc_url( Router::login_url() ); ?>"><?php esc_html_e( 'שליחה לכתובת אחרת', 'diromax-portal' ); ?></a></p>
 
 		<?php elseif ( 'confirm' === $state ) : ?>
 			<h1 id="dxp-auth-title"><?php esc_html_e( 'כניסה לאזור האישי', 'diromax-portal' ); ?></h1>
-			<p class="dxp-lead"><?php esc_html_e( 'הקישור תקין. לחיצה על הכפתור מכניסה אותך לאזור האישי.', 'diromax-portal' ); ?></p>
 			<form class="dxp-form" method="post" action="<?php echo esc_url( Router::login_url() ); ?>">
 				<input type="hidden" name="dx_step" value="confirm">
 				<input type="hidden" name="t" value="<?php echo esc_attr( (string) $view['token'] ); ?>">
@@ -90,7 +88,6 @@ $signed_out = isset( $_GET['out'] );
 				<p class="dxp-ok" role="status"><?php esc_html_e( 'יצאת מהאזור האישי.', 'diromax-portal' ); ?></p>
 			<?php endif; ?>
 
-			<p class="dxp-lead"><?php esc_html_e( 'בלי סיסמה: מזינים את כתובת הדוא״ל שרשומה בתיק, ומקבלים קישור כניסה חד-פעמי.', 'diromax-portal' ); ?></p>
 
 			<form class="dxp-form" method="post" action="<?php echo esc_url( Router::login_url() ); ?>" novalidate>
 				<input type="hidden" name="dx_step" value="request">
@@ -112,7 +109,6 @@ $signed_out = isset( $_GET['out'] );
 
 			<details class="dxp-alt"<?php echo 'password_failed' === $state ? ' open' : ''; ?>>
 				<summary><?php esc_html_e( 'כניסה עם סיסמה', 'diromax-portal' ); ?></summary>
-				<p class="dxp-note"><?php esc_html_e( 'למי שקבע סיסמה בעמוד "החשבון שלי". שכחת? אפשר תמיד להיכנס עם קישור למייל.', 'diromax-portal' ); ?></p>
 				<form class="dxp-form" method="post" action="<?php echo esc_url( Router::login_url() ); ?>">
 					<input type="hidden" name="dx_step" value="password">
 					<?php wp_nonce_field( 'dx_portal_password_login', '_dx_nonce', false ); ?>

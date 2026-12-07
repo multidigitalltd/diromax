@@ -108,7 +108,6 @@ $form = new Form( $view['flash'], 'meeting' );
 <?php else : ?>
 	<details class="dxa-box dxa-box--add" id="form-meeting"<?php echo array() === $coming || $form->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 		<summary><h2><?php esc_html_e( 'פגישה חדשה', 'diromax-portal' ); ?></h2></summary>
-		<p class="description"><?php esc_html_e( 'הלקוחות שמסמנים מקבלים הזמנה ליומן (Google, Outlook, iPhone), רואים את הפגישה באזור האישי, ומקבלים תזכורת יום לפני ובבוקר של יום הפגישה.', 'diromax-portal' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-entry">
 			<input type="hidden" name="action" value="dx_portal_add_meeting">
 			<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
