@@ -57,7 +57,7 @@ async function submit(page, selector) {
   watch(page);
   const caseUrl = BASE + '/portal/manage/case/1/';
   await page.goto(caseUrl + '?tab=plan');
-  check('the case has a payment plan tab, with the form open', (await page.locator('.dxa-tabs .nav-tab', { hasText: 'תוכנית תשלומים' }).count()) === 1 && await page.locator('#form-plan').evaluate(e => e.open));
+  check('the payment plan is a part of the money tab, with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('תוכנית תשלומים') && await page.locator('#form-plan').evaluate(e => e.open));
   check('the summary shows the base: the budget total', (await page.textContent('.dxa-plan-sum')).includes('סך התקציב') && (await page.textContent('.dxa-plan-sum')).includes('₪'));
   await axe(page, 'plan tab, empty');
 

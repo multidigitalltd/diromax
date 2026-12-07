@@ -248,6 +248,19 @@ async function dismissPrivacy(page) {
   await staff.click('.dxp-alt button[type=submit]');
   await staff.waitForLoadState('networkidle');
   check('staff cannot use the portal password form', (await staff.textContent('main')).includes('כתובת המייל או הסיסמה לא נכונות'));
+  // 1.18.0: the page shows where staff sign in, and a staff member who asks for a link is emailed the way there.
+  const staffHref = await staff.getAttribute('.dxp-staff a', 'href');
+  check('the client sign-in shows the staff sign-in', /wp-login\.php\?redirect_to=.*portal%2Fmanage/.test(staffHref || ''), staffHref);
+  const beforeStaff = mailFiles();
+  await staff.fill('#dxp-email', 'daniel@example.org');
+  await staff.click('form:has(#dxp-email) button[type=submit]');
+  await staff.waitForLoadState('networkidle');
+  const sentText = (await staff.textContent('main')).replace(/\s+/g, ' ');
+  await staff.waitForTimeout(300);
+  const pointer = mailsSince(beforeStaff).filter(m => m.to === 'daniel@example.org');
+  check('a staff member asking for a link sees the usual answer, and is emailed the staff sign-in, not a link', sentText.includes('בדקו את תיבת הדואר') && pointer.length === 1 && pointer[0].subject.includes('כניסת צוות') && /wp-login\.php\?redirect_to=/.test(pointer[0].message.replace(/&#038;/g, '&')) && !/[?&]t=[A-Za-z0-9_-]{43}/.test(pointer[0].message.replace(/&#038;/g, '&')), JSON.stringify(pointer.map(m => m.subject)) + ' ' + sentText.slice(0, 120));
+  await staff.goto(staffHref);
+  check('the staff sign-in is the WordPress sign-in, back to the management app', staff.url().includes('/wp-login.php') && (await staff.locator('#user_login').count()) === 1, staff.url());
 
   const m = await browser.newContext({ ...require('playwright').devices['iPhone 13'] });
   await m.addCookies(await ctx.cookies());

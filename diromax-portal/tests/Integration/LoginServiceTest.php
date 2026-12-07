@@ -54,20 +54,47 @@ final class LoginServiceTest extends PortalTestCase {
 		$this->assertSame( 'dx_link_invalid', $this->app->login->consume( $token, false )->get_error_code() );
 	}
 
-	public function test_unknown_address_staff_and_caseless_clients_get_nothing(): void {
-		$staff = self::factory()->user->create(
+	public function test_unknown_address_and_caseless_clients_get_nothing(): void {
+		$editor = self::factory()->user->create(
 			array(
-				'role'       => 'administrator',
-				'user_email' => 'boss@example.org',
+				'role'       => 'editor',
+				'user_email' => 'editor@example.org',
 			)
 		);
 		$this->client( 'nocase@example.org' );
 
 		$this->assertNull( $this->link_for( 'nobody@example.org' ) );
-		$this->assertNull( $this->link_for( 'boss@example.org' ) );
 		$this->assertNull( $this->link_for( 'nocase@example.org' ) );
+		$this->assertNull( $this->link_for( 'editor@example.org' ), 'A site user who is not staff either.' );
 		$this->assertNull( $this->link_for( 'not an email' ) );
-		$this->assertGreaterThan( 0, $staff );
+		$this->assertGreaterThan( 0, $editor );
+	}
+
+	public function test_staff_are_emailed_the_way_to_the_staff_sign_in_never_a_link(): void {
+		global $wpdb;
+
+		$admin   = self::factory()->user->create(
+			array(
+				'role'       => 'administrator',
+				'user_email' => 'boss@example.org',
+			)
+		);
+		$manager = $this->manager();
+
+		foreach ( array( $admin, $manager ) as $user ) {
+			$email  = (string) get_userdata( $user )->user_email;
+			$before = count( $this->mails );
+			$this->app->login->request_link( $email );
+			$this->app->login->flush_deferred();
+
+			$this->assertCount( $before + 1, $this->mails, 'One email: ' . $email );
+			$mail = end( $this->mails );
+			$this->assertSame( $email, $mail['to'] );
+			$this->assertStringContainsString( 'כניסת צוות', (string) $mail['subject'] );
+			$this->assertStringContainsString( 'wp-login.php?redirect_to=', str_replace( '&#038;', '&', (string) $mail['message'] ), 'The button goes to the staff sign-in, back to the management app.' );
+			$this->assertSame( 0, preg_match( '/(?:[?&]|&#038;)t=[A-Za-z0-9_-]{43}/', (string) $mail['message'] ), 'No sign-in link.' );
+			$this->assertSame( '0', (string) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE user_id = %d', \Diromax\Portal\Data\Schema::table( 'login_tokens' ), $user ) ), 'No token is made for staff.' );
+		}
 	}
 
 	public function test_fourth_request_in_the_window_is_dropped(): void {
