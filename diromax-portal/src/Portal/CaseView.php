@@ -228,14 +228,17 @@ final class CaseView {
 	}
 
 	/**
-	 * KPI tiles. The project-account tile appears only when the account is used.
+	 * Money figures for the summary card: the budget and the cost to date
+	 * with their bar, then the others. The project-account figure appears
+	 * only when the account is used.
 	 *
 	 * @param CaseSummary $summary Client summary.
-	 * @return array<int, array{label:string, value:string, note:string, highlight:bool, bar:array{paid:int, forecast:int}|null}>
+	 * @return array<int, array{key:string, label:string, value:string, note:string, highlight:bool, bar:array{paid:int, forecast:int}|null}>
 	 */
 	private static function kpis( CaseSummary $summary ): array {
 		$tiles = array(
 			array(
+				'key'       => 'budget',
 				'label'     => __( 'תקציב מאושר', 'diromax-portal' ),
 				'value'     => Money::format( $summary->budget ),
 				'note'      => '',
@@ -243,6 +246,7 @@ final class CaseView {
 				'bar'       => null,
 			),
 			array(
+				'key'       => 'cost',
 				'label'     => __( 'עלות עד היום', 'diromax-portal' ),
 				'value'     => Money::format( $summary->cost_to_date ),
 				/* translators: 1: paid share, 2: share including commitments. */
@@ -254,6 +258,7 @@ final class CaseView {
 				) : null,
 			),
 			array(
+				'key'       => 'committed',
 				'label'     => __( 'התחייבויות פתוחות', 'diromax-portal' ),
 				'value'     => Money::format( $summary->committed ),
 				'note'      => '',
@@ -264,6 +269,7 @@ final class CaseView {
 
 		if ( $summary->has_project_account ) {
 			$tiles[] = array(
+				'key'       => 'balance',
 				'label'     => __( 'יתרה בחשבון הפרויקט', 'diromax-portal' ),
 				'value'     => Money::format( $summary->project_balance ),
 				'note'      => $summary->project_balance >= 0 ? '' : __( 'דירומקס הקדימה את הסכום', 'diromax-portal' ),
@@ -274,6 +280,7 @@ final class CaseView {
 
 		if ( $summary->deferred > 0 ) {
 			$tiles[] = array(
+				'key'       => 'deferred',
 				'label'     => __( 'לפירעון מהתמורה', 'diromax-portal' ),
 				'value'     => Money::format( $summary->deferred ),
 				'note'      => '',

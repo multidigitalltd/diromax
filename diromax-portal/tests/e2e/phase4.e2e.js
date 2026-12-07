@@ -255,6 +255,21 @@ function photo(name, width, height, rgb) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await axe(page, 'case conversation with earlier ones');
 
+  // Staff previewing the client's screen have the chat too, and write as staff (1.22.0).
+  await page.goto(portalCase);
+  check('staff previewing the portal have the chat button', await page.isVisible('.dxp-preview') && await page.isVisible('.dxc-fab'));
+  await page.click('.dxp-pm [data-dxc-also]');
+  // Both sides closed the conversation above, so the window opens empty, ready for a new one.
+  await page.waitForFunction(() => document.getElementById('dxc-drawer').open && document.activeElement && document.activeElement.id === 'dxc-drawer-body');
+  check('the manager card\'s button opens the chat with the clients, the line ready', (await page.textContent('#dxc-drawer-title')).includes('שיחה עם הלקוחות') && await page.isVisible('#dxc-drawer [data-dxc-empty]'));
+  await axe(page, 'portal preview with the chat window');
+  await page.fill('#dxc-drawer-body', 'עדכון מתצוגת הלקוח');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#dxc-drawer .dxc-msg.is-ours >> text=עדכון מתצוגת הלקוח');
+  await page.keyboard.press('Escape');
+  await client.goto(portalCase + '?tab=messages');
+  check('…the client gets it from the project manager\'s side', (await client.textContent('[data-dxc="page"] .dxc-msg:not(.is-ours) >> text=עדכון מתצוגת הלקוח')).length > 0);
+
   // Without JavaScript the button is a link to the chat, and the line is a plain form.
   const plain = await browser.newContext({ viewport: { width: 1366, height: 900 }, javaScriptEnabled: false, reducedMotion: 'reduce', storageState: path.join(S, 'client-state.json') });
   const np = await plain.newPage();

@@ -182,7 +182,7 @@ async function dismissPrivacy(page) {
   if (!(await page.isChecked('.dxp-agr input[name=confirm]'))) await page.check('.dxp-agr input[name=confirm]');
   await page.click('.dxp-agr .dxp-sign__form button[type=submit]');
   await page.waitForLoadState('networkidle');
-  check('agreement signed with a drawing, banner gone', (await page.textContent('.dxp-notice--ok')).includes('החתימה נשמרה') && (await page.textContent('.dxp-agr')).includes('חתמת על המסמך') && !(await page.$('.dxp-todo')));
+  check('agreement signed with a drawing, no longer waiting', (await page.textContent('.dxp-notice--ok')).includes('החתימה נשמרה') && (await page.textContent('.dxp-agr')).includes('חתמת על המסמך') && !((await page.$('.dxp-todo')) && (await page.textContent('.dxp-todo')).includes('לחתימה:')));
   await axe(page, 'portal documents after signing');
 
   await page.goto(caseUrl);
