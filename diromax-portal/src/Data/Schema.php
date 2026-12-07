@@ -23,13 +23,13 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '14';
+	public const VERSION = '15';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
 
 	/** Every table, without prefix. */
-	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers' );
+	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers', 'closures' );
 
 	/**
 	 * Full table name.
@@ -124,6 +124,7 @@ final class Schema {
 		$finds   = self::table( 'findings' );
 		$compare = self::table( 'comparisons' );
 		$offers  = self::table( 'offers' );
+		$closed  = self::table( 'closures' );
 
 		return array(
 			"CREATE TABLE {$cases} (
@@ -441,6 +442,18 @@ final class Schema {
   KEY case_received (case_id,received_at),
   KEY user_id (user_id)
 ) {$c};",
+			"CREATE TABLE {$closed} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  case_id bigint(20) unsigned NOT NULL,
+  last_message_id bigint(20) unsigned NOT NULL,
+  closed_by bigint(20) unsigned DEFAULT NULL,
+  closed_name varchar(100) NOT NULL DEFAULT '',
+  side varchar(6) NOT NULL DEFAULT 'client',
+  closed_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY case_last (case_id,last_message_id),
+  KEY closed_by (closed_by)
+) {$c};",
 			"CREATE TABLE {$photos} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   public_id char(24) NOT NULL,
@@ -654,6 +667,8 @@ final class Schema {
 			'dx_signs_case'     => array( 'signatures', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_msgs_case'      => array( 'messages', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_msgs_user'      => array( 'messages', "FOREIGN KEY (user_id) REFERENCES {$users} (ID) ON DELETE SET NULL" ),
+			'dx_closed_case'    => array( 'closures', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
+			'dx_closed_user'    => array( 'closures', "FOREIGN KEY (closed_by) REFERENCES {$users} (ID) ON DELETE SET NULL" ),
 			'dx_photos_case'    => array( 'photos', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_meets_case'     => array( 'meetings', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_people_meet'    => array( 'meeting_people', 'FOREIGN KEY (meeting_id) REFERENCES ' . self::table( 'meetings' ) . ' (id) ON DELETE CASCADE' ),

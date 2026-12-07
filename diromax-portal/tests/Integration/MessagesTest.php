@@ -110,6 +110,71 @@ final class MessagesTest extends PortalTestCase {
 		$this->assertSame( 'forwarded', $this->app->messages->thread( $case->id )[0]['stage'], 'The manager was told.' );
 	}
 
+	public function test_either_side_closes_the_conversation_and_the_next_message_opens_a_new_one(): void {
+		[ $case, $owner, $partner, $viewer ] = $this->family();
+		$service                             = new MessageService( $this->app );
+		$manager                             = $case->manager_id;
+
+		$service->post( $case, $owner, 'מתי מגיע החשמלאי?' );
+		$service->reply( $case, $manager, 'ביום שלישי.' );
+		$last = $service->post( $case, $owner, 'תודה.' );
+		$this->assertIsInt( $last );
+
+		$chat = $service->conversations( $case, $owner, false );
+		$this->assertSame( array( 3, $last, 0 ), array( count( $chat['open'] ), $chat['up_to'], count( $chat['closed'] ) ) );
+		$this->assertSame( 3, $service->open_count( $case ) );
+		$this->assertSame( array( $case->id ), array_column( $this->app->messages->awaiting_reply( 0 ), 'case_id' ), 'The client wrote last: it waits for the manager.' );
+
+		$this->assertSame( 'dx_forbidden', $service->close( $case, $viewer, $last )->get_error_code(), 'Negative: a viewer reads, and does not close.' );
+		$this->assertSame( 'dx_not_found', $service->close( $case, $this->client(), $last )->get_error_code(), 'Negative: a client of no case of theirs.' );
+		$this->assertSame( 'dx_not_found', $service->close( $case, $this->manager(), $last )->get_error_code(), 'Negative: staff of another case see nothing of it.' );
+
+		$this->mails = array();
+		$this->assertTrue( $service->close( $case, $owner, $last ) );
+		$this->assertSame( array(), $this->mails, 'Closing emails no one.' );
+
+		$chat = $service->conversations( $case, $manager, true );
+		$this->assertSame( array(), $chat['open'] );
+		$this->assertSame( 0, $chat['up_to'] );
+		$this->assertCount( 1, $chat['closed'] );
+		$this->assertSame( array( 3, 'משפחת כהן', false ), array( count( $chat['closed'][0]['messages'] ), $chat['closed'][0]['by'], $chat['closed'][0]['staff'] ) );
+		$this->assertSame( 0, $service->open_count( $case ), 'The tab\'s badge counts the open conversation.' );
+		$this->assertSame( array(), $this->app->messages->awaiting_reply( 0 ), 'A closed conversation waits for nothing.' );
+		$this->assertSame( 'conversation.closed', $this->app->audit->for_case( $case->id, 1 )[0]['action'] );
+
+		$this->assertSame( array( 'conversation' => 'closed' ), $service->close( $case, $partner, $last )->get_error_data()['fields'], 'Closed already: nothing to close.' );
+
+		// The next message opens a new conversation; a later one stays open when the closer did not see it.
+		$first_new = $service->post( $case, $partner, 'שאלה חדשה על המטבח' );
+		$this->assertIsInt( $first_new );
+		$this->assertSame( array( 1, 1 ), array( count( $service->conversations( $case, $owner, false )['open'] ), count( $service->conversations( $case, $owner, false )['closed'] ) ) );
+		$unseen = $service->post( $case, $owner, 'ועוד משהו' );
+		$this->assertIsInt( $unseen );
+		$this->assertTrue( $service->close( $case, $manager, $first_new ), 'Staff close it too.' );
+
+		$chat = $service->conversations( $case, $owner, false );
+		$this->assertSame( array( $unseen ), array_column( $chat['open'], 'id' ), 'The message the closer had not seen stays open.' );
+		$this->assertSame( array( 1, 3 ), array_map( static fn( array $old ): int => count( $old['messages'] ), $chat['closed'] ), 'Closed ones newest first.' );
+		$this->assertTrue( $chat['closed'][0]['staff'] );
+
+		// A made-up last message never closes what comes after the latest one.
+		$this->assertTrue( $service->close( $case, $owner, PHP_INT_MAX ) );
+		$this->assertSame( $unseen, $this->app->closures->closed_up_to( $case->id ) );
+		$later = $service->post( $case, $owner, 'הודעה אחרי הכל' );
+		$this->assertSame( array( $later ), array_column( $service->conversations( $case, $owner, false )['open'], 'id' ) );
+
+		// A closed case: clients no longer close; staff still do.
+		$closed_case = $this->app->case_service->set_status( $case, 'closed', $manager );
+		$this->assertInstanceOf( CaseRecord::class, $closed_case );
+		$this->assertSame( 'dx_forbidden', $service->close( $closed_case, $owner, (int) $later )->get_error_code() );
+		$this->assertTrue( $service->close( $closed_case, $manager, (int) $later ) );
+
+		// Privacy erasure keeps the closures, without the name of who closed.
+		( new \Diromax\Portal\Service\Retention( $this->app ) )->erase( (string) get_userdata( $owner )->user_email );
+		$names = array_column( $this->app->closures->for_case( $case->id ), 'closed_name' );
+		$this->assertNotContains( 'משפחת כהן', array_slice( $names, 0, 1 ), 'The owner\'s first closure is unnamed.' );
+	}
+
 	public function test_who_may_write(): void {
 		[ $case, , $partner, $viewer ] = $this->family();
 		$service                       = new MessageService( $this->app );
@@ -121,7 +186,7 @@ final class MessagesTest extends PortalTestCase {
 
 		$view = ( new CaseView( $this->app ) )->build( $case, $viewer, 'messages' );
 		$this->assertFalse( $view['can_write'] );
-		$this->assertCount( 1, $view['messages'], 'The viewer reads the thread.' );
+		$this->assertCount( 1, $view['chat']['open'], 'The viewer reads the thread.' );
 
 		$closed = $this->app->case_service->set_status( $case, 'closed', $case->manager_id );
 		$this->assertInstanceOf( CaseRecord::class, $closed );

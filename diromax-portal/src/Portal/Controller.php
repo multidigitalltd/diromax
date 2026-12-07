@@ -542,6 +542,7 @@ final class Controller {
 		$nonce  = isset( $_POST['_dx_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_dx_nonce'] ) ) : '';
 		$object = absint( $_POST['decision'] ?? ( $_POST['document'] ?? ( $_POST['request'] ?? ( $_POST['comparison'] ?? 0 ) ) ) );
 		$offer  = absint( $_POST['offer'] ?? 0 );
+		$up_to  = absint( $_POST['up_to'] ?? 0 );
 		$ok     = isset( $_POST['confirm'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['confirm'] ) );
 		$answer = isset( $_POST['answer'] ) ? sanitize_key( wp_unslash( $_POST['answer'] ) ) : '';
 		$note   = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : '';
@@ -560,6 +561,7 @@ final class Controller {
 			'sign'        => array( 'documents', wp_verify_nonce( $nonce, 'dx_portal_sign_doc_' . $object ) ? ( new SignatureService( $this->app ) )->sign_document( $client_case, $object, $user, $sign ) : 'expired' ),
 			'upload'      => array( 'documents', wp_verify_nonce( $nonce, 'dx_portal_upload_' . $client_case->id ) ? $this->client_upload( $client_case, $user, $title, $object ) : 'expired' ),
 			'message'     => array( 'messages', wp_verify_nonce( $nonce, 'dx_portal_message_' . $client_case->id ) ? self::sent( ( new MessageService( $this->app ) )->post( $client_case, $user, $body ) ) : 'expired' ),
+			'close_chat'  => array( 'messages', wp_verify_nonce( $nonce, 'dx_portal_close_chat_' . $client_case->id ) ? ( new MessageService( $this->app ) )->close( $client_case, $user, $up_to ) : 'expired' ),
 			'choose'      => array( 'quotes', wp_verify_nonce( $nonce, 'dx_portal_choose_' . $object ) ? ( new QuoteService( $this->app ) )->choose( $client_case, $object, $offer, $user, $note, $ok ) : 'expired' ),
 			default       => array( 'finance', 'failed' ),
 		};
@@ -573,6 +575,7 @@ final class Controller {
 			true === $result && 'sign' === $step     => 'signed',
 			true === $result && 'upload' === $step   => 'uploaded',
 			true === $result && 'message' === $step  => 'message_sent',
+			true === $result && 'close_chat' === $step => 'chat_closed',
 			true === $result && 'choose' === $step   => 'chosen',
 			true === $result && 'documents' === $tab => 'acknowledged',
 			true === $result                         => 'approve' === $answer ? 'approved' : 'declined',
@@ -582,6 +585,7 @@ final class Controller {
 			'message' === $step && 'dx_rate_limited' === $result->get_error_code() => 'too_many_messages',
 			'message' === $step && 'too_long' === ( Errors::fields( $result )['body'] ?? '' ) => 'message_long',
 			'message' === $step && isset( Errors::fields( $result )['body'] ) => 'message_empty',
+			'close_chat' === $step && isset( Errors::fields( $result )['conversation'] ) => 'chat_already_closed',
 			'dx_not_pending' === $result->get_error_code() => 'closed',
 			'dx_rate_limited' === $result->get_error_code() => 'too_many',
 			isset( Errors::fields( $result )['file'] )     => 'file',
@@ -659,30 +663,32 @@ final class Controller {
 			'signed'       => __( 'תודה. החתימה נשמרה, ומנהל הפרויקט קיבל הודעה.', 'diromax-portal' ),
 			'uploaded'     => __( 'המסמך הועלה ונשמר מוצפן. מנהל הפרויקט קיבל הודעה.', 'diromax-portal' ),
 			'message_sent' => __( 'ההודעה נשלחה למנהל הפרויקט, ונשמרה כאן בשיחה.', 'diromax-portal' ),
+			'chat_closed'  => __( 'השיחה נסגרה. הודעה חדשה תפתח שיחה חדשה.', 'diromax-portal' ),
 			'chosen'       => __( 'תודה. הבחירה נרשמה בתיק ונשלחה למנהל הפרויקט.', 'diromax-portal' ),
 			'saved'        => __( 'השינויים נשמרו.', 'diromax-portal' ),
 			'password_set' => __( 'הסיסמה נשמרה. שאר החיבורים לחשבון נותקו, ונשלח אליך מייל אישור.', 'diromax-portal' ),
 		);
 		$no = array(
-			'confirm'           => __( 'כדי לאשר צריך לסמן שקראת את הפרטים.', 'diromax-portal' ),
-			'signature'         => __( 'כדי לחתום צריך שם מלא וציור חתימה בתוך המסגרת.', 'diromax-portal' ),
-			'file'              => __( 'הקובץ לא התקבל: צריך PDF, JPG, PNG, WEBP, DOCX או XLSX עד 20MB.', 'diromax-portal' ),
-			'title'             => __( 'צריך לכתוב מה המסמך.', 'diromax-portal' ),
-			'request_closed'    => __( 'הבקשה למסמך הזה כבר טופלה או בוטלה.', 'diromax-portal' ),
-			'too_many'          => __( 'הועלו הרבה מסמכים בשעה האחרונה. אפשר להמשיך בעוד שעה.', 'diromax-portal' ),
-			'too_many_messages' => __( 'נשלחו הרבה הודעות בשעה האחרונה. אפשר להמשיך בעוד שעה.', 'diromax-portal' ),
+			'confirm'             => __( 'כדי לאשר צריך לסמן שקראת את הפרטים.', 'diromax-portal' ),
+			'signature'           => __( 'כדי לחתום צריך שם מלא וציור חתימה בתוך המסגרת.', 'diromax-portal' ),
+			'file'                => __( 'הקובץ לא התקבל: צריך PDF, JPG, PNG, WEBP, DOCX או XLSX עד 20MB.', 'diromax-portal' ),
+			'title'               => __( 'צריך לכתוב מה המסמך.', 'diromax-portal' ),
+			'request_closed'      => __( 'הבקשה למסמך הזה כבר טופלה או בוטלה.', 'diromax-portal' ),
+			'too_many'            => __( 'הועלו הרבה מסמכים בשעה האחרונה. אפשר להמשיך בעוד שעה.', 'diromax-portal' ),
+			'too_many_messages'   => __( 'נשלחו הרבה הודעות בשעה האחרונה. אפשר להמשיך בעוד שעה.', 'diromax-portal' ),
 			/* translators: %d: maximum length. */
-			'message_long'      => sprintf( __( 'ההודעה ארוכה מדי: עד %d תווים.', 'diromax-portal' ), MessageService::MAX_LENGTH ),
-			'message_empty'     => __( 'צריך לכתוב משהו בהודעה.', 'diromax-portal' ),
-			'closed'            => __( 'ההחלטה כבר נענתה או בוטלה, ולכן לא נשמר שינוי.', 'diromax-portal' ),
-			'offer'             => __( 'בוחרים אחת מההצעות.', 'diromax-portal' ),
-			'quote_closed'      => __( 'הבחירה כבר נעשתה, או שההשוואה בוטלה, ולכן לא נשמר שינוי.', 'diromax-portal' ),
-			'expired'           => __( 'פג תוקף הטופס. רעננו את העמוד ונסו שוב.', 'diromax-portal' ),
-			'failed'            => __( 'לא הצלחנו לשמור. נסו שוב, או פנו למנהל הפרויקט.', 'diromax-portal' ),
-			'mismatch'          => __( 'שתי הסיסמאות לא זהות. אפשר להקליד שוב.', 'diromax-portal' ),
+			'message_long'        => sprintf( __( 'ההודעה ארוכה מדי: עד %d תווים.', 'diromax-portal' ), MessageService::MAX_LENGTH ),
+			'message_empty'       => __( 'צריך לכתוב משהו בהודעה.', 'diromax-portal' ),
+			'chat_already_closed' => __( 'השיחה כבר נסגרה, או שאין בה הודעות חדשות.', 'diromax-portal' ),
+			'closed'              => __( 'ההחלטה כבר נענתה או בוטלה, ולכן לא נשמר שינוי.', 'diromax-portal' ),
+			'offer'               => __( 'בוחרים אחת מההצעות.', 'diromax-portal' ),
+			'quote_closed'        => __( 'הבחירה כבר נעשתה, או שההשוואה בוטלה, ולכן לא נשמר שינוי.', 'diromax-portal' ),
+			'expired'             => __( 'פג תוקף הטופס. רעננו את העמוד ונסו שוב.', 'diromax-portal' ),
+			'failed'              => __( 'לא הצלחנו לשמור. נסו שוב, או פנו למנהל הפרויקט.', 'diromax-portal' ),
+			'mismatch'            => __( 'שתי הסיסמאות לא זהות. אפשר להקליד שוב.', 'diromax-portal' ),
 			/* translators: %d: minimum length. */
-			'weak'              => sprintf( __( 'הסיסמה לא מתאימה: צריך לפחות %d תווים, בלי כתובת המייל ובלי רצף חוזר, ולא סיסמה שדלפה בעבר. משפט קצר שקל לזכור עובד טוב.', 'diromax-portal' ), PasswordService::MIN_LENGTH ),
-			'reauth'            => __( 'כדי לשנות את הסיסמה צריך להזין את הסיסמה הנוכחית, או להיכנס מחדש עם קישור למייל.', 'diromax-portal' ),
+			'weak'                => sprintf( __( 'הסיסמה לא מתאימה: צריך לפחות %d תווים, בלי כתובת המייל ובלי רצף חוזר, ולא סיסמה שדלפה בעבר. משפט קצר שקל לזכור עובד טוב.', 'diromax-portal' ), PasswordService::MIN_LENGTH ),
+			'reauth'              => __( 'כדי לשנות את הסיסמה צריך להזין את הסיסמה הנוכחית, או להיכנס מחדש עם קישור למייל.', 'diromax-portal' ),
 		);
 
 		return match ( true ) {

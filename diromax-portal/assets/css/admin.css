@@ -410,6 +410,14 @@
 .dxa-message__body { margin: 12px 0 0; line-height: 1.65; overflow-wrap: anywhere; }
 .dxa-message__files { margin: 12px 0 0; padding-inline-start: 20px; }
 .dxa-message.is-staff { border-inline-start-color: var(--a-blue); background: var(--a-bg); }
+.dxa-chat-close { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 24px; }
+.dxa-chat-past { margin-top: 24px; }
+.dxa-chat-past > summary h3 { display: inline; margin: 0; font-size: 16px; }
+.dxa-chat-old { margin: 12px 0 0; padding-inline-start: 14px; border-inline-start: 2px solid var(--a-line); }
+.dxa-chat-old > summary { min-height: 24px; padding: 6px 0; font-weight: 600; cursor: pointer; }
+.dxa-chat-old .dxa-messages { margin-top: 12px; }
+.dxa-chat-old h4 { margin: 0 0 4px; font-size: 15px; }
+.dxa-chat-closed-by { margin: 0 0 12px; color: var(--a-muted); }
 .dxa-tasks { margin: 0 0 24px; padding: 0; list-style: none; background: var(--a-white); border: 1px solid var(--a-line); }
 .dxa-task { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; margin: 0; padding: 12px 16px; border-top: 1px solid var(--a-line-soft); }
 .dxa-task:first-child { border-top: 0; }

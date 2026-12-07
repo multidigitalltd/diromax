@@ -242,8 +242,8 @@ $choosing = count( array_filter( (array) $view['quotes'], static fn( array $comp
 		<?php foreach ( $tab_labels as $key => $label ) : ?>
 			<a class="dxp-tab" href="<?php echo esc_url( add_query_arg( 'tab', $key ) ); ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>>
 				<?php echo esc_html( $label ); ?>
-				<?php if ( 'messages' === $key && array() !== $view['messages'] ) : ?>
-					<span class="dxp-cnt"><?php echo esc_html( (string) count( $view['messages'] ) ); ?></span>
+				<?php if ( 'messages' === $key && array() !== $view['chat']['open'] ) : ?>
+					<span class="dxp-cnt"><?php echo esc_html( (string) count( $view['chat']['open'] ) ); ?></span>
 				<?php endif; ?>
 				<?php if ( 'updates' === $key && array() !== $view['updates'] ) : ?>
 					<span class="dxp-cnt"><?php echo esc_html( (string) count( $view['updates'] ) ); ?></span>

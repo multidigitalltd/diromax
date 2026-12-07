@@ -2,7 +2,8 @@
 /**
  * Admin tab: the conversation with the clients of the case (spec 17.3,
  * 18.1): their messages from the portal and their email replies, the
- * team's answers, and the form to answer.
+ * team's answers, and the form to answer. The open conversation comes
+ * first; closed ones are folded under it (spec 29).
  *
  * @package Diromax\Portal
  *
@@ -17,9 +18,11 @@ use Diromax\Portal\Service\MessageService;
 
 defined( 'ABSPATH' ) || exit;
 
-$form        = new Form( $view['flash'], 'message' );
-$dx_messages = (array) $view['messages'];
-$dx_reasons  = array(
+$form       = new Form( $view['flash'], 'message' );
+$dx_chat    = (array) $view['chat'];
+$dx_open    = (array) $dx_chat['open'];
+$dx_closed  = (array) $dx_chat['closed'];
+$dx_reasons = array(
 	'type'        => __( 'סוג קובץ שלא מתקבל', 'diromax-portal' ),
 	'too_large'   => __( 'גדול מדי', 'diromax-portal' ),
 	'not_allowed' => __( 'השולח צופה בתיק ולא מעלה מסמכים', 'diromax-portal' ),
@@ -38,50 +41,22 @@ $dx_reasons  = array(
 		?>
 	</p>
 
-	<?php if ( array() === $dx_messages ) : ?>
-		<p><?php esc_html_e( 'עדיין אין הודעות בתיק.', 'diromax-portal' ); ?></p>
+	<?php if ( array() === $dx_open ) : ?>
+		<p class="dxa-chat-empty"><?php echo esc_html( array() === $dx_closed ? __( 'עדיין אין הודעות בתיק.', 'diromax-portal' ) : __( 'אין שיחה פתוחה. הודעה חדשה, מכאן או מהלקוח, תפתח שיחה חדשה.', 'diromax-portal' ) ); ?></p>
 	<?php else : ?>
-		<ol class="dxa-messages">
-			<?php foreach ( $dx_messages as $dx_message ) : ?>
-				<li class="dxa-message<?php echo $dx_message['staff'] ? ' is-staff' : ''; ?>">
-					<article aria-labelledby="dxa-message-<?php echo esc_attr( (string) $dx_message['id'] ); ?>">
-						<h3 id="dxa-message-<?php echo esc_attr( (string) $dx_message['id'] ); ?>">
-							<?php echo esc_html( (string) $dx_message['author'] ); ?>
-							<?php if ( $dx_message['staff'] ) : ?>
-								<span class="dxa-badge"><?php esc_html_e( 'צוות', 'diromax-portal' ); ?></span>
-							<?php endif; ?>
-						</h3>
-						<p class="dxa-muted">
-							<?php if ( '' !== $dx_message['address'] ) : ?>
-								<span dir="ltr"><?php echo esc_html( (string) $dx_message['address'] ); ?></span> ·
-							<?php endif; ?>
-							<?php echo esc_html( (string) $dx_message['when'] ); ?>
-							<?php if ( $dx_message['email'] ) : ?>
-								· <?php esc_html_e( 'תשובה במייל', 'diromax-portal' ); ?>
-							<?php endif; ?>
-							<?php if ( '' !== $dx_message['subject'] ) : ?>
-								· <?php echo esc_html( (string) $dx_message['subject'] ); ?>
-							<?php endif; ?>
-						</p>
-						<div class="dxa-message__body" dir="auto"><?php echo nl2br( esc_html( (string) $dx_message['body'] ) ); ?></div>
-						<?php if ( array() !== $dx_message['files'] ) : ?>
-							<ul class="dxa-message__files">
-								<?php foreach ( $dx_message['files'] as $dx_file ) : ?>
-									<li>
-										<?php if ( '' !== $dx_file['url'] ) : ?>
-											<a href="<?php echo esc_url( (string) $dx_file['url'] ); ?>" dir="auto"><?php echo esc_html( (string) $dx_file['name'] ); ?></a>
-										<?php else : ?>
-											<span dir="auto"><?php echo esc_html( (string) $dx_file['name'] ); ?></span>
-											<span class="dxa-muted">· <?php echo esc_html( sprintf( /* translators: %s: reason. */ __( 'לא נשמר: %s', 'diromax-portal' ), $dx_reasons[ $dx_file['reason'] ] ?? $dx_reasons['storage'] ) ); ?></span>
-										<?php endif; ?>
-									</li>
-								<?php endforeach; ?>
-							</ul>
-						<?php endif; ?>
-					</article>
-				</li>
-			<?php endforeach; ?>
-		</ol>
+		<?php
+		$dx_list    = $dx_open;
+		$dx_heading = 'h3';
+		require __DIR__ . '/../parts/message-list.php';
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-chat-close">
+			<input type="hidden" name="action" value="dx_portal_close_conversation">
+			<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
+			<input type="hidden" name="up_to" value="<?php echo esc_attr( (string) $dx_chat['up_to'] ); ?>">
+			<?php wp_nonce_field( 'dx_portal_close_conversation_' . $case->id ); ?>
+			<button type="submit" class="button" aria-describedby="dxa-chat-close-help"><?php esc_html_e( 'סגירת השיחה', 'diromax-portal' ); ?></button>
+			<span class="description" id="dxa-chat-close-help"><?php esc_html_e( 'השיחה תעבור לשיחות הקודמות, והודעה חדשה תפתח שיחה חדשה. לא נשלח מייל.', 'diromax-portal' ); ?></span>
+		</form>
 	<?php endif; ?>
 
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-box" id="form-message">
@@ -96,4 +71,43 @@ $dx_reasons  = array(
 		<p class="description"><?php esc_html_e( 'נשלחת במייל, במלואה, לכל לקוח בתיק שמקבל מיילים, ונשמרת כאן ובאזור האישי. הלקוח יכול להשיב למייל.', 'diromax-portal' ); ?></p>
 		<p class="submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'שליחה ללקוחות', 'diromax-portal' ); ?></button></p>
 	</form>
+
+	<?php if ( array() !== $dx_closed ) : ?>
+		<details class="dxa-box dxa-chat-past">
+			<summary><h3><?php echo esc_html( sprintf( /* translators: %d: number of conversations. */ __( 'שיחות קודמות (%d)', 'diromax-portal' ), count( $dx_closed ) ) ); ?></h3></summary>
+			<?php foreach ( $dx_closed as $dx_old ) : ?>
+				<details class="dxa-chat-old">
+					<summary>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: date of the first message, 2: date closed, 3: number of messages. */
+								__( 'שיחה מ-%1$s, נסגרה %2$s · %3$d הודעות', 'diromax-portal' ),
+								$dx_old['from'],
+								$dx_old['when'],
+								count( $dx_old['messages'] )
+							)
+						);
+						?>
+					</summary>
+					<?php
+					$dx_list    = $dx_old['messages'];
+					$dx_heading = 'h4';
+					require __DIR__ . '/../parts/message-list.php';
+					?>
+					<p class="dxa-chat-closed-by">
+						<?php
+						echo esc_html(
+							'' === $dx_old['by']
+								/* translators: %s: date and time. */
+								? sprintf( __( 'השיחה נסגרה %s.', 'diromax-portal' ), $dx_old['when'] )
+								/* translators: 1: who, 2: the team or the client, 3: date and time. */
+								: sprintf( __( 'השיחה נסגרה על ידי %1$s (%2$s), %3$s.', 'diromax-portal' ), $dx_old['by'], $dx_old['staff'] ? __( 'צוות', 'diromax-portal' ) : __( 'לקוח', 'diromax-portal' ), $dx_old['when'] )
+						);
+						?>
+					</p>
+				</details>
+			<?php endforeach; ?>
+		</details>
+	<?php endif; ?>
 </section>
