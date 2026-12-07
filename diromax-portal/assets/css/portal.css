@@ -378,20 +378,10 @@ body.dx-portal-page { --dx-bg: #fff; --dx-bg-alt: #f5f7fb; }
 
 /* updates timeline */
 /* Conversation with the project manager (spec 18.1). */
-.dxp-chat { display: grid; gap: 14px; margin: 0 0 28px; padding: 0; list-style: none; }
-.dxp-chat__msg { max-width: 640px; padding: 14px 18px; background: var(--p-white); border: 1px solid var(--p-card-line); border-radius: var(--p-r); box-shadow: var(--p-shadow); }
-.dxp-chat__msg.is-staff { margin-inline-start: auto; background: var(--p-soft); }
-.dxp-chat__who { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 6px; font-size: 14px; color: var(--p-muted); }
-.dxp-chat__who strong { color: var(--p-ink); }
-.dxp-chat__body { line-height: 1.65; overflow-wrap: anywhere; }
-.dxp-chat__files { margin: 8px 0 0; padding-inline-start: 18px; font-size: 14px; }
-.dxp-chat__form textarea { min-height: 120px; resize: vertical; }
-.dxp-chat__close { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: -12px 0 28px; }
 .dxp-chat__past { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--p-line); }
 .dxp-chat__past > summary, .dxp-chat__old > summary { min-height: 24px; padding: 6px 0; font-weight: 700; color: var(--p-ink); cursor: pointer; }
 .dxp-chat__old { margin: 8px 0 0; padding-inline-start: 14px; border-inline-start: 2px solid var(--p-line); }
 .dxp-chat__old > summary { font-weight: 600; }
-.dxp-chat__old .dxp-chat { margin: 12px 0; }
 .dxp-chat__closed-by { margin: 0 0 12px; font-size: 14px; color: var(--p-muted); }
 /* Photo journal (spec 18.2). */
 .dxp-photos { margin: 0 0 32px; }

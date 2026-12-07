@@ -1,7 +1,10 @@
 // E2E: release 1.8.0 — the photo journal (upload by stage, show/hide, the
 // client's timeline, protected image URLs) and the conversation (the client
 // writes in the portal, the manager answers from the case), with axe on
-// every new screen. Runs after phase3.e2e.js, as the staff member and the
+// every new screen. Since 1.21.0 the conversation is a live chat: emoji,
+// sending without reloading, the chat button and its window, read marks,
+// no email to someone with the chat open, and the plain forms without
+// JavaScript. Runs after phase3.e2e.js, as the staff member and the
 // client it saved (sign-ins are rate limited).
 const { chromium, devices } = require('playwright');
 const { execFileSync } = require('child_process');
@@ -15,11 +18,15 @@ const results = [];
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? '  — ' + detail : '')); };
 // Mail files are named by the second; several in one second do not sort in order, so compare sets.
 const mailFiles = () => new Set(fs.readdirSync(path.join(S, 'mails')));
+// When someone last had the chat open on screen, '' after they left it (helper from setup.sh).
+const chatActive = (email) => execFileSync('php', [path.join(S, 'chat-active.php'), email]).toString().trim();
 const mailsSince = (seen) => [...mailFiles()].filter(f => !seen.has(f)).sort().map(f => JSON.parse(fs.readFileSync(path.join(S, 'mails', f), 'utf8')));
 
 async function axe(page, label) {
+  // The theme scrolls smoothly: check the page once it stands still.
+  await page.waitForFunction(() => new Promise(done => { const y = scrollY; setTimeout(() => done(scrollY === y), 150); }));
   await page.addScriptTag({ content: AXE });
-  const r = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => ({ id: v.id, nodes: v.nodes.length, sample: v.nodes[0] && v.nodes[0].target.join(' ') })));
+  const r = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] })).violations.map(v => ({ id: v.id, nodes: v.nodes.length, sample: v.nodes[0] && v.nodes[0].target.join(' '), why: v.nodes[0] && v.nodes[0].failureSummary, at: scrollY })));
   check('axe: ' + label, r.length === 0, r.length ? JSON.stringify(r) : '0 violations');
 }
 
@@ -106,63 +113,139 @@ function photo(name, width, height, rgb) {
   await mp.screenshot({ path: out('82-portal-photos-phone.png'), fullPage: true });
   await phone.close();
 
-  // ---------- Client: write to the manager ----------
+  // ---------- 1.21.0: the chat. The client writes, with an emoji, without reloading ----------
   await client.goto(portalCase + '?tab=messages');
-  await axe(client, 'portal messages, before the first one');
-  await client.fill('#dxp-msg-body', 'שלום דניאל,\nמתי מתחילים בקומה העליונה?');
+  check('the messages tab is a live chat, with the reply the client sent by email (phase 3) on their side', (await client.locator('[data-dxc="page"].is-live').count()) === 1 && (await client.textContent('[data-dxc="page"] .dxc-msg.is-ours')).includes('מתי מגיע הקבלן?') && await client.isHidden('[data-dxc="page"] .dxc-empty'));
+  await axe(client, 'portal chat');
+  const ours = '[data-dxc="page"] .dxc-msg.is-ours';
+  const oursBefore = await client.locator(ours).count();
+  const text = 'שלום דניאל,\nמתי מתחילים בקומה העליונה?';
+  await client.fill('#dxp-msg-body', text);
+  await client.click('[data-dxc="page"] [data-dxc-emoji-toggle]');
+  check('the emoji button opens the picker, with the keyboard inside it', await client.isVisible('[data-dxc="page"] [data-dxc-emoji]') && (await client.getAttribute('[data-dxc="page"] [data-dxc-emoji-toggle]', 'aria-expanded')) === 'true' && await client.evaluate(() => document.activeElement.hasAttribute('data-dxc-pick')));
+  await axe(client, 'portal chat with the emoji picker open');
+  const second = await client.locator('[data-dxc="page"] [data-dxc-pick]').nth(1).textContent();
+  await client.keyboard.press('ArrowLeft'); // Right to left: the next one.
+  await client.keyboard.press('Enter');
+  await client.keyboard.press('Escape');
+  check('the arrow keys move in the picker, Enter puts the emoji in, Escape goes back to the line', (await client.inputValue('#dxp-msg-body')) === text + second && !(await client.isVisible('[data-dxc="page"] [data-dxc-emoji]')) && (await client.evaluate(() => document.activeElement.id)) === 'dxp-msg-body');
+  await client.evaluate(() => { window.dxStay = 1; });
   before = mailFiles();
-  await client.click('.dxp-chat__form button[type=submit]');
-  await client.waitForLoadState('load');
+  await client.keyboard.press('Enter');
+  await client.waitForFunction(([sel, n]) => document.querySelectorAll(sel).length > n, [ours, oursBefore]);
   const toManager = mailsSince(before).find(m => m.to === 'daniel@example.org');
-  check('the message is saved and the manager gets all of it, answering to the client', (await client.textContent('.dxp-notice--ok')).includes('ההודעה נשלחה') && (await client.textContent('.dxp-chat')).includes('מתי מתחילים בקומה העליונה?') && !!toManager && toManager.message.includes('מתי מתחילים בקומה העליונה?') && toManager.headers.some(h => h.startsWith('Reply-To:') && h.includes('cohen@example.org')), toManager ? toManager.subject : 'no mail');
+  check('Enter sends: the bubble shows on our side without reloading, and the line empties', (await client.evaluate(() => window.dxStay)) === 1 && (await client.locator(ours + ' .dxc-body').last().textContent()) === text + second && (await client.inputValue('#dxp-msg-body')) === '');
+  check('the manager gets all of it, answering to the client', !!toManager && toManager.subject.includes('הודעה ממשפחת כהן') && toManager.message.includes('מתי מתחילים בקומה העליונה?') && toManager.headers.some(h => h.startsWith('Reply-To:') && h.includes('cohen@example.org')), toManager ? toManager.subject : 'no mail');
+  check('sent, not yet read: one tick', (await client.locator(ours).last().locator('.dxc-tick:not(.is-read)').count()) === 1);
 
-  // ---------- Manager: the dashboard, then the answer ----------
+  // ---------- Manager: the dashboard, the chat button, the answer from its window ----------
   await page.goto(BASE + '/portal/manage/');
   check('the dashboard lists the conversation waiting for an answer', (await page.textContent('#dxa-dash-awaiting')).includes('הודעות שממתינות לתשובה') && (await page.textContent('.dxa-card:has(#dxa-dash-awaiting)')).includes('משפחת כהן'));
-  await page.goto(caseUrl + '?tab=messages');
-  check('the case shows the client\'s message', (await page.textContent('.dxa-messages')).includes('מתי מתחילים בקומה העליונה?'));
-  await axe(page, 'case conversation');
-  await page.fill('#dxa-message-body', 'מתחילים ביום ראשון בבוקר.');
+  await page.goto(caseUrl);
+  check('every screen of the case has the chat button, counting one new message', (await page.textContent('.dxc-fab [data-dxc-unread-n]')).trim() === '1' && await page.isVisible('.dxc-fab [data-dxc-unread]') && (await page.textContent('.dxa-tabs .nav-tab:has-text("הודעות") .dxa-tabs__n')).includes('1'));
+  await page.click('.dxc-fab');
+  await page.waitForSelector('#dxc-drawer[open] .dxc-msg.is-theirs');
+  check('the button opens the chat over the page: the message, the badge gone, the line ready', (await page.textContent('#dxc-drawer [data-dxc-list]')).includes('מתי מתחילים בקומה העליונה?') && await page.isHidden('.dxc-fab [data-dxc-unread]') && (await page.evaluate(() => document.activeElement.id)) === 'dxc-drawer-body', await page.evaluate(() => document.activeElement.id + ' ' + document.activeElement.tagName));
+  await page.screenshot({ path: out('83-staff-chat-window.png') });
+  await axe(page, 'staff chat window');
+  await page.fill('#dxc-drawer-body', 'מתחילים ביום ראשון בבוקר. 👍');
   before = mailFiles();
-  await page.click('#form-message button[type=submit]');
-  await page.waitForLoadState('load');
-  const answer = mailsSince(before).find(m => m.to === 'cohen@example.org');
-  check('the answer is saved and the client gets all of it by email', (await page.textContent('.notice-success')).includes('התשובה נשלחה') && !!answer && answer.subject.includes('תשובה ממנהל הפרויקט') && answer.message.includes('מתחילים ביום ראשון בבוקר.'), answer ? answer.subject : 'no mail');
+  await page.click('#dxc-drawer .dxc-send');
+  await page.waitForSelector('#dxc-drawer .dxc-msg.is-ours');
+  check('the answer shows in the window at once', (await page.textContent('#dxc-drawer .dxc-msg.is-ours .dxc-body')).includes('מתחילים ביום ראשון בבוקר.'));
+
+  // The client has the chat open: the answer arrives there, not by email, and their message shows read.
+  await client.waitForSelector('[data-dxc="page"] .dxc-msg.is-theirs', { timeout: 20000 });
+  await client.waitForFunction((sel) => { const all = document.querySelectorAll(sel + ' .dxc-tick'); return all.length && all[all.length - 1].classList.contains('is-read'); }, ours, { timeout: 20000 });
+  check('the answer appears in the client\'s open chat by itself, marked as the project manager\'s', (await client.textContent('[data-dxc="page"] .dxc-msg.is-theirs')).includes('מתחילים ביום ראשון בבוקר.') && (await client.textContent('[data-dxc="page"] .dxc-msg.is-theirs .dxc-who')).includes('מנהל הפרויקט'));
+  check('someone with the chat open is not emailed', !mailsSince(before).some(m => m.to === 'cohen@example.org'));
+  await client.screenshot({ path: out('83-portal-messages.png'), fullPage: true });
+  await axe(client, 'portal conversation');
+  await page.keyboard.press('Escape');
+  check('Escape closes the window', !(await page.evaluate(() => document.getElementById('dxc-drawer').open)));
   await page.goto(BASE + '/portal/manage/');
   check('once answered, it leaves the dashboard', (await page.locator('#dxa-dash-awaiting').count()) === 0);
 
-  await client.goto(portalCase + '?tab=messages');
-  check('the client sees the answer, marked as the project manager\'s', (await client.textContent('.dxp-chat__msg.is-staff')).includes('מתחילים ביום ראשון בבוקר.') && (await client.textContent('.dxp-chat__msg.is-staff')).includes('מנהל הפרויקט'));
-  await client.screenshot({ path: out('83-portal-messages.png'), fullPage: true });
-  await axe(client, 'portal conversation');
+  // The client leaves the chat: from that moment an answer is emailed, and the button counts it.
+  check('while the chat is open, the client counts as in it', chatActive('cohen@example.org') !== '');
+  await client.goto(portalCase);
+  for (let i = 0; i < 50 && chatActive('cohen@example.org') !== ''; i++) await client.waitForTimeout(100);
+  check('leaving the chat says so at once', chatActive('cohen@example.org') === '');
+  await page.goto(caseUrl);
+  await page.click('.dxc-fab');
+  await page.waitForSelector('#dxc-drawer[open] .dxc-msg');
+  await page.fill('#dxc-drawer-body', 'ואם יורד גשם, נעדכן.');
+  before = mailFiles();
+  await page.press('#dxc-drawer-body', 'Enter');
+  await page.waitForSelector('#dxc-drawer .dxc-msg.is-ours >> text=ואם יורד גשם');
+  const answer = mailsSince(before).find(m => m.to === 'cohen@example.org');
+  check('out of the chat, the client gets the answer by email', !!answer && answer.subject.includes('תשובה ממנהל הפרויקט') && answer.message.includes('ואם יורד גשם, נעדכן.'), answer ? answer.subject : 'no mail');
+  await page.goto(caseUrl);
+  await client.reload();
+  check('the client\'s chat button counts it', (await client.textContent('.dxc-fab [data-dxc-unread-n]')).trim() === '1' && (await client.textContent('.dxp-tabs a:has-text("הודעות")')).includes('1'));
+  await client.click('.dxc-fab');
+  await client.waitForSelector('#dxc-drawer[open] .dxc-msg >> text=ואם יורד גשם');
+  await client.screenshot({ path: out('84-portal-chat-window.png') });
+  await axe(client, 'portal chat window');
+  await client.click('#dxc-drawer [data-dxc-close]');
+  check('the close button closes it, and the count is gone', !(await client.evaluate(() => document.getElementById('dxc-drawer').open)) && await client.isHidden('.dxc-fab [data-dxc-unread]'));
+
+  const handset = await browser.newContext({ ...devices['iPhone 13'], storageState: path.join(S, 'client-state.json') });
+  const hp = await handset.newPage();
+  watch(hp);
+  await hp.goto(portalCase);
+  await hp.tap('.dxc-fab');
+  await hp.waitForSelector('#dxc-drawer[open] .dxc-msg');
+  const box = await hp.locator('#dxc-drawer').boundingBox();
+  check('on a phone the chat fills the screen', !!box && box.width >= 389 && box.height >= 600 && await hp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), JSON.stringify(box));
+  await hp.screenshot({ path: out('84-portal-chat-phone.png') });
+  await handset.close();
 
   // ---------- 1.19.0: closing the conversation, from either side ----------
+  await client.goto(portalCase + '?tab=messages');
   before = mailFiles();
-  await client.click('.dxp-chat__close button[type=submit]');
+  await client.click('.dxc-end button[type=submit]');
   await client.waitForLoadState('load');
-  check('the client closes the conversation: it folds under "earlier conversations", and no one is emailed', (await client.textContent('.dxp-notice--ok')).includes('השיחה נסגרה') && (await client.locator('.dxp-panel > ol.dxp-chat').count()) === 0 && (await client.locator('.dxp-chat__past ol.dxp-chat').count()) === 1 && (await client.textContent('.dxp-chat__past > summary')).includes('שיחות קודמות (1)') && (await client.locator('.dxp-chat__form').count()) === 1 && mailsSince(before).length === 0);
+  check('the client closes the conversation: it folds under "earlier conversations", and no one is emailed', (await client.textContent('.dxp-notice--ok')).includes('השיחה נסגרה') && (await client.locator('[data-dxc="page"] [data-dxc-list] > li').count()) === 0 && (await client.locator('.dxp-chat__past .dxc-thread--past').count()) === 1 && (await client.textContent('.dxp-chat__past > summary')).includes('שיחות קודמות (1)') && (await client.locator('[data-dxc="page"] .dxc-form').count()) === 1 && mailsSince(before).length === 0);
   await client.click('.dxp-chat__past > summary');
   await client.click('.dxp-chat__old > summary');
   check('the earlier conversation keeps its messages, and who closed it', (await client.textContent('.dxp-chat__old')).includes('מתחילים ביום ראשון בבוקר.') && (await client.textContent('.dxp-chat__closed-by')).includes('השיחה נסגרה על ידי'));
   await axe(client, 'portal conversation closed, earlier one open');
 
   await page.goto(caseUrl + '?tab=messages');
-  check('the case shows no open conversation, and the tab counts none', (await page.textContent('.dxa-chat-empty')).includes('אין שיחה פתוחה') && (await page.locator('.dxa-tabs .nav-tab:has-text("הודעות") .dxa-tabs__n').count()) === 0 && (await page.textContent('.dxa-chat-past > summary')).includes('(1)'));
+  check('the case shows no open conversation, and the tab counts none', (await page.textContent('[data-dxc="page"] .dxc-empty')).includes('אין שיחה פתוחה') && (await page.locator('.dxa-tabs .nav-tab:has-text("הודעות") .dxa-tabs__n').count()) === 0 && (await page.textContent('.dxa-chat-past > summary')).includes('(1)'));
 
   await client.fill('#dxp-msg-body', 'שאלה חדשה: מתי מגיע הרצף?');
-  await client.click('.dxp-chat__form button[type=submit]');
-  await client.waitForLoadState('load');
-  check('a new message opens a new conversation', (await client.locator('.dxp-panel > ol.dxp-chat > li').count()) === 1 && (await client.textContent('.dxp-panel > ol.dxp-chat')).includes('מתי מגיע הרצף'));
+  await client.click('[data-dxc="page"] .dxc-send');
+  await client.waitForSelector('[data-dxc="page"] [data-dxc-list] .dxc-msg');
+  check('a new message opens a new conversation', (await client.locator('[data-dxc="page"] [data-dxc-list] .dxc-msg').count()) === 1 && (await client.textContent('[data-dxc="page"] [data-dxc-list]')).includes('מתי מגיע הרצף'));
+  await page.waitForSelector('[data-dxc="page"] .dxc-msg >> text=מתי מגיע הרצף', { timeout: 20000 });
+  check('…and it appears in the manager\'s open chat by itself, with the button to close it, covering it', await page.isHidden('[data-dxc="page"] .dxc-empty') && await page.isVisible('[data-dxc="page"] .dxc-end button') && (await page.inputValue('[data-dxc="page"] .dxc-end [name=up_to]')) === (await page.getAttribute('[data-dxc="page"] .dxc-msg >> nth=-1', 'data-dxc-id')));
 
-  await page.goto(caseUrl + '?tab=messages');
   before = mailFiles();
-  await page.click('.dxa-chat-close button[type=submit]');
+  await page.click('[data-dxc="page"] .dxc-end button[type=submit]');
   await page.waitForLoadState('load');
   check('the manager closes it too, emailing no one', (await page.textContent('.notice-success')).includes('השיחה נסגרה') && (await page.textContent('.dxa-chat-past > summary')).includes('(2)') && mailsSince(before).length === 0);
   await page.click('.dxa-chat-past > summary');
   await page.locator('.dxa-chat-old > summary').first().click();
   check('the newest closed conversation comes first, closed by the team', (await page.locator('.dxa-chat-closed-by').first().textContent()).includes('(צוות)') && (await page.locator('.dxa-chat-old').first().textContent()).includes('מתי מגיע הרצף'));
+  // From the top: further down, the app's sticky bar covers part of the tabs, which axe counts as small targets.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await axe(page, 'case conversation with earlier ones');
+
+  // Without JavaScript the button is a link to the chat, and the line is a plain form.
+  const plain = await browser.newContext({ viewport: { width: 1366, height: 900 }, javaScriptEnabled: false, reducedMotion: 'reduce', storageState: path.join(S, 'client-state.json') });
+  const np = await plain.newPage();
+  await np.goto(portalCase);
+  await np.click('.dxc-fab');
+  await np.waitForLoadState('load');
+  check('without JavaScript the chat button goes to the chat', np.url().includes('tab=messages'));
+  await np.fill('#dxp-msg-body', 'גם בלי סקריפט 🙂');
+  await np.click('[data-dxc="page"] .dxc-send');
+  await np.waitForLoadState('load');
+  check('…and the message is sent as a form', (await np.textContent('.dxp-notice--ok')).includes('ההודעה נשלחה') && (await np.textContent('[data-dxc="page"] [data-dxc-list]')).includes('גם בלי סקריפט 🙂'));
+  await plain.close();
+  await page.goto(BASE + '/portal/manage/');
 
   check('no script errors or failed assets', errors.length === 0, errors.join(' | '));
   fs.writeFileSync(out('phase4-results.json'), JSON.stringify(results, null, 2));

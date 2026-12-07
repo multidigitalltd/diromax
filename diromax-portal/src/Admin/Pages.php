@@ -17,6 +17,7 @@ use Diromax\Portal\Domain\Money;
 use Diromax\Portal\Domain\StageProgress;
 use Diromax\Portal\Plugin;
 use Diromax\Portal\Portal\CaseView;
+use Diromax\Portal\Portal\ChatApi;
 use Diromax\Portal\Portal\Router;
 use Diromax\Portal\Portal\Webhooks;
 use Diromax\Portal\Service\Contact;
@@ -403,8 +404,15 @@ final class Pages {
 	 * @return array<string, mixed>
 	 */
 	public function case_data( CaseRecord $client_case, int $user, string $tab ): array {
-		$tab = in_array( $tab, self::TABS, true ) ? $tab : 'overview';
-		$top = self::top_tab( $tab );
+		$tab      = in_array( $tab, self::TABS, true ) ? $tab : 'overview';
+		$top      = self::top_tab( $tab );
+		$messages = new MessageService( $this->app );
+		$last     = $this->app->messages->last_id( $client_case->id );
+
+		// Opening the chat marks it read, before the badges count what is new.
+		if ( 'messages' === $tab ) {
+			$messages->seen( $client_case, $user, $last, true );
+		}
 
 		return array_merge(
 			array(
@@ -420,7 +428,11 @@ final class Pages {
 				'can_all'   => $this->app->policy->can_manage_all( $user ),
 				'can_purge' => $this->app->policy->can_delete_case( $user, $client_case ),
 				'steps'     => CaseView::stages( $client_case, $this->app->clock->today() ),
-				'counts'    => self::bar_counts( $this->tab_counts( $client_case ) ),
+				'counts'    => self::bar_counts( $this->tab_counts( $client_case, $user ) ),
+				'chat_api'  => ChatApi::url( $client_case ),
+				'chat_away' => ChatApi::away_url( $client_case ),
+				'chat_last' => $last,
+				'unread'    => $messages->unread( $client_case, $user ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: opens the add form.
 				'adding'    => isset( $_GET['add'] ),
 			),
@@ -626,12 +638,14 @@ final class Pages {
 	}
 
 	/**
-	 * Small numbers next to tab names: open requests and pending decisions.
+	 * Small numbers next to tab names: open requests, pending decisions, new
+	 * messages for the viewer.
 	 *
 	 * @param CaseRecord $client_case Case.
+	 * @param int        $user        Viewer.
 	 * @return array<string, int>
 	 */
-	private function tab_counts( CaseRecord $client_case ): array {
+	private function tab_counts( CaseRecord $client_case, int $user ): array {
 		$pending = 0;
 
 		foreach ( $this->app->decisions->for_case( $client_case->id ) as $decision ) {
@@ -643,7 +657,7 @@ final class Pages {
 			'decisions' => $pending,
 			'members'   => count( $this->app->members->for_case( $client_case->id ) ),
 			'tasks'     => $this->app->tasks->open_count( $client_case->id ),
-			'messages'  => ( new MessageService( $this->app ) )->open_count( $client_case ),
+			'messages'  => ( new MessageService( $this->app ) )->unread( $client_case, $user ),
 			'photos'    => $this->app->photos->count_for_case( $client_case->id, false ),
 			'meetings'  => $this->app->meetings->count_upcoming( $client_case->id, $this->app->clock->mysql() ),
 			'plan'      => $this->app->plan->count_drafts( $client_case->id ),

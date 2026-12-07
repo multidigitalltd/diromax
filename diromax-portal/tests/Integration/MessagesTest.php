@@ -101,9 +101,9 @@ final class MessagesTest extends PortalTestCase {
 
 		$mail = $this->mails_to( self::email( $case->manager_id ) );
 		$this->assertCount( 1, $mail );
-		$this->assertStringContainsString( 'הודעה ממשפחת כהן', (string) $mail[0]['subject'] );
+		$this->assertStringContainsString( 'שיחה חדשה עם משפחת כהן', (string) $mail[0]['subject'], 'The first message opens a conversation (1.21.0).' );
 		$this->assertStringContainsString( 'מתי מגיע הקבלן?', (string) $mail[0]['message'] );
-		$this->assertStringContainsString( 'כתב לך מהאזור האישי', (string) $mail[0]['message'] );
+		$this->assertStringContainsString( 'כתב לך בצ׳אט של האזור האישי', (string) $mail[0]['message'] );
 		$this->assertContains( 'Reply-To: משפחת כהן <' . self::email( $owner ) . '>', $mail[0]['headers'] );
 
 		$this->assertSame( 'message.posted', $this->app->audit->for_case( $case->id )[0]['action'] );
@@ -246,11 +246,11 @@ final class MessagesTest extends PortalTestCase {
 		$long = $service->post( $case, $owner, str_repeat( 'א', MessageService::MAX_LENGTH + 1 ) );
 		$this->assertSame( 'too_long', $long->get_error_data()['fields']['body'] );
 
-		for ( $i = 0; $i < 20; $i++ ) {
+		for ( $i = 0; $i < 60; $i++ ) {
 			$this->assertIsInt( $service->post( $case, $owner, 'הודעה ' . $i ) );
 		}
 
-		$this->assertSame( 'dx_rate_limited', $service->post( $case, $owner, 'עוד אחת' )->get_error_code(), '20 messages an hour.' );
+		$this->assertSame( 'dx_rate_limited', $service->post( $case, $owner, 'עוד אחת' )->get_error_code(), '60 messages an hour: a chat sends short ones (1.21.0).' );
 	}
 
 	public function test_the_manager_replies_and_each_client_who_gets_email_gets_it_all(): void {

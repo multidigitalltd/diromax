@@ -13,6 +13,7 @@ use Diromax\Portal\Data\AcknowledgementRepository;
 use Diromax\Portal\Data\AuditLog;
 use Diromax\Portal\Data\BudgetRepository;
 use Diromax\Portal\Data\CaseRepository;
+use Diromax\Portal\Data\ChatSeenRepository;
 use Diromax\Portal\Data\ClosureRepository;
 use Diromax\Portal\Data\DashboardRepository;
 use Diromax\Portal\Data\DecisionRepository;
@@ -179,6 +180,12 @@ final class Plugin {
 	 */
 	public readonly ClosureRepository $closures;
 	/**
+	 * How far each person read the chat of a case.
+	 *
+	 * @var ChatSeenRepository
+	 */
+	public readonly ChatSeenRepository $chat_seen;
+	/**
 	 * Site photos.
 	 *
 	 * @var PhotoRepository
@@ -315,6 +322,7 @@ final class Plugin {
 		$this->sign_requests    = new SignRequestRepository( $wpdb );
 		$this->messages         = new MessageRepository( $wpdb );
 		$this->closures         = new ClosureRepository( $wpdb );
+		$this->chat_seen        = new ChatSeenRepository( $wpdb );
 		$this->photos           = new PhotoRepository( $wpdb );
 		$this->meetings         = new MeetingRepository( $wpdb );
 		$this->plan             = new PlanRepository( $wpdb );

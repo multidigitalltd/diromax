@@ -240,10 +240,12 @@ function localDate(offsetDays) {
   await api.dispose();
 
   await page.goto(caseUrl + '?tab=messages');
-  const messagesTab = await page.textContent('.dxa-messages');
-  check('the messages tab shows the reply and links its file', messagesTab.includes('מתי מגיע הקבלן?') && !messagesTab.includes('המייל המקורי') && (await page.locator('.dxa-message__files a', { hasText: 'צילום-גג.pdf' }).count()) === 1);
+  const messagesTab = await page.textContent('[data-dxc="page"] .dxc-thread');
+  check('the messages tab shows the reply and links its file', messagesTab.includes('מתי מגיע הקבלן?') && !messagesTab.includes('המייל המקורי') && (await page.locator('.dxc-msg .dxc-files a', { hasText: 'צילום-גג.pdf' }).count()) === 1);
   await page.screenshot({ path: out('70-messages-tab.png'), fullPage: true });
   await axe(page, 'case messages tab');
+  // Leave the chat, so the manager is emailed about what comes next (phase 4).
+  await page.goto(caseUrl);
 
   // The administrator sees how mail is set up, never the key itself.
   const actx = await browser.newContext({ viewport: { width: 1366, height: 900 } });

@@ -63,6 +63,16 @@ require '$wp/wp-load.php';
 echo \\Diromax\\Portal\\Service\\InboundService::mailbox_hash( (string) ( \$argv[1] ?? '' ) );
 HASH
 
+# When a person last had a chat open, '' once they left it (phase 4, spec 31).
+cat > "$work/chat-active.php" <<ACTIVE
+<?php
+\$_SERVER['HTTP_HOST']   = '127.0.0.1:8088';
+\$_SERVER['REQUEST_URI'] = '/';
+require '$wp/wp-load.php';
+\$user = get_user_by( 'email', (string) ( \$argv[1] ?? '' ) );
+echo \$user ? (string) \$GLOBALS['wpdb']->get_var( \$GLOBALS['wpdb']->prepare( 'SELECT MAX(active_at) FROM %i WHERE user_id = %d', \Diromax\Portal\Data\Schema::table( 'chat_seen' ), \$user->ID ) ) : '';
+ACTIVE
+
 # Outgoing mail is written to files the scripts read (no SMTP in tests).
 cat > "$wp/wp-content/mu-plugins/e2e-mail-capture.php" <<MAIL
 <?php

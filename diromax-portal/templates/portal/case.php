@@ -243,8 +243,11 @@ $choosing = count( array_filter( (array) $view['quotes'], static fn( array $comp
 		<?php foreach ( $tab_labels as $key => $label ) : ?>
 			<a class="dxp-tab" href="<?php echo esc_url( add_query_arg( 'tab', $key ) ); ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>>
 				<?php echo esc_html( $label ); ?>
-				<?php if ( 'messages' === $key && array() !== $view['chat']['open'] ) : ?>
-					<span class="dxp-cnt"><?php echo esc_html( (string) count( $view['chat']['open'] ) ); ?></span>
+				<?php if ( 'messages' === $key && $view['unread'] > 0 ) : ?>
+					<span class="dxp-cnt dxp-cnt--hot">
+						<?php echo esc_html( (string) $view['unread'] ); ?>
+						<span class="dxp-sr"><?php esc_html_e( 'חדשות', 'diromax-portal' ); ?></span>
+					</span>
 				<?php endif; ?>
 				<?php if ( 'updates' === $key && array() !== $view['updates'] ) : ?>
 					<span class="dxp-cnt"><?php echo esc_html( (string) count( $view['updates'] ) ); ?></span>
@@ -280,3 +283,27 @@ $choosing = count( array_filter( (array) $view['quotes'], static fn( array $comp
 	require __DIR__ . '/parts/' . $panel . '.php';
 	?>
 </div>
+
+<?php
+// The chat button, on every tab but the chat itself; staff previewing the portal have their own.
+if ( 'messages' !== $panel && ! $view['is_manager'] ) {
+	$dx_manager = (string) $manager['name'];
+	$dx_api     = (string) $view['chat_api'];
+	$dx_away    = (string) $view['chat_away'];
+	$dx_last    = (int) $view['chat_last'];
+	$dx_unread  = (int) $view['unread'];
+	$dx_href    = (string) $view['chat_url'] . '#dxc';
+	$dx_title   = '' !== $dx_manager
+		/* translators: %s: project manager name. */
+		? sprintf( __( 'שיחה עם %s', 'diromax-portal' ), $dx_manager )
+		: __( 'שיחה עם מנהל הפרויקט', 'diromax-portal' );
+	$dx_action = $view['can_write'] ? (string) $view['chat_url'] : '';
+	$dx_hidden = '<input type="hidden" name="dx_step" value="message">' . wp_nonce_field( 'dx_portal_message_' . (int) $view['case_id'], '_dx_nonce', false, false );
+	$dx_label  = '' !== $dx_manager
+		/* translators: %s: project manager name. */
+		? sprintf( __( 'הודעה ל%s', 'diromax-portal' ), $dx_manager )
+		: __( 'הודעה למנהל הפרויקט', 'diromax-portal' );
+	$dx_empty = __( 'עדיין אין כאן הודעות.', 'diromax-portal' );
+	require DX_PORTAL_DIR . 'templates/chat/drawer.php';
+}
+

@@ -111,3 +111,19 @@ $stages_url = Admin::case_url( $case->id, 'details' ) . '#dxa-stages';
 		<?php require __DIR__ . '/tabs/' . $view['tab'] . '.php'; ?>
 	</div>
 </div>
+<?php
+// The chat button, on every tab but the chat itself.
+if ( 'messages' !== $view['tab'] ) {
+	$dx_api    = (string) $view['chat_api'];
+	$dx_away   = (string) $view['chat_away'];
+	$dx_last   = (int) $view['chat_last'];
+	$dx_unread = (int) $view['unread'];
+	$dx_href   = Admin::case_url( $case->id, 'messages' ) . '#dxc';
+	$dx_title  = __( 'שיחה עם הלקוחות', 'diromax-portal' );
+	$dx_action = admin_url( 'admin-post.php' );
+	$dx_hidden = '<input type="hidden" name="action" value="dx_portal_reply_message"><input type="hidden" name="case_id" value="' . esc_attr( (string) $case->id ) . '">' . wp_nonce_field( 'dx_portal_reply_message_' . $case->id, '_wpnonce', true, false );
+	$dx_label  = __( 'הודעה ללקוחות התיק', 'diromax-portal' );
+	$dx_empty  = __( 'עדיין אין כאן הודעות.', 'diromax-portal' );
+	require DX_PORTAL_DIR . 'templates/chat/drawer.php';
+}
+?>

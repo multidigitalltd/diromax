@@ -990,7 +990,7 @@ final class Controller {
 			status_header( 200 );
 		}
 
-		Assets::enqueue( in_array( $template, array( 'login', 'sign' ), true ) && Turnstile::enabled() );
+		Assets::enqueue( in_array( $template, array( 'login', 'sign' ), true ) && Turnstile::enabled(), 'case' === $template );
 
 		add_filter(
 			'pre_get_document_title',

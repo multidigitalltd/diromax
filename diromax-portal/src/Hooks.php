@@ -12,6 +12,7 @@ namespace Diromax\Portal;
 use Diromax\Portal\Admin\Admin;
 use Diromax\Portal\Portal\Controller;
 use Diromax\Portal\Portal\Router;
+use Diromax\Portal\Portal\ChatApi;
 use Diromax\Portal\Portal\Webhooks;
 use Diromax\Portal\Security\LoginGate;
 use Diromax\Portal\Security\ClientGuard;
@@ -66,6 +67,7 @@ final class Hooks {
 		// Early, so the portal's own name (Mailer::send) and other plugins' names still win.
 		add_filter( 'wp_mail_from_name', array( Mailer::class, 'site_name' ), 5 );
 		( new Webhooks( $app ) )->register();
+		( new ChatApi( $app ) )->register();
 		// The theme's lead form uses the same Turnstile keys, set on the portal's settings screen.
 		add_filter( 'dx_turnstile_site_key', static fn(): string => Integrations::get( 'turnstile_site' ) );
 		add_filter( 'dx_turnstile_secret', static fn(): string => Integrations::get( 'turnstile_secret' ) );

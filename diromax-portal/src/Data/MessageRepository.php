@@ -83,6 +83,22 @@ final class MessageRepository {
 	}
 
 	/**
+	 * A message of a case, once its files are saved.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $id      Message.
+	 * @return MessageRow|null
+	 */
+	public function find_in_case( int $case_id, int $id ): ?array {
+		$row = $this->db->get_row(
+			$this->db->prepare( 'SELECT ' . self::COLUMNS . " FROM %i WHERE id = %d AND case_id = %d AND stage <> 'saving'", Schema::table( 'messages' ), $id, $case_id ),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? self::map( $row ) : null;
+	}
+
+	/**
 	 * A stored message by its provider ID.
 	 *
 	 * @param string $provider_id Provider message ID.
@@ -128,6 +144,51 @@ final class MessageRepository {
 	 */
 	public function thread( int $case_id, int $limit = 200 ): array {
 		return array_reverse( $this->for_case( $case_id, $limit ) );
+	}
+
+	/**
+	 * The latest messages of a case after a given one, oldest first: what
+	 * a live chat has not shown yet.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Last message already shown, 0 for none.
+	 * @param int $limit   Maximum rows, 1–200.
+	 * @return MessageRow[]
+	 */
+	public function after( int $case_id, int $after, int $limit = 100 ): array {
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				'SELECT ' . self::COLUMNS . " FROM %i WHERE case_id = %d AND id > %d AND stage <> 'saving' ORDER BY id DESC LIMIT %d",
+				Schema::table( 'messages' ),
+				$case_id,
+				max( 0, $after ),
+				max( 1, min( 200, $limit ) )
+			),
+			ARRAY_A
+		);
+
+		return array_reverse( array_map( array( self::class, 'map' ), (array) $rows ) );
+	}
+
+	/**
+	 * Messages of a case after a given one that someone else wrote: what a
+	 * person has not read yet.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Last message they saw, or the last closed one.
+	 * @param int $viewer  The person.
+	 * @return int
+	 */
+	public function count_unread( int $case_id, int $after, int $viewer ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare(
+				"SELECT COUNT(*) FROM %i WHERE case_id = %d AND id > %d AND stage <> 'saving' AND ( user_id IS NULL OR user_id <> %d )",
+				Schema::table( 'messages' ),
+				$case_id,
+				max( 0, $after ),
+				$viewer
+			)
+		);
 	}
 
 	/**

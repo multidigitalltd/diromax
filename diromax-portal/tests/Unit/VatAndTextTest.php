@@ -66,6 +66,24 @@ final class VatAndTextTest extends TestCase {
 		$this->assertSame( "שלום\u{200F}", Text::line( "  שלום\u{200F}  " ) );
 	}
 
+	public function test_line_keeps_the_joiner_inside_an_emoji_only(): void {
+		$this->assertSame( "👨\u{200D}👩\u{200D}👧", Text::line( "👨\u{200D}👩\u{200D}👧" ) );
+		$this->assertSame( 'a b', Text::line( "a\u{200D}b" ), 'Between letters it is removed.' );
+		$this->assertSame( 'x 😀', Text::line( "x\u{202E} 😀" ) );
+	}
+
+	public function test_emoji_only_is_a_few_pictures_and_nothing_else(): void {
+		$this->assertTrue( Text::emoji_only( '😀' ) );
+		$this->assertTrue( Text::emoji_only( '👍🏽 🙏' ) );
+		$this->assertTrue( Text::emoji_only( '🇮🇱' ) );
+		$this->assertTrue( Text::emoji_only( "👨\u{200D}👩\u{200D}👧" ), 'A joined family is one picture.' );
+		$this->assertTrue( Text::emoji_only( '🛠️🏠' ) );
+		$this->assertFalse( Text::emoji_only( '😀😀😀😀' ), 'More than three: a normal message.' );
+		$this->assertFalse( Text::emoji_only( 'שלום 😀' ) );
+		$this->assertFalse( Text::emoji_only( '1️⃣' ) );
+		$this->assertFalse( Text::emoji_only( '' ) );
+	}
+
 	public function test_line_normalizes_to_nfc(): void {
 		$this->assertSame( "\u{00E9}", Text::line( "e\u{0301}" ) );
 	}
