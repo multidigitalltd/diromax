@@ -190,6 +190,22 @@ function photo(name, width, height, rgb) {
   await client.click('#dxc-drawer [data-dxc-close]');
   check('the close button closes it, and the count is gone', !(await client.evaluate(() => document.getElementById('dxc-drawer').open)) && await client.isHidden('.dxc-fab [data-dxc-unread]'));
 
+  // Closed before the chat had loaded: it does not start asking, and the client does not count as in the chat.
+  await client.reload();
+  let release;
+  const held = new Promise(done => { release = done; });
+  const isChat = (url) => new URL(url).pathname.includes('/diromax-portal/v1/chat/') || new URL(url).search.includes('diromax-portal%2Fv1%2Fchat');
+  await client.route(r => isChat(r.href), async route => { if (route.request().method() === 'GET') await held; await route.continue(); });
+  await client.click('.dxc-fab');
+  await client.keyboard.press('Escape');
+  let asked = 0;
+  client.on('request', r => { if (r.method() === 'GET' && isChat(r.url()) && r.url().includes('active=1')) asked++; });
+  release();
+  for (let i = 0; i < 50 && chatActive('cohen@example.org') !== ''; i++) await client.waitForTimeout(100);
+  await client.waitForTimeout(5000);
+  check('a window closed before it loaded does not keep asking, and the client is not counted in the chat', asked === 0 && chatActive('cohen@example.org') === '', 'asked ' + asked);
+  await client.unroute(r => isChat(r.href));
+
   const handset = await browser.newContext({ ...devices['iPhone 13'], storageState: path.join(S, 'client-state.json') });
   const hp = await handset.newPage();
   watch(hp);
@@ -215,10 +231,16 @@ function photo(name, width, height, rgb) {
   await page.goto(caseUrl + '?tab=messages');
   check('the case shows no open conversation, and the tab counts none', (await page.textContent('[data-dxc="page"] .dxc-empty')).includes('אין שיחה פתוחה') && (await page.locator('.dxa-tabs .nav-tab:has-text("הודעות") .dxa-tabs__n').count()) === 0 && (await page.textContent('.dxa-chat-past > summary')).includes('(1)'));
 
+  // The manager writes, and the client sends before their chat asked for news: both show, in order.
+  await page.evaluate(async () => {
+    const chat = document.querySelector('[data-dxc="page"]');
+    await fetch(chat.dataset.dxcApi, { method: 'POST', credentials: 'same-origin', headers: { 'X-WP-Nonce': chat.dataset.dxcNonce, 'Content-Type': 'application/json' }, body: JSON.stringify({ body: 'הרצף מוזמן.' }) });
+  });
   await client.fill('#dxp-msg-body', 'שאלה חדשה: מתי מגיע הרצף?');
   await client.click('[data-dxc="page"] .dxc-send');
-  await client.waitForSelector('[data-dxc="page"] [data-dxc-list] .dxc-msg');
-  check('a new message opens a new conversation', (await client.locator('[data-dxc="page"] [data-dxc-list] .dxc-msg').count()) === 1 && (await client.textContent('[data-dxc="page"] [data-dxc-list]')).includes('מתי מגיע הרצף'));
+  await client.waitForFunction(() => document.querySelectorAll('[data-dxc="page"] [data-dxc-list] .dxc-msg').length >= 2, null, { timeout: 20000 }).catch(() => {});
+  const fresh = await client.locator('[data-dxc="page"] [data-dxc-list] .dxc-msg .dxc-body').allTextContents();
+  check('a new message opens a new conversation; one from the other side just before it shows too, in order', fresh.length === 2 && fresh[0] === 'הרצף מוזמן.' && fresh[1] === 'שאלה חדשה: מתי מגיע הרצף?', JSON.stringify(fresh));
   await page.waitForSelector('[data-dxc="page"] .dxc-msg >> text=מתי מגיע הרצף', { timeout: 20000 });
   check('…and it appears in the manager\'s open chat by itself, with the button to close it, covering it', await page.isHidden('[data-dxc="page"] .dxc-empty') && await page.isVisible('[data-dxc="page"] .dxc-end button') && (await page.inputValue('[data-dxc="page"] .dxc-end [name=up_to]')) === (await page.getAttribute('[data-dxc="page"] .dxc-msg >> nth=-1', 'data-dxc-id')));
 

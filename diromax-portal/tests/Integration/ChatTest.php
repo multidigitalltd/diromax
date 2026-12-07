@@ -164,6 +164,22 @@ final class ChatTest extends PortalTestCase {
 		$this->assertSame( 0, $more['unread'], 'Active: what was shown is seen.' );
 	}
 
+	public function test_a_chat_that_fell_behind_gets_the_oldest_waiting_first(): void {
+		[ $case ] = $this->family();
+		$service  = new MessageService( $this->app );
+		$ids      = array();
+
+		for ( $i = 1; $i <= 4; $i++ ) {
+			$id = $service->reply( $case, $case->manager_id, 'הודעה ' . $i );
+			$this->assertIsInt( $id );
+			$ids[] = $id;
+		}
+
+		$this->assertSame( array_slice( $ids, 0, 2 ), array_column( $this->app->messages->after( $case->id, 0, 2 ), 'id' ), 'Regression: the oldest waiting come first, so the next call gets the rest.' );
+		$this->assertSame( array_slice( $ids, 2, 2 ), array_column( $this->app->messages->after( $case->id, $ids[1], 2 ), 'id' ) );
+		$this->assertSame( array_slice( $ids, 2, 2 ), array_column( $this->app->messages->latest( $case->id, 0, 2 ), 'id' ), 'Opening a chat shows the latest.' );
+	}
+
 	public function test_a_message_for_the_chat_screen(): void {
 		[ $case, $owner ] = $this->family();
 		$service          = new MessageService( $this->app );

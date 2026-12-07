@@ -65,6 +65,10 @@
 		this.end = root.querySelector( '[data-dxc-end]' );
 		this.template = root.querySelector( 'template[data-dxc-tpl]' );
 		this.timer = 0;
+		// Is the chat on the person's screen? The window replaces this.
+		this.shown = function () {
+			return ! document.hidden;
+		};
 		this.wait = FAST;
 		this.running = false;
 		this.busy = false;
@@ -124,7 +128,9 @@
 		return days.length ? days[ days.length - 1 ].getAttribute( 'data-dxc-day' ) : '';
 	};
 
-	Chat.prototype.add = function ( message, fresh ) {
+	// Show a message. Only what came from the server in order moves the cursor
+	// ($moves): a message just sent may have a newer ID than one not fetched yet.
+	Chat.prototype.add = function ( message, fresh, moves ) {
 		var previous = this.last();
 		var newDay = message.day !== this.lastDay();
 		var item;
@@ -150,7 +156,10 @@
 		}
 
 		this.list.appendChild( item );
-		this.after = Math.max( this.after, message.id );
+
+		if ( false !== moves ) {
+			this.after = Math.max( this.after, message.id );
+		}
 
 		if ( this.empty ) {
 			this.empty.hidden = true;
@@ -189,7 +198,13 @@
 				return Promise.reject( result );
 			}
 
+			// An answer that arrives after the chat left the screen must not keep the person "in" it.
 			self.present = true;
+
+			if ( ! self.shown() ) {
+				self.leave();
+			}
+
 			messages.forEach( function ( message ) {
 				self.add( message, fresh );
 			} );
@@ -225,8 +240,8 @@
 
 		this.timer = window.setTimeout( function () {
 			self.pull().then( function ( count ) {
-				// Quick while people write, slower when it is quiet.
-				self.wait = count ? FAST : Math.min( SLOW, self.wait + 2000 );
+				// Quick while people write, slower when it is quiet; at once when a full batch says more are waiting.
+				self.wait = count >= 100 ? 0 : count ? FAST : Math.min( SLOW, self.wait + 2000 );
 				self.tick();
 			}, function () {
 				self.wait = SLOW;
@@ -272,11 +287,17 @@
 			self.send.disabled = false;
 
 			if ( result.ok && result.data.message ) {
-				self.add( result.data.message, true );
 				self.field.value = '';
 				self.grow();
-				self.bottom( true );
 				self.field.focus();
+
+				// Fetch from the cursor: a message from the other side may have come in just before this one.
+				self.pull().then( function () {
+					self.bottom( true );
+				}, function () {
+					self.add( result.data.message, true, false );
+					self.bottom( true );
+				} );
 				self.wait = FAST;
 				self.tick();
 				return;
@@ -513,7 +534,14 @@
 
 		function open( event ) {
 			event.preventDefault();
-			chat = chat || new Chat( root );
+
+			if ( ! chat ) {
+				chat = new Chat( root );
+				chat.shown = function () {
+					return dialog.open && ! document.hidden;
+				};
+			}
+
 			dialog.showModal();
 
 			if ( loaded ) {
@@ -527,17 +555,25 @@
 			chat.pull().then( function () {
 				loaded = true;
 				chat.empty.hidden = chat.after > 0;
-				chat.bottom( true );
 				show( 0 );
+
+				// Closed before the chat loaded: do not start asking.
+				if ( ! dialog.open ) {
+					return;
+				}
+
+				chat.bottom( true );
 				chat.start();
 
 				if ( chat.field ) {
 					chat.field.focus();
 				}
 			}, function () {
-				// The chat cannot load here: go to the messages tab.
-				dialog.close();
-				window.location.href = button.href;
+				// The chat cannot load here: go to the messages tab, unless the window was closed meanwhile.
+				if ( dialog.open ) {
+					dialog.close();
+					window.location.href = button.href;
+				}
 			} );
 		}
 

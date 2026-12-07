@@ -340,10 +340,11 @@ final class MessageService {
 	}
 
 	/**
-	 * What a live chat needs (spec 31): the messages after the last one it
-	 * shows (on the first call, the latest of the open conversation), how
-	 * far the other side read, and the viewer's unread count. With
-	 * $active, the viewer has the chat open: what they get is marked seen.
+	 * What a live chat needs (spec 31): the next messages after the last one
+	 * it shows, oldest first (on the first call, the latest of the open
+	 * conversation), how far the other side read, and the viewer's unread
+	 * count. With $active, the viewer has the chat open: what they get is
+	 * marked seen.
 	 *
 	 * @param CaseRecord $client_case Case the viewer may see.
 	 * @param int        $viewer      Viewer.
@@ -354,7 +355,7 @@ final class MessageService {
 	 */
 	public function live( CaseRecord $client_case, int $viewer, bool $staff, int $after, bool $active ): array {
 		$rows     = 0 === $after
-			? $this->app->messages->after( $client_case->id, $this->app->closures->closed_up_to( $client_case->id ), self::FIRST_LOAD )
+			? $this->app->messages->latest( $client_case->id, $this->app->closures->closed_up_to( $client_case->id ), self::FIRST_LOAD )
 			: $this->app->messages->after( $client_case->id, $after );
 		$messages = array();
 

@@ -147,15 +147,41 @@ final class MessageRepository {
 	}
 
 	/**
-	 * The latest messages of a case after a given one, oldest first: what
-	 * a live chat has not shown yet.
+	 * The next messages of a case after a given one, oldest first: what a
+	 * live chat has not shown yet. With more waiting than $limit, the
+	 * oldest come first and the next call gets the rest, so none is
+	 * skipped.
 	 *
 	 * @param int $case_id Case.
-	 * @param int $after   Last message already shown, 0 for none.
+	 * @param int $after   Last message already shown.
 	 * @param int $limit   Maximum rows, 1–200.
 	 * @return MessageRow[]
 	 */
 	public function after( int $case_id, int $after, int $limit = 100 ): array {
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				'SELECT ' . self::COLUMNS . " FROM %i WHERE case_id = %d AND id > %d AND stage <> 'saving' ORDER BY id ASC LIMIT %d",
+				Schema::table( 'messages' ),
+				$case_id,
+				max( 0, $after ),
+				max( 1, min( 200, $limit ) )
+			),
+			ARRAY_A
+		);
+
+		return array_map( array( self::class, 'map' ), (array) $rows );
+	}
+
+	/**
+	 * The latest messages of a case after a given one, oldest first: what
+	 * a chat shows when it opens.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $after   Messages up to this one are not shown (a closed conversation).
+	 * @param int $limit   Maximum rows, 1–200.
+	 * @return MessageRow[]
+	 */
+	public function latest( int $case_id, int $after, int $limit ): array {
 		$rows = $this->db->get_results(
 			$this->db->prepare(
 				'SELECT ' . self::COLUMNS . " FROM %i WHERE case_id = %d AND id > %d AND stage <> 'saving' ORDER BY id DESC LIMIT %d",
