@@ -150,7 +150,7 @@ final class EventRepository {
 	 * Set the status of several events.
 	 *
 	 * @param int[]       $ids    Event IDs.
-	 * @param string      $status sent, cancelled or failed.
+	 * @param string      $status sent, cancelled or failed (dismissed comes from dismiss_failed()).
 	 * @param string|null $now    UTC DATETIME for sent_at.
 	 */
 	public function set_status( array $ids, string $status, ?string $now = null ): void {
@@ -190,14 +190,50 @@ final class EventRepository {
 	}
 
 	/**
-	 * Number of events that failed for good and nobody dismissed.
+	 * Number of events that failed for good since a date and nobody
+	 * cleared, on the cases a manager runs.
 	 *
+	 * @param int    $manager Manager, 0 for every case.
+	 * @param string $since   UTC DATETIME; older failures no longer count.
 	 * @return int
 	 */
-	public function failed_count(): int {
+	public function failed_count( int $manager, string $since ): int {
 		return (int) $this->db->get_var(
-			$this->db->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'failed'", Schema::table( 'events' ) )
+			$this->db->prepare(
+				"SELECT COUNT(*) FROM %i e INNER JOIN %i c ON c.id = e.case_id
+				  WHERE e.status = 'failed' AND e.created_at >= %s AND ( %d = 0 OR c.manager_id = %d )",
+				Schema::table( 'events' ),
+				Schema::table( 'cases' ),
+				$since,
+				$manager,
+				$manager
+			)
 		);
+	}
+
+	/**
+	 * Cases that have events which failed for good and nobody cleared.
+	 *
+	 * @return int[]
+	 */
+	public function cases_with_failed(): array {
+		return array_map(
+			'intval',
+			$this->db->get_col(
+				$this->db->prepare( "SELECT DISTINCT case_id FROM %i WHERE status = 'failed' LIMIT 500", Schema::table( 'events' ) )
+			)
+		);
+	}
+
+	/**
+	 * Clear the failed events of a case: the warning about them goes away.
+	 * The mail log of the case still shows each failed send.
+	 *
+	 * @param int $case_id Case.
+	 * @return int Events cleared.
+	 */
+	public function dismiss_failed( int $case_id ): int {
+		return max( 0, Db::write( $this->db, "UPDATE %i SET status = 'dismissed' WHERE status = 'failed' AND case_id = %d", Schema::table( 'events' ), $case_id ) );
 	}
 
 	/**

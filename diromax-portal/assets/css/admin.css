@@ -200,6 +200,9 @@
 .dxa-card--hot .dxa-count { background: var(--a-orange); color: var(--a-on-orange); }
 .dxa-card--empty .dxa-count { background: var(--a-line-soft); color: var(--a-muted); }
 .dxa-dash-side { display: flex; flex-direction: column; gap: 16px; }
+.dxa-failed { margin: 0; padding: 0; list-style: none; }
+.dxa-failed li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 0; padding: 8px 0; border-top: 1px solid var(--a-line-soft); }
+.dxa-failed li:first-child { border-top: 0; }
 
 .dxa-cases, .dxa-feed { margin: 0; padding: 0; list-style: none; }
 .dxa-cases__i { display: grid; gap: 4px; margin: 0; padding: 12px 0; border-top: 1px solid var(--a-line-soft); }

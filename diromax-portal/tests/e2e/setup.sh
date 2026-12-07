@@ -73,6 +73,26 @@ require '$wp/wp-load.php';
 echo \$user ? (string) \$GLOBALS['wpdb']->get_var( \$GLOBALS['wpdb']->prepare( 'SELECT MAX(active_at) FROM %i WHERE user_id = %d', \Diromax\Portal\Data\Schema::table( 'chat_seen' ), \$user->ID ) ) : '';
 ACTIVE
 
+# Updates that failed for good on two cases of a manager, as the notifier
+# leaves them after three tries (phase 12, spec 33). Prints the case IDs.
+cat > "$work/fail-mail.php" <<FAILED
+<?php
+\$_SERVER['HTTP_HOST']   = '127.0.0.1:8088';
+\$_SERVER['REQUEST_URI'] = '/';
+require '$wp/wp-load.php';
+\$app     = \Diromax\Portal\Plugin::instance();
+\$manager = (int) get_user_by( 'email', (string) ( \$argv[1] ?? '' ) )->ID;
+\$ids     = array_map( 'intval', \$GLOBALS['wpdb']->get_col( \$GLOBALS['wpdb']->prepare( 'SELECT id FROM %i WHERE manager_id = %d ORDER BY id LIMIT 2', \Diromax\Portal\Data\Schema::table( 'cases' ), \$manager ) ) );
+while ( count( \$ids ) < 2 ) {
+	\$ids[] = \$app->case_service->create( array( 'title' => 'רח׳ האלה 3, גבעתיים', 'scope' => 'שיפוץ' ), \$manager )->id;
+}
+foreach ( \$ids as \$id ) {
+	\$event = \$app->events->add( \$id, 'entry_created', 0, false, \$app->clock->mysql() );
+	\$app->events->set_status( array( \$event ), 'failed' );
+}
+echo implode( ',', \$ids );
+FAILED
+
 # Outgoing mail is written to files the scripts read (no SMTP in tests).
 cat > "$wp/wp-content/mu-plugins/e2e-mail-capture.php" <<MAIL
 <?php

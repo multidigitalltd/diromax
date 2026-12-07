@@ -250,20 +250,23 @@ final class DashboardRepository {
 	}
 
 	/**
-	 * Notifications that failed for good, per case.
+	 * Notifications that failed for good since a date and nobody cleared,
+	 * per case.
 	 *
-	 * @param int $manager Manager, 0 for all.
+	 * @param int    $manager Manager, 0 for all.
+	 * @param string $since   UTC DATETIME.
 	 * @return array<int, array<string, string|null>>
 	 */
-	public function failed_mail( int $manager ): array {
+	public function failed_mail( int $manager, string $since ): array {
 		return $this->rows(
 			$this->db->prepare(
 				"SELECT c.id AS case_id, c.number, c.title AS case_title, COUNT(*) AS failed
 				   FROM %i e INNER JOIN %i c ON c.id = e.case_id
-				  WHERE e.status = 'failed' AND ( %d = 0 OR c.manager_id = %d )
-				  GROUP BY c.id, c.number, c.title LIMIT %d",
+				  WHERE e.status = 'failed' AND e.created_at >= %s AND ( %d = 0 OR c.manager_id = %d )
+				  GROUP BY c.id, c.number, c.title ORDER BY MAX(e.id) DESC LIMIT %d",
 				Schema::table( 'events' ),
 				Schema::table( 'cases' ),
+				$since,
 				$manager,
 				$manager,
 				self::LIMIT

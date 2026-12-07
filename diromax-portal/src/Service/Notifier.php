@@ -30,6 +30,9 @@ final class Notifier {
 	/** Worker lock, so overlapping cron runs never double-send. */
 	private const LOCK = 'dx_portal_notify_lock';
 
+	/** Days a failed update keeps the "not sent" warning up (spec 33). */
+	public const FAILED_DAYS = 30;
+
 	/**
 	 * Constructor.
 	 *
@@ -139,6 +142,63 @@ final class Notifier {
 		$this->app->audit->record( 'mail.cancelled', $client_case->id, 'case', $client_case->id, array( 'events' => count( $ids ) ), $this->app->clock->mysql() );
 
 		return count( $ids );
+	}
+
+	/**
+	 * Staff action: clear the "not sent" warning of a case (spec 33). The
+	 * mail log of the case keeps each failed send.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $actor       Acting user.
+	 * @return int|WP_Error Events cleared.
+	 */
+	public function dismiss_failed( CaseRecord $client_case, int $actor ): int|WP_Error {
+		if ( ! $this->app->policy->can_manage_case( $actor, $client_case ) ) {
+			return Errors::forbidden();
+		}
+
+		$cleared = $this->app->events->dismiss_failed( $client_case->id );
+
+		if ( $cleared > 0 ) {
+			$this->app->audit->record( 'mail.failed_cleared', $client_case->id, 'case', $client_case->id, array( 'events' => $cleared ), $this->app->clock->mysql() );
+		}
+
+		return $cleared;
+	}
+
+	/**
+	 * Staff action: clear the "not sent" warning of every case the user
+	 * manages (spec 33). Cases of other managers stay as they are.
+	 *
+	 * @param int $actor Acting user.
+	 * @return int|WP_Error Events cleared.
+	 */
+	public function dismiss_all_failed( int $actor ): int|WP_Error {
+		if ( ! $this->app->policy->can_use_admin( $actor ) ) {
+			return Errors::forbidden();
+		}
+
+		$cleared = 0;
+
+		foreach ( $this->app->events->cases_with_failed() as $case_id ) {
+			$client_case = $this->app->cases->find( $case_id );
+
+			if ( null !== $client_case && $this->app->policy->can_manage_case( $actor, $client_case ) ) {
+				$result   = $this->dismiss_failed( $client_case, $actor );
+				$cleared += is_int( $result ) ? $result : 0;
+			}
+		}
+
+		return $cleared;
+	}
+
+	/**
+	 * The "not sent" warning since when (spec 33): older failures drop off.
+	 *
+	 * @return string UTC DATETIME.
+	 */
+	public function failed_since(): string {
+		return $this->app->clock->mysql_in( -self::FAILED_DAYS * DAY_IN_SECONDS );
 	}
 
 	/**

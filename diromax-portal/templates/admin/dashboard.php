@@ -446,19 +446,39 @@ $header = array(
 
 		<?php if ( array() !== $view['failed'] ) : ?>
 			<section class="dxa-card dxa-card--hot" aria-labelledby="dxa-dash-failed">
-				<h2 id="dxa-dash-failed"><?php esc_html_e( 'מיילים שלא נשלחו', 'diromax-portal' ); ?></h2>
-				<ul>
+				<h2 id="dxa-dash-failed"><?php esc_html_e( 'מיילים שלא נשלחו', 'diromax-portal' ); ?> <span class="dxa-count"><?php echo esc_html( (string) array_sum( array_map( 'intval', array_column( $view['failed'], 'failed' ) ) ) ); ?></span></h2>
+				<ul class="dxa-failed">
 					<?php foreach ( $view['failed'] as $row ) : ?>
+						<?php $failed_case = (int) $row['case_id']; ?>
 						<li>
-							<a href="<?php echo esc_url( Admin::case_url( (int) $row['case_id'], 'log' ) ); ?>"><?php echo esc_html( (string) $row['case_title'] ); ?></a>
-							<?php
-							/* translators: %d: number of failed notifications. */
-							echo esc_html( sprintf( __( '(%d)', 'diromax-portal' ), (int) $row['failed'] ) );
-							?>
+							<span>
+								<a href="<?php echo esc_url( Admin::case_url( $failed_case, 'log' ) ); ?>"><?php echo esc_html( (string) $row['case_title'] ); ?></a>
+								<?php
+								/* translators: %d: number of failed notifications. */
+								echo esc_html( sprintf( __( '(%d)', 'diromax-portal' ), (int) $row['failed'] ) );
+								?>
+							</span>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-inline-form">
+								<input type="hidden" name="action" value="dx_portal_dismiss_failed">
+								<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $failed_case ); ?>">
+								<input type="hidden" name="dx_back" value="dashboard">
+								<?php wp_nonce_field( 'dx_portal_dismiss_failed_' . $failed_case ); ?>
+								<button type="submit" class="button-link">
+									<?php esc_html_e( 'ניקוי', 'diromax-portal' ); ?>
+									<span class="screen-reader-text"><?php echo esc_html( (string) $row['case_title'] ); ?></span>
+								</button>
+							</form>
 						</li>
 					<?php endforeach; ?>
 				</ul>
-				<p class="description"><?php esc_html_e( 'בדרך כלל בעיה בהגדרות המייל של האתר. היומן של כל תיק מראה מה נכשל.', 'diromax-portal' ); ?></p>
+				<p class="description"><?php esc_html_e( 'ב-30 הימים האחרונים. בדרך כלל בעיה בהגדרות המייל של האתר.', 'diromax-portal' ); ?></p>
+				<?php if ( count( $view['failed'] ) > 1 ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="dx_portal_dismiss_all_failed">
+						<?php wp_nonce_field( 'dx_portal_dismiss_all_failed' ); ?>
+						<button type="submit" class="button" data-dxa-confirm="<?php esc_attr_e( 'לנקות את ההתראה בכל התיקים? היומן של כל תיק ימשיך להראות מה נכשל.', 'diromax-portal' ); ?>"><?php esc_html_e( 'ניקוי הכל', 'diromax-portal' ); ?></button>
+					</form>
+				<?php endif; ?>
 			</section>
 		<?php endif; ?>
 

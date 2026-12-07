@@ -148,7 +148,7 @@ final class Pages {
 			'actions'    => $repo->client_actions( $manager, $this->app->clock->mysql_in( -7 * DAY_IN_SECONDS ) ),
 			'stale'      => $repo->stale_cases( $manager, $this->app->clock->mysql_in( -$stale * DAY_IN_SECONDS ) ),
 			'quiet'      => $repo->never_signed_in( $manager, $this->app->clock->mysql_in( -3 * DAY_IN_SECONDS ) ),
-			'failed'     => $repo->failed_mail( $manager ),
+			'failed'     => $repo->failed_mail( $manager, $this->app->notifier->failed_since() ),
 			'bounced'    => $repo->bounced_mail( $manager, $this->app->clock->mysql_in( -30 * DAY_IN_SECONDS ) ),
 			'awaiting'   => $this->app->messages->awaiting_reply( $manager ),
 			'late'       => ( new MorningSummary( $this->app ) )->late_stages( $scope ),

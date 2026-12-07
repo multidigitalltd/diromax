@@ -3,8 +3,11 @@
 // and the manager marks two signature lines, with the mouse and with the
 // keyboard. The client signs, and the drawing stands on the first line of
 // the signed copy. axe on the form with the preview, and the form on a phone.
+// Since 1.22.1 also the dashboard card "מיילים שלא נשלחו": clear one case,
+// then all, and the warning at the top of the screen goes away (spec 33).
 // Runs after phase11.e2e.js, with the sessions phase3.e2e.js saved.
 const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -192,6 +195,24 @@ async function choose(page, caseUrl, title) {
   // The documents tab once signed: the certificate and the signed copy links.
   await page.goto(caseUrl + '?tab=documents');
   await axe(page, 'documents tab with signed documents and their copies');
+
+  // ---------- 1.22.1: clearing the "not sent" warning ----------
+  const failMail = () => execFileSync('php', [path.join(S, 'fail-mail.php'), 'daniel@example.org']).toString().trim().split(',');
+  const failedRows = () => page.locator('.dxa-card:has(#dxa-dash-failed) .dxa-failed li').count();
+  const warning = () => page.locator('.notice-warning', { hasText: 'לא נשלח' }).count();
+  const [firstCase, secondCase] = failMail();
+  await page.goto(BASE + '/portal/manage/');
+  check('two cases with failed updates are on the dashboard, with the warning on top', (await failedRows()) === 2 && (await warning()) === 1 && (await page.locator('button', { hasText: 'ניקוי הכל' }).count()) === 1, firstCase + ',' + secondCase);
+  await axe(page, 'dashboard with the "not sent" card');
+  await page.locator(`.dxa-failed form:has(input[name="case_id"][value="${firstCase}"]) button`).click();
+  await page.waitForLoadState('domcontentloaded');
+  check('"ניקוי" takes one case off the card and stays on the dashboard', (await page.textContent('.notice-success')).includes('נוקתה') && (await failedRows()) === 1 && (await page.locator(`.dxa-failed input[name="case_id"][value="${firstCase}"]`).count()) === 0 && (await page.locator('button', { hasText: 'ניקוי הכל' }).count()) === 0);
+  failMail();
+  await page.goto(BASE + '/portal/manage/');
+  page.once('dialog', d => d.accept());
+  await page.locator('button', { hasText: 'ניקוי הכל' }).click();
+  await page.waitForLoadState('domcontentloaded');
+  check('"ניקוי הכל" clears every case: the card and the warning go away', (await page.textContent('.notice-success')).includes('נוקו') && (await page.locator('#dxa-dash-failed').count()) === 0 && (await warning()) === 0);
 
   check('no script errors or failed assets', errors.length === 0, errors.join(' | '));
   fs.writeFileSync(out('phase12-results.json'), JSON.stringify(results, null, 2));
