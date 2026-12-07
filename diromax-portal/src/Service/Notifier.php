@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Service;
 
 use Diromax\Portal\Data\CaseRecord;
+use Diromax\Portal\Data\EventRepository;
 use Diromax\Portal\Data\Logger;
 use Diromax\Portal\Domain\NotificationSchedule;
 use Diromax\Portal\Plugin;
@@ -178,16 +179,24 @@ final class Notifier {
 			return Errors::forbidden();
 		}
 
+		$manager = $this->app->policy->can_manage_all( $actor ) ? 0 : $actor;
 		$cleared = 0;
+		$after   = 0;
 
-		foreach ( $this->app->events->cases_with_failed() as $case_id ) {
-			$client_case = $this->app->cases->find( $case_id );
+		do {
+			$page = $this->app->events->cases_with_failed( $manager, $after );
+			$full = EventRepository::PAGE === count( $page );
 
-			if ( null !== $client_case && $this->app->policy->can_manage_case( $actor, $client_case ) ) {
-				$result   = $this->dismiss_failed( $client_case, $actor );
-				$cleared += is_int( $result ) ? $result : 0;
+			foreach ( $page as $case_id ) {
+				$after       = $case_id;
+				$client_case = $this->app->cases->find( $case_id );
+
+				if ( null !== $client_case && $this->app->policy->can_manage_case( $actor, $client_case ) ) {
+					$result   = $this->dismiss_failed( $client_case, $actor );
+					$cleared += is_int( $result ) ? $result : 0;
+				}
 			}
-		}
+		} while ( $full );
 
 		return $cleared;
 	}

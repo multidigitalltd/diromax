@@ -25,6 +25,9 @@ final class EventRepository {
 	public const DIGEST_PAGE = 200;
 
 	/** Event kinds. */
+	/** Cases per page when walking every case with failed events. */
+	public const PAGE = 500;
+
 	public const KINDS = array( 'entry_created', 'entry_updated', 'entry_voided', 'request_created', 'request_settled', 'update_published', 'document_added', 'request_reminder', 'decision_created', 'photos_added' );
 
 	/**
@@ -212,15 +215,30 @@ final class EventRepository {
 	}
 
 	/**
-	 * Cases that have events which failed for good and nobody cleared.
+	 * A page of the cases a manager runs that have events which failed for
+	 * good and nobody cleared, in ID order after a given case (keyset
+	 * pagination: the scope applies before the page is cut).
 	 *
+	 * @param int $manager Manager, 0 for every case.
+	 * @param int $after   Last case ID of the previous page, 0 for the first.
+	 * @param int $limit   Page size.
 	 * @return int[]
 	 */
-	public function cases_with_failed(): array {
+	public function cases_with_failed( int $manager, int $after = 0, int $limit = self::PAGE ): array {
 		return array_map(
 			'intval',
 			$this->db->get_col(
-				$this->db->prepare( "SELECT DISTINCT case_id FROM %i WHERE status = 'failed' LIMIT 500", Schema::table( 'events' ) )
+				$this->db->prepare(
+					"SELECT DISTINCT e.case_id FROM %i e INNER JOIN %i c ON c.id = e.case_id
+					  WHERE e.status = 'failed' AND e.case_id > %d AND ( %d = 0 OR c.manager_id = %d )
+					  ORDER BY e.case_id LIMIT %d",
+					Schema::table( 'events' ),
+					Schema::table( 'cases' ),
+					$after,
+					$manager,
+					$manager,
+					$limit
+				)
 			)
 		);
 	}

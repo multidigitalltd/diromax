@@ -69,6 +69,33 @@ final class FailedMailTest extends PortalTestCase {
 		$this->assertFalse( $this->has_warning( $admin ) );
 	}
 
+	/**
+	 * Regression (PR 36 review): the page of cases to clear is cut after the
+	 * manager scope, so other managers' cases never crowd out the user's own,
+	 * and the pages go on until every case is reached.
+	 */
+	public function test_the_cases_to_clear_are_scoped_before_the_page_is_cut(): void {
+		$first  = $this->manager();
+		$second = $this->manager();
+
+		for ( $i = 0; $i < 3; $i++ ) {
+			$this->failed_events( $this->case_for( $second ), 1 );
+		}
+
+		$mine = array();
+
+		for ( $i = 0; $i < 3; $i++ ) {
+			$case   = $this->case_for( $first );
+			$mine[] = $case->id;
+			$this->failed_events( $case, 1 );
+		}
+
+		$page = $this->app->events->cases_with_failed( $first, 0, 2 );
+		$this->assertSame( array_slice( $mine, 0, 2 ), $page, "Other managers' cases do not take the page." );
+		$this->assertSame( array( $mine[2] ), $this->app->events->cases_with_failed( $first, $page[1], 2 ), 'The next page goes on after the last case.' );
+		$this->assertCount( 6, $this->app->events->cases_with_failed( 0 ), 'An administrator walks every case.' );
+	}
+
 	public function test_the_notice_counts_only_the_cases_of_the_manager(): void {
 		$first  = $this->manager();
 		$second = $this->manager();
