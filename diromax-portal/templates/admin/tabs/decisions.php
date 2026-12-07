@@ -24,7 +24,6 @@ $statuses = Labels::decision_statuses();
 ?>
 <details class="dxa-box dxa-box--add" id="form-decision"<?php echo array() === $view['decisions'] || 'decision' === $open || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 	<summary><h2><?php esc_html_e( 'בקשת החלטה מהלקוח', 'diromax-portal' ); ?></h2></summary>
-	<p class="description"><?php esc_html_e( 'הלקוח מאשר בחתימה, או דוחה, באזור האישי. התשובה נרשמת בתיק עם התאריך, השעה וטביעת אצבע של מה שהוצג לו.', 'diromax-portal' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="dx_portal_add_decision">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
@@ -57,7 +56,6 @@ $statuses = Labels::decision_statuses();
 					<option value="<?php echo esc_attr( (string) $document->id ); ?>"<?php selected( $form->old( 'document_id' ), (string) $document->id ); ?>><?php echo esc_html( $document->title ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<span class="description"><?php esc_html_e( 'רק מסמכים שגלויים ללקוח. מעלים קודם בלשונית "הסכם ומסמכים".', 'diromax-portal' ); ?></span>
 			<?php $form->print_error( 'document_id' ); ?>
 		</p>
 		<fieldset class="dxa-field dxa-field--wide dxa-checks">

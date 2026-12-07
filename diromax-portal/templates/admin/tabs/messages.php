@@ -31,15 +31,6 @@ $dx_reasons = array(
 ?>
 <section aria-labelledby="dxa-messages-title">
 	<h2 id="dxa-messages-title"><?php esc_html_e( 'שיחה עם הלקוחות', 'diromax-portal' ); ?></h2>
-	<p class="description">
-		<?php
-		if ( $view['enabled'] ) {
-			esc_html_e( 'הודעות שהלקוחות כותבים באזור האישי, ותשובות שלהם למיילים מהאזור האישי, נשמרות כאן וגם מגיעות אליך במייל. קבצים שצורפו נשמרים במסמכי התיק.', 'diromax-portal' );
-		} else {
-			esc_html_e( 'הודעות שהלקוחות כותבים באזור האישי נשמרות כאן וגם מגיעות אליך במייל. קבלת תשובות במייל לתוך התיק עדיין לא הוגדרה באתר.', 'diromax-portal' );
-		}
-		?>
-	</p>
 
 	<?php if ( array() === $dx_open ) : ?>
 		<p class="dxa-chat-empty"><?php echo esc_html( array() === $dx_closed ? __( 'עדיין אין הודעות בתיק.', 'diromax-portal' ) : __( 'אין שיחה פתוחה. הודעה חדשה, מכאן או מהלקוח, תפתח שיחה חדשה.', 'diromax-portal' ) ); ?></p>
@@ -54,8 +45,7 @@ $dx_reasons = array(
 			<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
 			<input type="hidden" name="up_to" value="<?php echo esc_attr( (string) $dx_chat['up_to'] ); ?>">
 			<?php wp_nonce_field( 'dx_portal_close_conversation_' . $case->id ); ?>
-			<button type="submit" class="button" aria-describedby="dxa-chat-close-help"><?php esc_html_e( 'סגירת השיחה', 'diromax-portal' ); ?></button>
-			<span class="description" id="dxa-chat-close-help"><?php esc_html_e( 'השיחה תעבור לשיחות הקודמות, והודעה חדשה תפתח שיחה חדשה. לא נשלח מייל.', 'diromax-portal' ); ?></span>
+			<button type="submit" class="button"><?php esc_html_e( 'סגירת השיחה', 'diromax-portal' ); ?></button>
 		</form>
 	<?php endif; ?>
 
@@ -68,7 +58,6 @@ $dx_reasons = array(
 			<textarea <?php echo $form->attrs( 'body' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?> rows="5" maxlength="<?php echo esc_attr( (string) MessageService::MAX_LENGTH ); ?>" required dir="auto"><?php echo esc_textarea( $form->old( 'body' ) ); ?></textarea>
 			<?php $form->print_error( 'body' ); ?>
 		</p>
-		<p class="description"><?php esc_html_e( 'נשלחת במייל, במלואה, לכל לקוח בתיק שמקבל מיילים, ונשמרת כאן ובאזור האישי. הלקוח יכול להשיב למייל.', 'diromax-portal' ); ?></p>
 		<p class="submit"><button type="submit" class="button button-primary"><?php esc_html_e( 'שליחה ללקוחות', 'diromax-portal' ); ?></button></p>
 	</form>
 

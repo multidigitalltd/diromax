@@ -136,6 +136,30 @@ final class LedgerRepository {
 	}
 
 	/**
+	 * Pay a commitment: an expense signed and not yet paid becomes paid on a date.
+	 *
+	 * @param int    $id      Expense.
+	 * @param string $date    Date paid, Y-m-d.
+	 * @param int    $user_id Who recorded it.
+	 * @param string $now     UTC DATETIME.
+	 * @return bool False when it is not an open commitment.
+	 */
+	public function pay_commitment( int $id, string $date, int $user_id, string $now ): bool {
+		// The status condition guards against paying twice.
+		return 1 === Db::write(
+			$this->db,
+			"UPDATE %i SET status = %s, entry_date = %s, updated_at = %s, updated_by = %d WHERE id = %d AND type = 'expense' AND status = %s AND voided_at IS NULL",
+			Schema::table( 'ledger' ),
+			EntryStatus::Paid->value,
+			$date,
+			$now,
+			$user_id,
+			$id,
+			EntryStatus::Committed->value
+		);
+	}
+
+	/**
 	 * Reopen a paid request whose settling entry was voided.
 	 *
 	 * @param int    $id      Request.

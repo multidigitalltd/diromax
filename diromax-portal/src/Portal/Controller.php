@@ -1001,6 +1001,7 @@ final class Controller {
 
 		$view['user']   = wp_get_current_user();
 		$view['logout'] = Router::logout_url();
+		$view['hello']  = Labels::greeting( $this->app->clock->hour(), Labels::first_name( $view['user']->ID ) );
 
 		get_header();
 		include DX_PORTAL_DIR . 'templates/portal/' . $template . '.php';

@@ -69,7 +69,6 @@ $dx_offer_doc = static function ( array $offer ): void {
 ?>
 <section class="dxp-panel" aria-labelledby="dxp-quotes-title">
 	<h2 id="dxp-quotes-title"><?php esc_html_e( 'הצעות מחיר', 'diromax-portal' ); ?></h2>
-	<p class="dxp-lead"><?php esc_html_e( 'ההצעות שקיבלנו לכל עבודה, זו לצד זו. בוחרים הצעה אחת, ומנהל הפרויקט מקבל את הבחירה מיד.', 'diromax-portal' ); ?></p>
 	<?php foreach ( $comparisons as $comparison ) : ?>
 		<?php
 		$field    = 'dxp-quote-' . (int) $comparison['id'];

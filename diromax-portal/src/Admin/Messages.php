@@ -44,6 +44,7 @@ final class Messages {
 			'file:rejected'         => __( 'הקובץ נדחה בבדיקת האבטחה.', 'diromax-portal' ),
 			'entry:voided'          => __( 'התנועה בוטלה, ואי אפשר לשנות אותה.', 'diromax-portal' ),
 			'entry:settled'         => __( 'דרישת התשלום כבר שולמה. כדי לתקן, מבטלים את התנועה שסגרה אותה.', 'diromax-portal' ),
+			'entry:not_committed'   => __( 'התשלום כבר נרשם.', 'diromax-portal' ),
 			'files:too_many'        => __( 'אפשר לצרף עד 10 קבצים לעדכון.', 'diromax-portal' ),
 			'files:storage'         => __( 'אי אפשר לשמור קבצים כרגע: מפתח ההצפנה חסר או השתנה (פרטים בהתראה האדומה). העדכון לא פורסם. אפשר לפרסם אותו בלי הקבצים.', 'diromax-portal' ),
 			'files:missing'         => __( 'אחד הקבצים לא הגיע. העדכון לא פורסם; אפשר לבחור את הקבצים שוב.', 'diromax-portal' ),

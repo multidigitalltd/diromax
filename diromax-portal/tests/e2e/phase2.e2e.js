@@ -49,7 +49,7 @@ async function dismissPrivacy(page) {
   await admin.waitForLoadState('networkidle');
 
   await admin.goto(BASE + '/wp-admin/admin.php?page=dx-dashboard');
-  check('dashboard is the menu landing page', (await admin.textContent('h1')).includes('לוח בקרה') && (await admin.getAttribute('#toplevel_page_dx-dashboard > a', 'href')).includes('page=dx-dashboard'));
+  check('dashboard is the menu landing page, greeting by the hour', /^(בוקר טוב|צהריים טובים|ערב טוב|לילה טוב), /.test((await admin.textContent('h1')).trim()) && (await admin.textContent('.dxa-eyebrow')).includes('לוח בקרה') && (await admin.getAttribute('#toplevel_page_dx-dashboard > a', 'href')).includes('page=dx-dashboard'));
   check('dashboard says it is scoped to the manager', (await admin.textContent('.dxa-dash')).includes('התיקים הפעילים שלך'));
   await axe(admin, 'dashboard', '.dxa');
 
@@ -60,7 +60,7 @@ async function dismissPrivacy(page) {
   // A request due in three days → upcoming card and a manual reminder.
   await admin.goto(tab('finance'));
   await admin.click('#form-entry > summary');
-  await admin.selectOption('#dxa-entry-type', 'request');
+  await admin.check('#dxa-entry-type-request');
   await admin.fill('#dxa-entry-description', 'מקדמה לקבלן הגג');
   await admin.fill('#dxa-entry-amount', '15000');
   await admin.fill('#dxa-entry-due_date', localDate(3));
@@ -79,15 +79,15 @@ async function dismissPrivacy(page) {
   await admin.goto(tab('finance'));
 
   let before = mailFiles();
-  const row = admin.locator('tr', { hasText: 'מקדמה לקבלן הגג' });
-  await row.locator('button:has-text("שליחת תזכורת עכשיו")').click();
+  const row = admin.locator('li.dxa-due__item', { hasText: 'מקדמה לקבלן הגג' });
+  await row.locator('button:has-text("תזכורת")').click();
   await admin.waitForLoadState('networkidle');
   const reminder = mailsSince(before);
   check('manual reminder sent to every client who gets email', (await admin.textContent('.notice-success')).includes('התזכורת נשלחה') && reminder.length >= 1 && reminder.every(m => m.subject.includes('תזכורת: דרישת תשלום של 15,000 ₪')), reminder.map(m => m.to + ': ' + m.subject).join(' | '));
-  check('reminder button gone for the rest of the day; count shown', (await admin.locator('tr', { hasText: 'מקדמה לקבלן הגג' }).locator('button:has-text("שליחת תזכורת עכשיו")').count()) === 0 && (await admin.locator('tr', { hasText: 'מקדמה לקבלן הגג' }).textContent()).includes('תזכורות שנשלחו: 1'));
+  check('reminder button gone for the rest of the day; count shown', (await row.locator('button:has-text("תזכורת")').count()) === 0 && (await row.textContent()).includes('תזכורות: 1'));
 
   // Staff CSV includes the hidden entry.
-  const staffCsv = await admin.request.get(await admin.getAttribute('a:has-text("ייצוא כל התנועות ל-CSV")', 'href'));
+  const staffCsv = await admin.request.get(await admin.getAttribute('a:has-text("ייצוא CSV")', 'href'));
   const staffText = (await staffCsv.body()).toString('utf8');
   check('staff CSV: text/csv attachment with BOM, includes hidden entries', staffCsv.status() === 200 && /text\/csv/.test(staffCsv.headers()['content-type']) && /attachment/.test(staffCsv.headers()['content-disposition']) && staffText.charCodeAt(0) === 0xFEFF && staffText.includes('פריט פנימי מוסתר'));
 
@@ -183,7 +183,7 @@ async function dismissPrivacy(page) {
   await axe(page, 'portal documents after signing');
 
   await page.goto(caseUrl);
-  const clientCsv = await page.request.get(await page.getAttribute('a:has-text("CSV")', 'href'));
+  const clientCsv = await page.request.get(await page.getAttribute('a:has-text("הורדה ל-Excel")', 'href'));
   const clientText = (await clientCsv.body()).toString('utf8');
   check('client CSV: visible entries only, no staff columns', clientCsv.status() === 200 && clientText.includes('מדידה ומפת מצב') && !clientText.includes('פריט פנימי') && !clientText.includes('הערה פנימית'));
   const forged = await page.request.get(caseUrl + '?export=csv&_dxn=forged');

@@ -28,8 +28,8 @@ $dx_writes  = $view['can_write'] && ! $view['is_manager'];
 			<?php
 			echo esc_html(
 				array() === $dx_closed
-					? __( 'כאן כותבים למנהל הפרויקט, ורואים את התשובות שלו. גם תשובה שלך למייל מהאזור האישי מופיעה כאן.', 'diromax-portal' )
-					: __( 'אין שיחה פתוחה. הודעה חדשה תפתח שיחה חדשה עם מנהל הפרויקט.', 'diromax-portal' )
+					? __( 'עדיין אין הודעות.', 'diromax-portal' )
+					: __( 'אין שיחה פתוחה.', 'diromax-portal' )
 			);
 			?>
 		</p>
@@ -43,8 +43,7 @@ $dx_writes  = $view['can_write'] && ! $view['is_manager'];
 				<input type="hidden" name="dx_step" value="close_chat">
 				<input type="hidden" name="up_to" value="<?php echo esc_attr( (string) $dx_chat['up_to'] ); ?>">
 				<?php wp_nonce_field( 'dx_portal_close_chat_' . (int) $view['case_id'], '_dx_nonce', false ); ?>
-				<button type="submit" class="dxp-btn dxp-btn--line" aria-describedby="dxp-chat-close-help"><?php esc_html_e( 'סגירת השיחה', 'diromax-portal' ); ?></button>
-				<span class="dxp-hint" id="dxp-chat-close-help"><?php esc_html_e( 'כשהנושא סגור: השיחה תעבור לשיחות הקודמות, והודעה חדשה תפתח שיחה חדשה.', 'diromax-portal' ); ?></span>
+				<button type="submit" class="dxp-btn dxp-btn--line"><?php esc_html_e( 'סגירת השיחה', 'diromax-portal' ); ?></button>
 			</form>
 		<?php endif; ?>
 	<?php endif; ?>
@@ -64,8 +63,7 @@ $dx_writes  = $view['can_write'] && ! $view['is_manager'];
 					);
 					?>
 				</label>
-				<textarea id="dxp-msg-body" name="body" rows="5" maxlength="<?php echo esc_attr( (string) MessageService::MAX_LENGTH ); ?>" required dir="auto" aria-describedby="dxp-msg-help"></textarea>
-				<span class="dxp-hint" id="dxp-msg-help"><?php esc_html_e( 'מנהל הפרויקט יקבל את ההודעה במייל, והתשובה תגיע אליך במייל וגם לכאן. מסמכים מעלים בלשונית „הסכם ומסמכים”.', 'diromax-portal' ); ?></span>
+				<textarea id="dxp-msg-body" name="body" rows="5" maxlength="<?php echo esc_attr( (string) MessageService::MAX_LENGTH ); ?>" required dir="auto"></textarea>
 			</p>
 			<button type="submit" class="dxp-btn dxp-btn--orange"><?php esc_html_e( 'שליחה', 'diromax-portal' ); ?></button>
 		</form>

@@ -43,7 +43,6 @@ $task_form = static function ( string $action, array $task, string $label, strin
 ?>
 <details class="dxa-box dxa-box--add" id="form-task"<?php echo array() === $tasks || $form->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 	<summary><h2><?php esc_html_e( 'משימה חדשה', 'diromax-portal' ); ?></h2></summary>
-	<p class="description"><?php esc_html_e( 'משימות פנימיות לצוות. הלקוח לא רואה אותן. משימה שהגיע מועדה מופיעה בלוח הבקרה ובסיכום הבוקר של מי שאחראי עליה.', 'diromax-portal' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="dx_portal_add_task">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">

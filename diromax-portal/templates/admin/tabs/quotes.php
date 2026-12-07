@@ -45,7 +45,6 @@ $dx_quote_hidden = static function ( string $action, int $case_id, string $key =
 	wp_nonce_field( 'dx_portal_' . $action . '_' . $case_id );
 };
 ?>
-<p class="description"><?php esc_html_e( 'לכל עבודה פותחים השוואה, מוסיפים את ההצעות שהתקבלו, ושולחים ללקוח לבחירה (לפחות שתי הצעות). הלקוח בוחר באזור האישי, ואתם מקבלים על כך מייל. אחרי הבחירה רושמים את ההצעה בכספים כהתחייבות, בלחיצה אחת.', 'diromax-portal' ); ?></p>
 
 <?php if ( ! $closed ) : ?>
 	<details class="dxa-box dxa-box--add" id="form-quote"<?php echo array() === $comparisons || $creating->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>

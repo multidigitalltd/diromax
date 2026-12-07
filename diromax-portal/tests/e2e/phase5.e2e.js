@@ -76,12 +76,11 @@ async function submit(page, selector) {
   await page.goto(caseUrl + '?tab=finance&add=1');
   const picked = await page.$$eval('#dxa-entry-category optgroup[label="יועצים ומדידות"] option', (options) => options.map(o => o.textContent.trim()));
   check('the budget picker groups a section with its sub-sections, listing only lines with a budget', picked.length === 2 && picked.includes('יועצים ומדידות (כללי)') && picked.includes('יועץ תנועה'), JSON.stringify(picked));
-  check('a section without a budget is left out of the picker', (await page.locator('#dxa-entry-category option', { hasText: 'שיווק דיגיטלי' }).count()) === 0 && (await page.textContent('#form-entry')).includes('מוצגים רק סעיפים שיש להם תקציב'));
+  check('a section without a budget is left out of the picker', (await page.locator('#dxa-entry-category option', { hasText: 'שיווק דיגיטלי' }).count()) === 0);
   await page.fill('#dxa-entry-description', 'ספירת תנועה בצומת');
   await page.fill('#dxa-entry-amount', '1500');
   await page.fill('#dxa-entry-payee', 'יועץ תנועה בע״מ');
   await page.selectOption('#dxa-entry-category', { label: 'יועץ תנועה' });
-  await page.selectOption('#dxa-entry-funding', 'client');
   await submit(page, '#form-entry button[type=submit]');
   check('the entry is saved on the sub-section', (await page.textContent('.notice-success')).includes('התנועה נשמרה') && (await page.textContent('.dxa-ledger')).includes('יועצים ומדידות › יועץ תנועה'));
 
@@ -100,6 +99,9 @@ async function submit(page, selector) {
   await client.goto(portalCase + '?tab=finance');
   check('the project manager card shows the phone number', (await client.textContent('.dxp-pm__tel')).includes('050-7654321') && (await client.getAttribute('.dxp-pm__tel a', 'href')) === 'tel:0507654321');
 
+  const fold = client.locator('details.dxp-fold');
+  check('the budget by section is folded at the end of the money tab (1.20.0)', !(await fold.evaluate(d => d.open)));
+  await fold.locator(':scope > summary').click();
   const section = client.locator('details.dxp-bva__more', { hasText: 'יועצים ומדידות' });
   check('a section with sub-sections is closed, with its total', (await section.count()) === 1 && !(await section.evaluate(d => d.open)) && (await section.locator('summary').textContent()).includes('22,000'));
   await section.locator('summary').focus();

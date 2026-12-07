@@ -32,7 +32,6 @@ if ( DocumentService::MARKS === $old_spot ) {
 <?php else : ?>
 <details class="dxa-box dxa-box--add" id="form-document"<?php echo array() === $view['documents'] || $form->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 	<summary><h2><?php esc_html_e( 'העלאת מסמך', 'diromax-portal' ); ?></h2></summary>
-	<p class="description"><?php esc_html_e( 'הקובץ נשמר מוצפן בשרת ונפתח רק דרך האזור האישי. ההסכם החתום מועלה כאן בסוג "הסכם", ותנאיו נכתבים בלשונית פרטי התיק.', 'diromax-portal' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 		<input type="hidden" name="action" value="dx_portal_upload_document">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
@@ -64,7 +63,6 @@ if ( DocumentService::MARKS === $old_spot ) {
 		</fieldset>
 		<fieldset class="dxa-field dxa-field--wide dxa-stamp">
 			<legend><?php esc_html_e( 'איפה החתימה תופיע בקובץ (PDF לחתימה בלבד)', 'diromax-portal' ); ?></legend>
-			<p class="description" id="dxa-document-stamp-help"><?php esc_html_e( 'אחרי כל חתימה נוצר עותק PDF חתום: החתימה, השם והתאריך במקום שנבחר, ועמוד אישור בסוף.', 'diromax-portal' ); ?></p>
 			<div class="dxa-marker" data-dxa-marker hidden
 				data-lib="<?php echo esc_url( $view['pdfjs']['lib'] ); ?>"
 				data-worker="<?php echo esc_url( $view['pdfjs']['worker'] ); ?>"

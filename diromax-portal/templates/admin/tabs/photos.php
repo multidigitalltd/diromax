@@ -38,12 +38,6 @@ $dx_action  = static function ( string $action, int $photo_id, string $label, st
 <?php else : ?>
 <details class="dxa-box dxa-box--add" id="form-photos"<?php echo array() === $dx_journal || $form->failed() || ! empty( $view['adding'] ) ? ' open' : ''; ?><?php echo ! empty( $view['adding'] ) ? ' data-dxa-focus' : ''; ?>>
 	<summary><h2><?php esc_html_e( 'הוספת צילומים מהשטח', 'diromax-portal' ); ?></h2></summary>
-	<p class="description">
-		<?php
-		/* translators: %d: photos per upload. */
-		echo esc_html( sprintf( __( 'עד %d צילומים בפעם אחת, גם ישר מהמצלמה בטלפון. הצילומים נשמרים מוצפנים, בלי נתוני המיקום שבהם.', 'diromax-portal' ), PhotoService::PER_UPLOAD ) );
-		?>
-	</p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
 		<input type="hidden" name="action" value="dx_portal_upload_photos">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">

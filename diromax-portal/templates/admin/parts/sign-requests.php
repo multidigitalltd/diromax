@@ -33,12 +33,6 @@ foreach ( $dxa_documents as $dxa_document ) {
 <?php if ( array() !== $dxa_documents ) : ?>
 <details class="dxa-box" id="form-signrequest"<?php echo $dxa_sign->failed() ? ' open' : ''; ?>>
 	<summary><h2><?php esc_html_e( 'שליחת מסמך לחתימה במייל', 'diromax-portal' ); ?></h2></summary>
-	<p class="description">
-		<?php
-		/* translators: %d: days. */
-		echo esc_html( sprintf( __( 'לכל מי שצריך לחתום, גם מחוץ למערכת (למשל שכנים). החותם מקבל קישור אישי לאותו מסמך בלבד, תקף ל-%d יום. לפני החתימה הוא מקבל קוד למייל, וממלא שם מלא, תעודת זהות וציור חתימה. לקוחות שמחוברים לאזור האישי יכולים לחתום שם גם בלי קישור.', 'diromax-portal' ), SignatureService::LINK_DAYS ) );
-		?>
-	</p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="dx_portal_request_signature">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">

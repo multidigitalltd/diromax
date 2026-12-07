@@ -37,7 +37,6 @@ $dxa_labels   = array(
 			</span>
 		<?php endif; ?>
 	</h2></summary>
-	<p class="description"><?php esc_html_e( 'הלקוח מקבל מייל, והבקשה מופיעה אצלו באזור האישי עם כפתור העלאה. כשהוא מעלה, תקבל מייל והבקשה נסגרת.', 'diromax-portal' ); ?></p>
 	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="dx_portal_request_document">
 		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">

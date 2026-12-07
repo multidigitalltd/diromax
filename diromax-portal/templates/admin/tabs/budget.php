@@ -123,13 +123,6 @@ $dx_budget_actual = static function ( string $key ) use ( $lines ): void {
 
 $dx_sections = $tree->sections();
 ?>
-<p class="dxa-intro"><?php esc_html_e( 'הסעיפים של התיק הזה. אפשר לשנות שם וסכום, להוסיף או למחוק סעיפים וסעיפי משנה, ולשנות סדר. הלקוח רואה כל סעיף עם הסה״כ שלו, וסעיפי המשנה נפתחים בלחיצה. סעיף בלי סכום ובלי תנועות לא מוצג ללקוח.', 'diromax-portal' ); ?></p>
-<p class="dxa-intro">
-	<?php
-	/* translators: %s: VAT rate, e.g. 18%. */
-	echo esc_html( sprintf( __( 'הסכומים נשמרים כוללים מע״מ, כמו התנועות. סכום לפני מע״מ: בוחרים "+ מע״מ" לידו, ובשמירה מתווסף מע״מ של %s.', 'diromax-portal' ), rtrim( rtrim( number_format( $vat / 100, 2, '.', '' ), '0' ), '.' ) . '%' ) );
-	?>
-</p>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="form-budget" class="dxa-budget-form">
 	<input type="hidden" name="action" value="dx_portal_save_budget">
 	<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
@@ -255,6 +248,5 @@ $dx_sections = $tree->sections();
 			</tr>
 		</tfoot>
 	</table></div>
-	<p class="description"><?php esc_html_e( 'מחיקת סעיף משנה מעבירה את התנועות שלו לסעיף עצמו. סעיף שיש בו תנועות אי אפשר למחוק: קודם מעבירים את התנועות לסעיף אחר. ברירת המחדל לתיקים חדשים נקבעת בהגדרות.', 'diromax-portal' ); ?></p>
 	<?php submit_button( __( 'שמירת התקציב', 'diromax-portal' ) ); ?>
 </form>

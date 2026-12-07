@@ -133,6 +133,60 @@ final class LedgerService {
 	}
 
 	/**
+	 * Pay a commitment on a date (spec 30): the money board's "שולם" on an
+	 * expense that was signed and not yet paid.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $entry_id    Expense.
+	 * @param string     $date        Date paid, Y-m-d.
+	 * @param bool       $notify      Email the client, when the client sees it.
+	 * @param int        $actor       Acting user.
+	 * @return true|WP_Error
+	 */
+	public function pay_commitment( CaseRecord $client_case, int $entry_id, string $date, bool $notify, int $actor ): bool|WP_Error {
+		$row = $this->editable( $client_case, $entry_id, $actor );
+
+		if ( $row instanceof WP_Error ) {
+			return $row;
+		}
+
+		if ( EntryType::Expense !== $row->entry->type || EntryStatus::Committed !== $row->entry->status ) {
+			return Errors::invalid( array( 'entry' => 'not_committed' ) );
+		}
+
+		$day = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
+
+		if ( false === $day || $day->format( 'Y-m-d' ) !== $date || $date > $this->app->clock->today() ) {
+			return Errors::invalid( array( 'entry_date' => 'invalid' ) );
+		}
+
+		$now = $this->app->clock->mysql();
+
+		if ( ! $this->app->ledger->pay_commitment( $entry_id, $date, $actor, $now ) ) {
+			return Errors::invalid( array( 'entry' => 'not_committed' ) );
+		}
+
+		$this->app->audit->record(
+			'ledger.updated',
+			$client_case->id,
+			'ledger',
+			$entry_id,
+			array(
+				'status'     => array( EntryStatus::Committed->value, EntryStatus::Paid->value ),
+				'entry_date' => array( $row->entry->entry_date, $date ),
+			),
+			$now
+		);
+		$this->app->case_service->refresh_summary( $client_case->id );
+
+		if ( $notify && $row->entry->visible ) {
+			$this->app->notifier->enqueue( $client_case->id, 'entry_updated', $entry_id, false );
+		}
+
+		return true;
+	}
+
+	/**
 	 * Void an entry. Voiding the entry that settled a request reopens the request.
 	 *
 	 * @param CaseRecord $client_case     Case.

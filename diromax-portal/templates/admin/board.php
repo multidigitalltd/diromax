@@ -36,7 +36,6 @@ $header = array(
 <div class="wrap dxa">
 	<?php require __DIR__ . '/parts/header.php'; ?>
 
-	<p class="dxa-board__intro"><?php esc_html_e( 'כל תיק פעיל מופיע בשלב שהוא נמצא בו. תיק שמתקדם בכמה שלבים במקביל מופיע בכל אחד מהם. בראש כל שלב: התיקים שנמצאים בו הכי הרבה זמן.', 'diromax-portal' ); ?></p>
 	<?php if ( $view['capped'] ) : ?>
 		<p class="dxa-muted"><?php esc_html_e( 'מוצגים 500 התיקים שעודכנו לאחרונה.', 'diromax-portal' ); ?></p>
 	<?php endif; ?>

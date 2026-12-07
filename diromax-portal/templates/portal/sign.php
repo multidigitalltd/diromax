@@ -59,7 +59,6 @@ $invalid     = static fn( string $field ): string => isset( $sign_errors[ $field
 				<form method="post" action="<?php echo esc_url( (string) $view['self'] ); ?>" class="dxp-auth__form">
 					<input type="hidden" name="dx_step" value="code">
 					<?php wp_nonce_field( 'dx_portal_sign_' . (int) $sign_req['id'], '_dx_nonce', false ); ?>
-					<p class="dxp-note"><?php esc_html_e( 'כדי לוודא שהחתימה שלך, נשלח קוד בן 6 ספרות לכתובת המייל שאליה הגיע הקישור.', 'diromax-portal' ); ?></p>
 					<?php if ( Turnstile::enabled() ) : ?>
 						<div class="cf-turnstile" data-sitekey="<?php echo esc_attr( Turnstile::site_key() ); ?>" data-action="<?php echo esc_attr( Turnstile::ACTION ); ?>" data-language="he"></div>
 					<?php endif; ?>

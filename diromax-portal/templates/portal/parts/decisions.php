@@ -94,7 +94,6 @@ $decisions = $view['decisions'];
 							<button type="submit" name="answer" value="approve" class="dxp-btn dxp-btn--orange"><?php esc_html_e( 'אישור', 'diromax-portal' ); ?></button>
 							<button type="submit" name="answer" value="decline" class="dxp-btn"><?php esc_html_e( 'דחייה', 'diromax-portal' ); ?></button>
 						</p>
-						<p class="dxp-dec__note"><?php esc_html_e( 'אישור נעשה בחתימה. התשובה סופית ונרשמת בתיק עם התאריך, השעה וטביעת אצבע של מה שאושר. אם תרצה לשנות אחר כך, דבר עם מנהל הפרויקט.', 'diromax-portal' ); ?></p>
 					</form>
 				<?php elseif ( $decision['pending'] ) : ?>
 					<p class="dxp-dec__note"><?php esc_html_e( 'ההחלטה מחכה לתשובה של בעלי התיק.', 'diromax-portal' ); ?></p>

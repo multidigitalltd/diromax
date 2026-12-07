@@ -1,6 +1,7 @@
 <?php
 /**
- * Portal part: ledger table, budget against actuals, how the balance is made.
+ * Portal part "כספים" (spec 30.3): the next payments, the payments made with
+ * their receipts, and the budget by section, folded.
  *
  * @package Diromax\Portal
  *
@@ -11,122 +12,79 @@ declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
 
-$entries = $view['entries'];
+$done = array_values( array_filter( $view['entries'], static fn( array $row ): bool => 'done' === $row['group'] ) );
 ?>
 <section class="dxp-panel" aria-labelledby="dxp-fin-title">
 	<h2 id="dxp-fin-title" class="dxp-sr"><?php esc_html_e( 'כספים', 'diromax-portal' ); ?></h2>
 
-	<?php if ( array() === $entries ) : ?>
-		<p class="dxp-lead"><?php esc_html_e( 'עדיין אין תנועות כספיות בתיק. כל הוצאה או תשלום יופיעו כאן ברגע שיירשמו.', 'diromax-portal' ); ?></p>
-	<?php else : ?>
-		<div class="dxp-tools">
-			<div class="dxp-filters" data-dxp-filters hidden>
-				<p class="dxp-field">
-					<label for="dxp-f-type"><?php esc_html_e( 'סוג', 'diromax-portal' ); ?></label>
-					<select id="dxp-f-type" data-dxp-filter="type">
-						<option value=""><?php esc_html_e( 'הכל', 'diromax-portal' ); ?></option>
-						<?php foreach ( $view['filters']['types'] as $value => $label ) : ?>
-							<option value="<?php echo esc_attr( (string) $value ); ?>"><?php echo esc_html( (string) $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</p>
-				<p class="dxp-field">
-					<label for="dxp-f-cat"><?php esc_html_e( 'סעיף', 'diromax-portal' ); ?></label>
-					<select id="dxp-f-cat" data-dxp-filter="category">
-						<option value=""><?php esc_html_e( 'כל הסעיפים', 'diromax-portal' ); ?></option>
-						<?php foreach ( $view['filters']['categories'] as $value => $label ) : ?>
-							<option value="<?php echo esc_attr( (string) $value ); ?>"><?php echo esc_html( (string) $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</p>
-				<p class="dxp-status" role="status" data-dxp-count></p>
-			</div>
-			<p class="dxp-tools__btns">
-				<button class="dxp-btn" type="button" data-dxp-print hidden><?php esc_html_e( 'הדפסה / PDF', 'diromax-portal' ); ?></button>
-				<a class="dxp-btn" href="<?php echo esc_url( (string) $view['export'] ); ?>" download><?php esc_html_e( 'הורדה ל-Excel (CSV)', 'diromax-portal' ); ?></a>
-				<a class="dxp-btn" href="<?php echo esc_url( (string) $view['report'] ); ?>"><?php esc_html_e( 'דוח מלא לשמירה כ-PDF', 'diromax-portal' ); ?></a>
+	<?php if ( array() !== $view['next'] ) : ?>
+		<h2 id="dxp-next-title" class="dxp-money__h"><?php esc_html_e( 'תשלומים הבאים', 'diromax-portal' ); ?></h2>
+		<ul class="dxp-due" aria-labelledby="dxp-next-title">
+			<?php foreach ( $view['next'] as $item ) : ?>
+				<li class="dxp-due__item">
+					<span class="dxp-due__what">
+						<b><?php echo esc_html( $item['title'] ); ?></b>
+						<?php if ( '' !== $item['sub'] ) : ?>
+							<small><?php echo esc_html( $item['sub'] ); ?></small>
+						<?php endif; ?>
+					</span>
+					<span class="dxp-due__when<?php echo $item['overdue'] ? ' dxp-due__when--late' : ''; ?>">
+						<?php
+						/* translators: %s: due date. */
+						echo esc_html( $item['overdue'] ? sprintf( __( 'באיחור · %s', 'diromax-portal' ), $item['when'] ) : $item['when'] );
+						?>
+					</span>
+					<span class="dxp-chip dxp-chip--<?php echo esc_attr( $item['tone'] ); ?>"><?php echo esc_html( $item['chip'] ); ?></span>
+					<span class="dxp-num dxp-due__amt"><?php echo esc_html( $item['amount'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	<?php endif; ?>
+
+	<div class="dxp-money__bar">
+		<h2 id="dxp-done-title" class="dxp-money__h"><?php esc_html_e( 'תשלומים שבוצעו', 'diromax-portal' ); ?></h2>
+		<?php if ( array() !== $done ) : ?>
+			<p class="dxp-money__links">
+				<a href="<?php echo esc_url( (string) $view['report'] ); ?>"><?php esc_html_e( 'דוח מלא להדפסה', 'diromax-portal' ); ?></a>
+				<a href="<?php echo esc_url( (string) $view['export'] ); ?>" download><?php esc_html_e( 'הורדה ל-Excel', 'diromax-portal' ); ?></a>
 			</p>
-		</div>
-
-		<div class="dxp-table" role="region" aria-labelledby="dxp-ledger-cap" tabindex="0">
-			<table>
-				<caption id="dxp-ledger-cap"><?php esc_html_e( 'כל התנועות בתיק', 'diromax-portal' ); ?></caption>
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'תאריך', 'diromax-portal' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'סוג', 'diromax-portal' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'תיאור', 'diromax-portal' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'סעיף', 'diromax-portal' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'שולם מ', 'diromax-portal' ); ?></th>
-						<th scope="col" class="dxp-amt"><?php esc_html_e( 'סכום', 'diromax-portal' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'מסמך', 'diromax-portal' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $entries as $row ) : ?>
-						<tr data-type="<?php echo esc_attr( (string) $row['type'] ); ?>" data-category="<?php echo esc_attr( (string) $row['category_id'] ); ?>"<?php echo $row['voided'] ? ' class="dxp-void"' : ''; ?>>
-							<td data-l="<?php esc_attr_e( 'תאריך', 'diromax-portal' ); ?>"><span class="dxp-num"><?php echo esc_html( (string) $row['date'] ); ?></span></td>
-							<td><span class="dxp-tag dxp-tag--<?php echo esc_attr( (string) $row['tone'] ); ?>"><?php echo esc_html( (string) $row['tag'] ); ?></span></td>
-							<td class="dxp-desc">
-								<b><?php echo esc_html( (string) $row['description'] ); ?></b>
-								<?php if ( '' !== $row['sub'] ) : ?>
-									<small><?php echo esc_html( (string) $row['sub'] ); ?></small>
-								<?php endif; ?>
-								<?php if ( $row['voided'] ) : ?>
-									<small class="dxp-void__why">
-										<?php
-										/* translators: %s: reason. */
-										echo esc_html( sprintf( __( 'בוטל: %s', 'diromax-portal' ), $row['void_reason'] ) );
-										?>
-									</small>
-								<?php endif; ?>
-							</td>
-							<td data-l="<?php esc_attr_e( 'סעיף', 'diromax-portal' ); ?>"><?php echo esc_html( (string) $row['category'] ); ?></td>
-							<td data-l="<?php esc_attr_e( 'שולם מ', 'diromax-portal' ); ?>"><?php echo esc_html( (string) $row['funding'] ); ?></td>
-							<td class="dxp-amt<?php echo $row['positive'] ? ' dxp-pos' : ''; ?>">
-								<span class="dxp-num"><?php echo esc_html( (string) $row['amount'] ); ?></span>
-								<?php if ( '' !== $row['vat'] ) : ?>
-									<small><?php echo esc_html( (string) $row['vat'] ); ?></small>
-								<?php endif; ?>
-							</td>
-							<td>
-								<?php if ( '' !== $row['doc_url'] ) : ?>
-									<a class="dxp-doc" href="<?php echo esc_url( (string) $row['doc_url'] ); ?>"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1h6l3 3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php echo esc_html( (string) $row['doc_label'] ); ?><span class="dxp-sr"> — <?php echo esc_html( (string) $row['description'] ); ?></span></a>
-								<?php endif; ?>
-							</td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-				<tfoot>
-					<tr><td colspan="7"><div class="dxp-totals">
-						<span><?php esc_html_e( 'הוצאות ששולמו:', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $view['totals']['cost'] ); ?></span></span>
-						<span><?php esc_html_e( 'התחייבויות:', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $view['totals']['committed'] ); ?></span></span>
-						<span><?php esc_html_e( 'תשלומים שהתקבלו:', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $view['totals']['payments'] ); ?></span></span>
-					</div></td></tr>
-				</tfoot>
-			</table>
-		</div>
+		<?php endif; ?>
+	</div>
+	<?php if ( array() === $done ) : ?>
+		<p class="dxp-note"><?php esc_html_e( 'עדיין לא נרשמו תשלומים.', 'diromax-portal' ); ?></p>
+	<?php else : ?>
+		<ul class="dxp-paid" aria-labelledby="dxp-done-title">
+			<?php foreach ( $done as $row ) : ?>
+				<li class="dxp-paid__item<?php echo $row['voided'] ? ' dxp-void' : ''; ?><?php echo $row['positive'] ? ' dxp-paid__item--in' : ''; ?>">
+					<span class="dxp-num dxp-paid__date"><?php echo esc_html( (string) $row['date'] ); ?></span>
+					<span class="dxp-desc">
+						<b><?php echo esc_html( (string) $row['description'] ); ?></b>
+						<small><?php echo esc_html( implode( ' · ', array_filter( array( (string) $row['sub'], '—' === $row['category'] ? '' : (string) $row['category'] ) ) ) ); ?></small>
+						<?php if ( $row['voided'] ) : ?>
+							<small class="dxp-void__why">
+								<?php
+								/* translators: %s: reason. */
+								echo esc_html( sprintf( __( 'בוטל: %s', 'diromax-portal' ), $row['void_reason'] ) );
+								?>
+							</small>
+						<?php endif; ?>
+					</span>
+					<span class="dxp-amt<?php echo $row['positive'] ? ' dxp-pos' : ''; ?>">
+						<span class="dxp-num"><?php echo esc_html( (string) $row['amount'] ); ?></span>
+					</span>
+					<span class="dxp-paid__doc">
+						<?php if ( '' !== $row['doc_url'] ) : ?>
+							<a class="dxp-doc" href="<?php echo esc_url( (string) $row['doc_url'] ); ?>"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1h6l3 3v11H4z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><?php echo esc_html( (string) $row['doc_label'] ); ?><span class="dxp-sr"> — <?php echo esc_html( (string) $row['description'] ); ?></span></a>
+						<?php endif; ?>
+					</span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
 	<?php endif; ?>
 
-	<?php if ( array() !== $view['plan'] ) : ?>
-		<div class="dxp-plan">
-			<h2 id="dxp-plan-title"><?php esc_html_e( 'תוכנית התשלומים', 'diromax-portal' ); ?></h2>
-			<ol class="dxp-plan__list" aria-labelledby="dxp-plan-title">
-				<?php foreach ( $view['plan'] as $payment ) : ?>
-					<li class="dxp-plan__item dxp-plan__item--<?php echo esc_attr( $payment['state'] ); ?>">
-						<span class="dxp-plan__what">
-							<b><?php echo esc_html( $payment['label'] ); ?></b>
-							<span class="dxp-plan__when"><?php echo esc_html( $payment['when'] ); ?></span>
-						</span>
-						<span class="dxp-num"><?php echo esc_html( $payment['amount'] ); ?></span>
-						<span class="dxp-plan__state"><?php echo esc_html( $payment['state_label'] ); ?></span>
-					</li>
-				<?php endforeach; ?>
-			</ol>
-			<p class="dxp-legend"><?php esc_html_e( 'התשלומים שסוכמו. כשמגיע הזמן של תשלום, נשלחת אליכם דרישת תשלום עם הסכום והמועד, והיא מופיעה גם בטבלה למעלה.', 'diromax-portal' ); ?></p>
-		</div>
-	<?php endif; ?>
-
+	<?php if ( array() !== $view['categories'] || null !== $view['balance'] ) : ?>
+	<details class="dxp-fold">
+		<summary><?php esc_html_e( 'התקציב לפי סעיפים', 'diromax-portal' ); ?></summary>
 	<div class="dxp-split">
 		<?php if ( array() !== $view['categories'] ) : ?>
 			<?php
@@ -156,7 +114,7 @@ $entries = $view['entries'];
 			};
 	?>
 		<div>
-			<h2><?php esc_html_e( 'תקציב מול ביצוע', 'diromax-portal' ); ?></h2>
+			<h3><?php esc_html_e( 'תקציב מול ביצוע', 'diromax-portal' ); ?></h3>
 			<ul class="dxp-bva">
 				<?php foreach ( $view['categories'] as $line ) : ?>
 					<li>
@@ -181,14 +139,15 @@ $entries = $view['entries'];
 
 		<?php if ( null !== $view['balance'] ) : ?>
 		<div>
-			<h2><?php esc_html_e( 'איך מחושבת היתרה', 'diromax-portal' ); ?></h2>
+			<h3><?php esc_html_e( 'חשבון הפרויקט', 'diromax-portal' ); ?></h3>
 			<ul class="dxp-bva">
 				<li><div class="dxp-bva__row"><b><?php esc_html_e( 'תשלומים שהועברו לחשבון הפרויקט', 'diromax-portal' ); ?></b><span class="dxp-num"><?php echo esc_html( (string) $view['balance']['payments'] ); ?></span></div></li>
 				<li><div class="dxp-bva__row"><b><?php esc_html_e( 'הוצאות ששולמו מחשבון הפרויקט', 'diromax-portal' ); ?></b><span class="dxp-num"><?php echo esc_html( (string) $view['balance']['spent'] ); ?></span></div></li>
 				<li><div class="dxp-bva__row"><b><?php esc_html_e( 'יתרה בחשבון הפרויקט', 'diromax-portal' ); ?></b><span class="dxp-num"><?php echo esc_html( (string) $view['balance']['balance'] ); ?></span></div></li>
 			</ul>
-			<p class="dxp-legend"><?php esc_html_e( 'הוצאות ששולמו ישירות לספק, והוצאות שייפרעו מהתמורה, מופיעות בעלות הפרויקט אבל לא משנות את היתרה.', 'diromax-portal' ); ?></p>
 		</div>
 		<?php endif; ?>
 	</div>
+	</details>
+	<?php endif; ?>
 </section>

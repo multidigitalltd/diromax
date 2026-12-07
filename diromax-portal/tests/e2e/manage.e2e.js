@@ -43,7 +43,7 @@ async function signIn(page, user, pass, redirect) {
   await signIn(page, 'daniel', 'Manager-Dev-Pass-2026!');
   check('a project manager lands in the app after signing in', page.url() === BASE + '/portal/manage/', page.url());
   check('the app is Hebrew, right to left, without wp-admin around it', (await page.getAttribute('html', 'dir')) === 'rtl' && (await page.locator('#wpadminbar, #adminmenu').count()) === 0);
-  check('dashboard: totals, attention and active cases', (await page.locator('.dxa-kpis li').count()) === 6 && (await page.textContent('h1')).includes('לוח בקרה') && (await page.locator('.dxa-cases__i').count()) >= 1);
+  check('dashboard: totals, attention and active cases', (await page.locator('.dxa-kpis li').count()) === 6 && /^(בוקר טוב|צהריים טובים|ערב טוב|לילה טוב), /.test((await page.textContent('h1')).trim()) && (await page.textContent('.dxa-eyebrow')).includes('לוח בקרה') && (await page.locator('.dxa-cases__i').count()) >= 1);
   await axe(page, 'app dashboard');
 
   // ---------- 1.4.0: cache-busting URLs, dashboard actions ----------
@@ -89,14 +89,13 @@ async function signIn(page, user, pass, redirect) {
   check('case screen in the app, with stages and tabs', /\/portal\/manage\/case\/\d+\/$/.test(caseUrl) && (await page.locator('.dxa-step').count()) === 7 && (await page.locator('.dxa-tabs .nav-tab').count()) === 14, caseUrl);
   await axe(page, 'app case overview');
 
-  await page.click('.dxa-head__actions a:has-text("+ תנועה")');
+  await page.click('.dxa-head__actions a:has-text("+ תשלום")');
   await page.waitForLoadState('load');
-  check('"+ תנועה" opens the form, ready to type', (await page.locator('#form-entry').evaluate(e => e.open)) && await page.evaluate(() => document.activeElement && document.activeElement.id === 'dxa-entry-type'));
+  check('"+ תשלום" opens the form, ready to choose what happened', (await page.locator('#form-entry').evaluate(e => e.open)) && await page.evaluate(() => document.activeElement && document.activeElement.id === 'dxa-entry-type-expense'));
   await page.fill('#dxa-entry-description', 'בדיקת מכשיר מהשטח');
   await page.fill('#dxa-entry-amount', '850');
   await page.fill('#dxa-entry-payee', 'מודד מוסמך');
   await page.selectOption('#dxa-entry-category', 'consultants');
-  await page.selectOption('#dxa-entry-funding', 'client');
   await page.click('#form-entry button[type=submit]');
   await page.waitForLoadState('load');
   check('after saving, back in the app (not wp-admin) with a notice and the new row', page.url().startsWith(caseUrl) && (await page.textContent('.notice-success')).includes('התנועה נשמרה') && (await page.textContent('.dxa-ledger')).includes('בדיקת מכשיר מהשטח'), page.url());
@@ -107,14 +106,14 @@ async function signIn(page, user, pass, redirect) {
   await page.click('#form-entry button[type=submit]');
   await page.waitForLoadState('load');
   check('a failed save comes back to the app with the error and the values', page.url().startsWith(caseUrl) && (await page.getAttribute('#dxa-entry-amount', 'aria-invalid')) === 'true' && (await page.inputValue('#dxa-entry-description')) === 'סכום שגוי');
-  // ---------- Ledger filter ----------
+  // ---------- Payments made: filter chips (1.20.0) ----------
   await page.goto(caseUrl + '?tab=finance');
-  check('the ledger filter appears', await page.isVisible('.dxa-filterbar'));
-  const allRows = await page.locator('#dxa-ledger-table tbody > tr[data-dxa-row]').count();
-  await page.selectOption('#dxa-filter-type', 'payment');
+  check('the filter of payments made appears', await page.isVisible('.dxa-filterbar'));
+  const allRows = await page.locator('#dxa-ledger-table tbody > tr[data-dxa-row]:not([hidden])').count();
+  await page.click('label[for="dxa-filter-type-client"]');
   const visibleTypes = await page.locator('#dxa-ledger-table tbody > tr[data-dxa-row]:not([hidden])').evaluateAll(rows => rows.map(r => r.getAttribute('data-dxa-row')));
-  check('filtering by type shows only that type, and says how many', visibleTypes.length > 0 && visibleTypes.length < allRows && visibleTypes.every(t => t === 'payment') && (await page.textContent('[data-dxa-filter-count]')).includes(String(visibleTypes.length)), visibleTypes.join(','));
-  await page.selectOption('#dxa-filter-type', '');
+  check('the "מהלקוח" chip shows only the client\'s payments, and says how many', visibleTypes.length > 0 && visibleTypes.length < allRows && visibleTypes.every(t => t === 'client') && (await page.textContent('[data-dxa-filter-count]')).includes(String(visibleTypes.length)), visibleTypes.join(','));
+  await page.click('label[for="dxa-filter-type-all"]');
   await page.fill('#dxa-filter-text', 'מדידה');
   const textRows = await page.locator('#dxa-ledger-table tbody > tr[data-dxa-row]:not([hidden])').allTextContents();
   check('free-text search narrows the rows', textRows.length >= 1 && textRows.length < allRows && textRows.every(t => t.includes('מדידה')));

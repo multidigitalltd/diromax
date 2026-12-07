@@ -65,7 +65,6 @@ $csv_url = wp_nonce_url( add_query_arg( 'action', 'dx_portal_forecast_csv', admi
 				</tr>
 			</tfoot>
 		</table></div>
-		<p class="description"><?php esc_html_e( '"לדירומקס": דרישות שהלקוח משלם למשרד. "לספקים": דרישות שהלקוח משלם ישירות לספק. דרישות פנימיות שהלקוח לא רואה לא נספרות.', 'diromax-portal' ); ?></p>
 	</section>
 
 	<section class="dxa-panel" aria-labelledby="dxa-forecast-late">

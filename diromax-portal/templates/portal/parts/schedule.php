@@ -17,7 +17,6 @@ $rows     = (array) $schedule['rows'];
 ?>
 <section class="dxp-panel" aria-labelledby="dxp-sched-title">
 	<h2 id="dxp-sched-title"><?php esc_html_e( 'לוח הזמנים של הפרויקט', 'diromax-portal' ); ?></h2>
-	<p class="dxp-lead"><?php esc_html_e( 'מתי כל שלב מתוכנן, ומה קרה בפועל. כשמועד משתנה, מופיע כאן גם המועד המקורי וההסבר.', 'diromax-portal' ); ?></p>
 
 	<?php
 	$dx_gantt_prefix = 'dxp';

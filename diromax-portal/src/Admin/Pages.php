@@ -26,6 +26,7 @@ use Diromax\Portal\Service\Labels;
 use Diromax\Portal\Service\LeadLink;
 use Diromax\Portal\Service\MeetingService;
 use Diromax\Portal\Service\MessageService;
+use Diromax\Portal\Service\MoneyBoard;
 use Diromax\Portal\Service\MorningSummary;
 use Diromax\Portal\Service\PhotoService;
 use Diromax\Portal\Service\PlanService;
@@ -63,8 +64,15 @@ final class Pages {
 	 * on them.
 	 */
 	public const GROUPS = array(
-		'finance' => array( 'finance', 'budget', 'plan', 'quotes' ),
+		'finance'   => array( 'finance', 'budget', 'plan' ),
+		'decisions' => array( 'decisions', 'quotes' ),
 	);
+
+	/**
+	 * Groups whose parts show in a second row. The money tab has none
+	 * (spec 30): its budget and plan open from links on it, with a way back.
+	 */
+	private const ROWS = array( 'decisions' );
 
 	/**
 	 * Constructor.
@@ -127,6 +135,7 @@ final class Pages {
 		return array(
 			'all'        => 0 === $manager,
 			'today'      => $today,
+			'hello'      => Labels::greeting( $this->app->clock->hour(), Labels::first_name( $user ) ),
 			'stale_days' => $stale,
 			'has_cases'  => array() !== $cases || $this->app->cases->any_for( $scope ),
 			'cases'      => $cases,
@@ -403,7 +412,7 @@ final class Pages {
 				'tab'       => $tab,
 				'top'       => $top,
 				'tabs'      => self::bar_labels(),
-				'subtabs'   => isset( self::GROUPS[ $top ] ) ? array_intersect_key( self::part_labels(), array_flip( self::GROUPS[ $top ] ) ) : array(),
+				'subtabs'   => in_array( $top, self::ROWS, true ) ? array_intersect_key( self::part_labels(), array_flip( self::GROUPS[ $top ] ) ) : array(),
 				'flash'     => Flash::take(),
 				'portal'    => Router::case_url( $client_case ),
 				'manager'   => get_userdata( $client_case->manager_id ),
@@ -484,7 +493,7 @@ final class Pages {
 				'vat'    => Settings::all()['vat_rate'],
 			),
 			'finance'   => array(
-				'rows'      => $this->app->ledger->for_case( $client_case->id, false ),
+				'board'     => ( new MoneyBoard( $this->app ) )->for_staff( $client_case ),
 				'budget'    => $this->app->budget->tree( $client_case->id ),
 				'payees'    => $this->app->ledger->payees(),
 				'documents' => $this->documents_by_id( $client_case ),
@@ -778,10 +787,8 @@ final class Pages {
 	 */
 	private static function part_labels(): array {
 		return array(
-			'finance' => __( 'תנועות', 'diromax-portal' ),
-			'budget'  => __( 'תקציב', 'diromax-portal' ),
-			'plan'    => __( 'תוכנית תשלומים', 'diromax-portal' ),
-			'quotes'  => __( 'הצעות מחיר', 'diromax-portal' ),
+			'decisions' => __( 'החלטות', 'diromax-portal' ),
+			'quotes'    => __( 'הצעות מחיר', 'diromax-portal' ),
 		);
 	}
 
