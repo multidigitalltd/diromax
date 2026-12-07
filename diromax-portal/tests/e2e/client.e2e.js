@@ -88,6 +88,12 @@ async function dismissPrivacy(page) {
   check('case shows the spec numbers', ['480,000 ₪', '78,800 ₪', '45,000 ₪', '9,700 ₪', '24,000 ₪', '40,000 ₪'].every(v => body.includes(v)));
   check('hidden entry and internal note are absent', !body.includes('פריט פנימי') && !body.includes('סעיף 6'));
   check('stage 05 is current', await page.getAttribute('.dxp-stage--active', 'aria-current') === 'step' && (await page.textContent('.dxp-stage--active')).includes('05'));
+  check('the overview: the payment that waits, the money in one card, the stages as a line', (await page.textContent('.dxp-todo')).includes('דרישת תשלום') && (await page.textContent('.dxp-sum')).includes('עלות עד היום') && (await page.textContent('.dxp-sum')).includes('תקציב מאושר') && (await page.locator('.dxp-kpi').count()) === 0 && (await page.locator('.dxp-stage--done .dxp-stage__n').first().textContent()).includes('✓'));
+  await page.click('.dxp-pm [data-dxc-also]');
+  await page.waitForSelector('#dxc-drawer[open]');
+  check('the chat button on the manager\'s card opens the chat window', (await page.textContent('#dxc-drawer-title')).includes('שיחה עם') && (await page.getAttribute('.dxp-pm [data-dxc-also]', 'role')) === 'button');
+  await page.keyboard.press('Escape');
+  check('…and closing it brings the focus back to that button', !(await page.evaluate(() => document.getElementById('dxc-drawer').open)) && (await page.evaluate(() => document.activeElement.hasAttribute('data-dxc-also'))));
   check('no horizontal scroll at 1366', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.screenshot({ path: out('03-case-finance.png'), fullPage: true });
   await axe(page, 'case — finance');

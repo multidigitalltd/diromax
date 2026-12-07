@@ -26,7 +26,7 @@ final class Contact {
 	 * "office" says so, for the label next to the number.
 	 *
 	 * @param int $user_id Manager.
-	 * @return array{name:string, email:string, phone:string, tel:string, whatsapp:string, office:bool}
+	 * @return array{name:string, initials:string, email:string, phone:string, tel:string, whatsapp:string, office:bool}
 	 */
 	public static function manager( int $user_id ): array {
 		$user   = get_userdata( $user_id );
@@ -38,15 +38,35 @@ final class Contact {
 		}
 
 		$digits = (string) preg_replace( '/\D/', '', $phone );
+		$name   = $user ? (string) $user->display_name : __( 'צוות דירומקס', 'diromax-portal' );
 
 		return array(
-			'name'     => $user ? (string) $user->display_name : __( 'צוות דירומקס', 'diromax-portal' ),
+			'name'     => $name,
+			'initials' => self::initials( $name ),
 			'email'    => $user ? (string) $user->user_email : '',
 			'phone'    => $phone,
 			'tel'      => $digits,
 			'whatsapp' => '' === $digits ? '' : 'https://wa.me/' . ( str_starts_with( $digits, '0' ) ? '972' . substr( $digits, 1 ) : $digits ),
 			'office'   => $office && '' !== $phone,
 		);
+	}
+
+	/**
+	 * The first letter of the first two words of a name, for a round badge
+	 * in place of a photo: "דניאל לוי" gives "דל", "riki izkowitz" gives "RI".
+	 *
+	 * @param string $name Display name.
+	 * @return string
+	 */
+	public static function initials( string $name ): string {
+		$words    = preg_split( '/[\s\-]+/u', trim( $name ), -1, PREG_SPLIT_NO_EMPTY );
+		$initials = '';
+
+		foreach ( array_slice( false === $words ? array() : $words, 0, 2 ) as $word ) {
+			$initials .= mb_strtoupper( mb_substr( $word, 0, 1 ) );
+		}
+
+		return $initials;
 	}
 
 	/**

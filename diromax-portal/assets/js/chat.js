@@ -619,6 +619,31 @@
 		watch();
 	}
 
+	// Another way into the same window, such as the project manager's card: it presses the chat button.
+	function setupAlso( link ) {
+		var button = document.querySelector( '[data-dxc-open="' + link.getAttribute( 'data-dxc-also' ) + '"]' );
+
+		if ( ! button || 'button' !== button.getAttribute( 'role' ) ) {
+			return;
+		}
+
+		link.setAttribute( 'role', 'button' );
+		link.setAttribute( 'aria-haspopup', 'dialog' );
+
+		function open( event ) {
+			event.preventDefault();
+			button.click();
+		}
+
+		link.addEventListener( 'click', open );
+		link.addEventListener( 'keydown', function ( event ) {
+			if ( ' ' === event.key ) {
+				open( event );
+			}
+		} );
+	}
+
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-dxc="page"]' ), setupPage );
 	Array.prototype.forEach.call( document.querySelectorAll( '[data-dxc-open]' ), setupDrawer );
+	Array.prototype.forEach.call( document.querySelectorAll( '[data-dxc-also]' ), setupAlso );
 }() );
