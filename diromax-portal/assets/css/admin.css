@@ -411,19 +411,10 @@
 .dxa-photo__actions { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 13px; }
 .dxa-photo__actions .button-link { min-height: 24px; min-width: 24px; padding: 2px 4px; }
 /* Client replies by email (spec 17.3). */
-.dxa-messages { margin: 0; padding: 0; list-style: none; }
-.dxa-message { margin: 0 0 16px; padding: 16px 20px; background: var(--a-white); border: 1px solid var(--a-line); border-inline-start: 4px solid var(--a-teal-deep); }
-.dxa-message h3 { margin: 0 0 4px; font-size: 16px; }
-.dxa-message__body { margin: 12px 0 0; line-height: 1.65; overflow-wrap: anywhere; }
-.dxa-message__files { margin: 12px 0 0; padding-inline-start: 20px; }
-.dxa-message.is-staff { border-inline-start-color: var(--a-blue); background: var(--a-soft); }
-.dxa-chat-close { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 24px; }
 .dxa-chat-past { margin-top: 24px; }
 .dxa-chat-past > summary h3 { display: inline; margin: 0; font-size: 16px; }
 .dxa-chat-old { margin: 12px 0 0; padding-inline-start: 14px; border-inline-start: 2px solid var(--a-line); }
 .dxa-chat-old > summary { min-height: 24px; padding: 6px 0; font-weight: 600; cursor: pointer; }
-.dxa-chat-old .dxa-messages { margin-top: 12px; }
-.dxa-chat-old h4 { margin: 0 0 4px; font-size: 15px; }
 .dxa-chat-closed-by { margin: 0 0 12px; color: var(--a-muted); }
 .dxa-tasks { margin: 0 0 24px; padding: 0; list-style: none; background: var(--a-white); border: 1px solid var(--a-line); }
 .dxa-task { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center; margin: 0; padding: 12px 16px; border-top: 1px solid var(--a-line-soft); }
@@ -580,11 +571,11 @@
 
 /* ---------- Surfaces (1.20.0): white cards, soft line, rounded ---------- */
 .dxa-box, .dxa-sheet, .dxa-cols > section, .dxa-card, .dxa-tasks, .dxa-meetings, .dxa-gantt, .dxa-stages,
-.dxa-board__col, .dxa-message, .dxa-photo, .dxa-pending, .dxa-allclear, .dxa-screen .wrap.dxa .form-table,
+.dxa-board__col, .dxa-photo, .dxa-pending, .dxa-allclear, .dxa-screen .wrap.dxa .form-table,
 .dxa-plan-draft, .dxa-marker__sheet {
   border-color: var(--a-card-line); border-radius: var(--a-r); box-shadow: var(--a-shadow);
 }
-.dxa-tasks, .dxa-meetings, .dxa-stages, .dxa-board__col, .dxa-card, .dxa-message, .dxa-pending, .dxa-allclear, .dxa-plan-draft { overflow: hidden; }
+.dxa-tasks, .dxa-meetings, .dxa-stages, .dxa-board__col, .dxa-card, .dxa-pending, .dxa-allclear, .dxa-plan-draft { overflow: hidden; }
 .dxa-screen .wrap.dxa .form-table { border-collapse: separate; border-spacing: 0; overflow: hidden; }
 .dxa-cards { gap: 20px; }
 

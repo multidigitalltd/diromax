@@ -437,8 +437,11 @@ final class InboundTest extends PortalTestCase {
 		( new InboundService( $this->app ) )->receive( $this->reply( $case ) );
 		wp_set_current_user( $case->manager_id );
 
-		$view = ( new \Diromax\Portal\Admin\Pages( $this->app ) )->case_data( $case, $case->manager_id, 'messages' );
-		$this->assertSame( 1, $view['counts']['messages'] );
+		$pages = new \Diromax\Portal\Admin\Pages( $this->app );
+		$this->assertSame( 1, $pages->case_data( $case, $case->manager_id, 'overview' )['counts']['messages'], 'One message the manager has not seen.' );
+
+		$view = $pages->case_data( $case, $case->manager_id, 'messages' );
+		$this->assertSame( 0, $view['counts']['messages'], 'Opening the chat marks it read (1.21.0).' );
 
 		ob_start();
 		include DX_PORTAL_DIR . 'templates/admin/tabs/messages.php';

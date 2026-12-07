@@ -90,6 +90,13 @@ final class CaseView {
 		$signer     = $signatures->may_sign( $client_case, $viewer );
 		$active     = in_array( $tab, Router::CASE_TABS, true ) ? $tab : 'finance';
 		$entries    = $this->entries( $rows, $tree );
+		$messages   = new MessageService( $this->app );
+
+		// Opening the chat marks it read, before the badges count what is new.
+		if ( 'messages' === $active ) {
+			$messages->seen( $client_case, $viewer, $this->app->messages->last_id( $client_case->id ), true );
+		}
+
 		// Only the finance tab shows the plan.
 		$plan = 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array();
 
@@ -139,7 +146,13 @@ final class CaseView {
 			'documents'  => $this->documents( $client_case ),
 			'updates'    => $this->updates( $client_case ),
 			'photos'     => ( new PhotoService( $this->app ) )->journal( $client_case, true ),
-			'chat'       => ( new MessageService( $this->app ) )->conversations( $client_case, $viewer, false ),
+			// The conversation loads on its tab; the other tabs show the chat button.
+			'chat'       => 'messages' === $active ? $messages->conversations( $client_case, $viewer, false ) : null,
+			'chat_api'   => ChatApi::url( $client_case ),
+			'chat_away'  => ChatApi::away_url( $client_case ),
+			'chat_url'   => Router::case_url( $client_case, 'messages' ),
+			'chat_last'  => $this->app->messages->last_id( $client_case->id ),
+			'unread'     => $messages->unread( $client_case, $viewer ),
 			'meetings'   => ( new MeetingService( $this->app ) )->for_client( $client_case, $viewer ),
 			'plan'       => $plan,
 			// The tab shows only once the manager publishes the timeline.

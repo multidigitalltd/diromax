@@ -23,13 +23,13 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '15';
+	public const VERSION = '16';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
 
 	/** Every table, without prefix. */
-	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers', 'closures' );
+	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers', 'closures', 'chat_seen' );
 
 	/**
 	 * Full table name.
@@ -125,6 +125,7 @@ final class Schema {
 		$compare = self::table( 'comparisons' );
 		$offers  = self::table( 'offers' );
 		$closed  = self::table( 'closures' );
+		$seen    = self::table( 'chat_seen' );
 
 		return array(
 			"CREATE TABLE {$cases} (
@@ -454,6 +455,16 @@ final class Schema {
   KEY case_last (case_id,last_message_id),
   KEY closed_by (closed_by)
 ) {$c};",
+			"CREATE TABLE {$seen} (
+  case_id bigint(20) unsigned NOT NULL,
+  user_id bigint(20) unsigned NOT NULL,
+  side varchar(6) NOT NULL DEFAULT 'client',
+  last_seen_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  active_at datetime DEFAULT NULL,
+  PRIMARY KEY  (case_id,user_id),
+  KEY case_side (case_id,side),
+  KEY user_id (user_id)
+) {$c};",
 			"CREATE TABLE {$photos} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   public_id char(24) NOT NULL,
@@ -669,6 +680,8 @@ final class Schema {
 			'dx_msgs_user'      => array( 'messages', "FOREIGN KEY (user_id) REFERENCES {$users} (ID) ON DELETE SET NULL" ),
 			'dx_closed_case'    => array( 'closures', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_closed_user'    => array( 'closures', "FOREIGN KEY (closed_by) REFERENCES {$users} (ID) ON DELETE SET NULL" ),
+			'dx_seen_case'      => array( 'chat_seen', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
+			'dx_seen_user'      => array( 'chat_seen', "FOREIGN KEY (user_id) REFERENCES {$users} (ID) ON DELETE CASCADE" ),
 			'dx_photos_case'    => array( 'photos', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_meets_case'     => array( 'meetings', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_people_meet'    => array( 'meeting_people', 'FOREIGN KEY (meeting_id) REFERENCES ' . self::table( 'meetings' ) . ' (id) ON DELETE CASCADE' ),

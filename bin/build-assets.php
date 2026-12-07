@@ -109,7 +109,7 @@ $jobs = array(
 	),
 );
 
-foreach ( array( 'portal', 'admin', 'manage' ) as $dx_name ) {
+foreach ( array( 'portal', 'admin', 'manage', 'chat' ) as $dx_name ) {
 	$jobs[] = array(
 		'src'  => $portal . '/assets/css/' . $dx_name . '.css',
 		'dst'  => $portal . '/assets/css/' . $dx_name . '.min.css',
@@ -117,7 +117,7 @@ foreach ( array( 'portal', 'admin', 'manage' ) as $dx_name ) {
 	);
 }
 
-foreach ( array( 'portal', 'admin' ) as $dx_name ) {
+foreach ( array( 'portal', 'admin', 'chat' ) as $dx_name ) {
 	$jobs[] = array(
 		'src'  => $portal . '/assets/js/' . $dx_name . '.js',
 		'dst'  => $portal . '/assets/js/' . $dx_name . '.min.js',

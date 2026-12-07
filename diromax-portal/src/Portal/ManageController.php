@@ -150,8 +150,14 @@ final class ManageController {
 		Admin::register_assets();
 
 		$view['notices'] = ( new Admin( $this->app ) )->config_notices( get_current_user_id() );
-		$document_title  = $title . ' · ' . __( 'תיקי לקוחות', 'diromax-portal' ) . ' · ' . get_bloginfo( 'name' );
-		$template_file   = DX_PORTAL_DIR . 'templates/' . $template . '.php';
+		$chat            = 'admin/case' === $template;
+
+		if ( $chat ) {
+			Assets::chat();
+		}
+
+		$document_title = $title . ' · ' . __( 'תיקי לקוחות', 'diromax-portal' ) . ' · ' . get_bloginfo( 'name' );
+		$template_file  = DX_PORTAL_DIR . 'templates/' . $template . '.php';
 
 		include DX_PORTAL_DIR . 'templates/manage/shell.php';
 	}

@@ -25,8 +25,9 @@ final class Text {
 	public static function line( string $value ): string {
 		$value = self::nfc( $value );
 		// Control and format characters (bidi overrides included) become spaces;
-		// the LRM/RLM marks Hebrew text legitimately carries are kept.
-		$value = (string) preg_replace( '/(?![\x{200E}\x{200F}])[\p{Cc}\p{Cf}]/u', ' ', $value );
+		// the LRM/RLM marks Hebrew text legitimately carries are kept, and so is
+		// the joiner inside an emoji sequence (a family, a flag with a sign).
+		$value = (string) preg_replace( '/(?![\x{200E}\x{200F}])(?!(?<=[\p{Extended_Pictographic}\x{FE0F}\p{Emoji_Modifier}])\x{200D}(?=\p{Extended_Pictographic}))[\p{Cc}\p{Cf}]/u', ' ', $value );
 		$value = (string) preg_replace( '/\s+/u', ' ', $value );
 
 		return trim( $value );
@@ -44,6 +45,27 @@ final class Text {
 		$value = implode( "\n", $lines );
 
 		return trim( (string) preg_replace( "/\n{3,}/", "\n\n", $value ) );
+	}
+
+	/**
+	 * Is the text only a few emoji, with nothing else? Such a message shows
+	 * large, as in a phone's chat (spec 31).
+	 *
+	 * @param string $value Text.
+	 * @param int    $most  Most pictographs; a flag counts as one.
+	 * @return bool
+	 */
+	public static function emoji_only( string $value, int $most = 3 ): bool {
+		$value = trim( $value );
+
+		if ( '' === $value || 1 !== preg_match( '/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\x{FE0F}\x{200D}]|\s)+$/u', $value ) ) {
+			return false;
+		}
+
+		// A sequence joined by U+200D is one picture.
+		$count = (int) preg_match_all( '/\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:[\x{FE0F}\p{Emoji_Modifier}]*\x{200D}\p{Extended_Pictographic})*/u', $value );
+
+		return $count > 0 && $count <= $most;
 	}
 
 	/**

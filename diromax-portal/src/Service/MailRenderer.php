@@ -149,8 +149,8 @@ final class MailRenderer {
 	 * (spec 17.3). With a reason, it was not kept in the case and the
 	 * manager is warned.
 	 *
-	 * @param CaseRecord|null                                                                                                                                                           $client_case Case, null when the address had none.
-	 * @param array{name:string, email:string, subject:string, text:string, files:array<int, array{name:string, attached:bool, kept:bool}>, reason:string, url:string, channel?:string} $reply The reply; channel "portal" when it was written on the site (spec 18.1).
+	 * @param CaseRecord|null                                                                                                                                                                      $client_case Case, null when the address had none.
+	 * @param array{name:string, email:string, subject:string, text:string, files:array<int, array{name:string, attached:bool, kept:bool}>, reason:string, url:string, channel?:string, new?:bool} $reply The reply; channel "portal" when it was written on the site (spec 18.1), new when it opens a conversation (spec 31).
 	 * @return MailMessage
 	 */
 	public function inbound( ?CaseRecord $client_case, array $reply ): MailMessage {
@@ -173,29 +173,37 @@ final class MailRenderer {
 					? __( 'הודעה לכתובת התשובות', 'diromax-portal' )
 					/* translators: 1: case number, 2: case address. */
 					: sprintf( __( 'תיק %1$s · %2$s', 'diromax-portal' ), $client_case->number, $client_case->title ),
-				/* translators: %s: sender name. */
-				'headline'  => '' === $warning ? sprintf( __( 'הודעה חדשה מ%s', 'diromax-portal' ), $who ) : __( 'הודעה לבדיקה', 'diromax-portal' ),
+				'headline'  => match ( true ) {
+					'' !== $warning        => __( 'הודעה לבדיקה', 'diromax-portal' ),
+					/* translators: %s: sender name. */
+					! empty( $reply['new'] ) => sprintf( __( 'שיחה חדשה עם %s', 'diromax-portal' ), $who ),
+					/* translators: %s: sender name. */
+					default                => sprintf( __( 'הודעה חדשה מ%s', 'diromax-portal' ), $who ),
+				},
 				'greeting'  => '',
 				'intro'     => match ( true ) {
 					'' !== $warning                          => __( 'התקבלה הודעה לכתובת התשובות של האזור האישי.', 'diromax-portal' ),
-					'portal' === ( $reply['channel'] ?? '' ) => __( 'הלקוח כתב לך מהאזור האישי. ההודעה שמורה בתיק, בלשונית „הודעות”. אפשר לענות מהתיק, או להשיב למייל הזה.', 'diromax-portal' ),
+					'portal' === ( $reply['channel'] ?? '' ) => __( 'הלקוח כתב לך בצ׳אט של האזור האישי. אפשר לענות בצ׳אט בתיק, או להשיב למייל הזה.', 'diromax-portal' ),
 					default                                  => __( 'התקבלה תשובה למייל מהאזור האישי. ההודעה נשמרה בתיק, בלשונית „הודעות”. כדי לענות ללקוח, משיבים למייל הזה.', 'diromax-portal' ),
 				},
 				'body'      => 'message',
 				'warning'   => $warning,
 				'reply'     => $reply,
 				'cta'       => '' === $reply['url'] || '' !== $warning ? null : array(
-					'label' => __( 'להודעות בתיק', 'diromax-portal' ),
+					'label' => __( 'לצ׳אט בתיק', 'diromax-portal' ),
 					'url'   => $reply['url'],
 				),
 			)
 		);
 
-		$subject = '' === $warning
-			/* translators: 1: sender name, 2: case address. */
-			? sprintf( __( 'הודעה מ%1$s · %2$s', 'diromax-portal' ), $who, null === $client_case ? '' : $client_case->title )
+		$subject = match ( true ) {
 			/* translators: %s: sender address. */
-			: sprintf( __( 'לבדיקה: הודעה מ-%s', 'diromax-portal' ), $reply['email'] ) . ( null === $client_case ? '' : ' · ' . $client_case->title );
+			'' !== $warning          => sprintf( __( 'לבדיקה: הודעה מ-%s', 'diromax-portal' ), $reply['email'] ) . ( null === $client_case ? '' : ' · ' . $client_case->title ),
+			/* translators: 1: sender name, 2: case address. */
+			! empty( $reply['new'] ) => sprintf( __( 'שיחה חדשה עם %1$s · %2$s', 'diromax-portal' ), $who, null === $client_case ? '' : $client_case->title ),
+			/* translators: 1: sender name, 2: case address. */
+			default                  => sprintf( __( 'הודעה מ%1$s · %2$s', 'diromax-portal' ), $who, null === $client_case ? '' : $client_case->title ),
+		};
 
 		return $this->message( $subject, $view );
 	}
@@ -208,19 +216,23 @@ final class MailRenderer {
 	 * @param string     $manager     Who wrote it.
 	 * @param string     $text        The reply.
 	 * @param string     $url         The conversation in the portal.
+	 * @param bool       $first       It opens a conversation (spec 31).
 	 * @return MailMessage
 	 */
-	public function staff_reply( CaseRecord $client_case, string $name, string $manager, string $text, string $url ): MailMessage {
+	public function staff_reply( CaseRecord $client_case, string $name, string $manager, string $text, string $url, bool $first = false ): MailMessage {
 		$view = $this->base(
 			$client_case,
 			array(
 				'preheader' => mb_substr( Text::line( $text ), 0, 120 ),
 				/* translators: 1: case number, 2: case address. */
 				'eyebrow'   => sprintf( __( 'תיק %1$s · %2$s', 'diromax-portal' ), $client_case->number, $client_case->title ),
-				/* translators: %s: project manager name. */
-				'headline'  => sprintf( __( 'תשובה מ%s', 'diromax-portal' ), $manager ),
+				'headline'  => $first
+					/* translators: %s: project manager name. */
+					? sprintf( __( 'שיחה חדשה מ%s', 'diromax-portal' ), $manager )
+					/* translators: %s: project manager name. */
+					: sprintf( __( 'תשובה מ%s', 'diromax-portal' ), $manager ),
 				'greeting'  => $name,
-				'intro'     => __( 'מנהל הפרויקט כתב לך בתיק. ההודעה המלאה כאן, וגם בלשונית „הודעות” באזור האישי.', 'diromax-portal' ),
+				'intro'     => __( 'מנהל הפרויקט כתב לך בצ׳אט של האזור האישי. ההודעה המלאה כאן; אפשר לענות בצ׳אט, או להשיב למייל הזה.', 'diromax-portal' ),
 				'body'      => 'message',
 				'warning'   => '',
 				'reply'     => array(
@@ -231,14 +243,20 @@ final class MailRenderer {
 					'files'   => array(),
 				),
 				'cta'       => array(
-					'label' => __( 'לשיחה באזור האישי', 'diromax-portal' ),
+					'label' => __( 'לצ׳אט באזור האישי', 'diromax-portal' ),
 					'url'   => $url,
 				),
 			)
 		);
 
-		/* translators: %s: case address. */
-		return $this->message( sprintf( __( 'תשובה ממנהל הפרויקט · %s', 'diromax-portal' ), $client_case->title ), $view );
+		return $this->message(
+			$first
+				/* translators: %s: case address. */
+				? sprintf( __( 'שיחה חדשה ממנהל הפרויקט · %s', 'diromax-portal' ), $client_case->title )
+				/* translators: %s: case address. */
+				: sprintf( __( 'תשובה ממנהל הפרויקט · %s', 'diromax-portal' ), $client_case->title ),
+			$view
+		);
 	}
 
 	/**

@@ -408,6 +408,37 @@ final class Labels {
 	}
 
 	/**
+	 * A day heading in the chat: today, yesterday, or the date (spec 31).
+	 *
+	 * @param string $day   Y-m-d, local.
+	 * @param string $today Y-m-d, local.
+	 * @return string
+	 */
+	public static function chat_day( string $day, string $today ): string {
+		$yesterday = \DateTimeImmutable::createFromFormat( '!Y-m-d', $today );
+
+		return match ( true ) {
+			$day === $today => __( 'היום', 'diromax-portal' ),
+			false !== $yesterday && $day === $yesterday->modify( '-1 day' )->format( 'Y-m-d' ) => __( 'אתמול', 'diromax-portal' ),
+			default         => self::date( $day ),
+		};
+	}
+
+	/**
+	 * Why a file that came with an email was not kept in the case.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function file_reasons(): array {
+		return array(
+			'type'        => __( 'סוג קובץ שלא מתקבל', 'diromax-portal' ),
+			'too_large'   => __( 'גדול מדי', 'diromax-portal' ),
+			'not_allowed' => __( 'השולח צופה בתיק ולא מעלה מסמכים', 'diromax-portal' ),
+			'storage'     => __( 'השמירה נכשלה', 'diromax-portal' ),
+		);
+	}
+
+	/**
 	 * Local date of a UTC DATETIME, e.g. 12.11.2026 14:32.
 	 *
 	 * @param string|null $utc UTC DATETIME.

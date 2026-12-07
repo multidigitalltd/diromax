@@ -145,6 +145,9 @@ async function dismissPrivacy(page) {
   before = mailFiles();
   await page.check('input[name=confirm]');
   await page.fill('textarea[name=note]', 'מאשרים, תודה');
+  await page.locator('.dxp-dec__form canvas').scrollIntoViewIfNeeded();
+  // The theme scrolls smoothly: wait until the page stands still before aiming.
+  await page.waitForFunction(() => new Promise(done => { const y = scrollY; setTimeout(() => done(scrollY === y), 150); }));
   const pad = await page.locator('.dxp-dec__form canvas').boundingBox();
   await page.mouse.move(pad.x + 20, pad.y + 40);
   await page.mouse.down();

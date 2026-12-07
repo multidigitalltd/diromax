@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Admin;
 
 use Diromax\Portal\Plugin;
+use Diromax\Portal\Portal\Assets;
 use Diromax\Portal\Portal\Router;
 use Diromax\Portal\Security\Capabilities;
 use Diromax\Portal\Service\Contact;
@@ -203,6 +204,11 @@ final class Admin {
 		self::register_assets();
 		wp_enqueue_style( 'dx-portal-admin' );
 		wp_enqueue_script( 'dx-portal-admin' );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: which screen this is.
+		if ( isset( $_GET['case'] ) ) {
+			Assets::chat();
+		}
 	}
 
 	/**
