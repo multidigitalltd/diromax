@@ -145,7 +145,14 @@ function localDate(offsetDays) {
   await client.click('a:has-text("דוח מלא")');
   await client.waitForLoadState('load');
   check('the report opens for the client', client.url().endsWith('/report/') && (await client.textContent('h1')).length > 0 && (await client.textContent('.dxr')).includes('שלבי התהליך') && !(await client.textContent('.dxr')).includes('פריט פנימי'), client.url());
-  check('…with a "save as PDF" button', await client.isVisible('[data-dxp-print]'));
+  await client.evaluate(() => { window.dxPrinted = false; window.print = () => { window.dxPrinted = true; }; });
+  await client.click('[data-dxp-print]');
+  check('…with a "save as PDF" button that opens printing (regression 1.20.0)', await client.isVisible('[data-dxp-print]') && await client.evaluate(() => window.dxPrinted === true));
+  const bare = await browser.newContext({ javaScriptEnabled: false, storageState: await cctx.storageState() });
+  const barePage = await bare.newPage();
+  await barePage.goto(client.url());
+  check('without the script, the print button stays hidden', (await barePage.locator('[data-dxp-print]').count()) === 1 && !(await barePage.isVisible('[data-dxp-print]')));
+  await bare.close();
   await axe(client, 'report page');
   await client.screenshot({ path: out('60-report.png'), fullPage: true });
   const foreign = await client.request.get(BASE + '/portal/case/' + 'f'.repeat(24) + '/report/');

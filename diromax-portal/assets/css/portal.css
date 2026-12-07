@@ -52,6 +52,8 @@ body.dx-portal-page { --dx-bg: #fff; --dx-bg-alt: #f5f7fb; }
 .dxp-note { font-size: 15px; color: var(--p-muted); margin: 14px 0 0; }
 
 .dxp-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 1.5px solid var(--p-ink); background: none; color: var(--p-ink); padding: 10px 18px; font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; text-decoration: none; border-radius: var(--p-pill); }
+/* A button the script reveals stays hidden without it. */
+.dxp-btn[hidden] { display: none; }
 .dxp-btn:hover { background: var(--p-ink); color: var(--p-bg); }
 .dxp-btn--orange { background: var(--p-orange); border-color: var(--p-orange); color: var(--p-on-orange); }
 .dxp-btn--orange:hover { background: var(--p-orange-hover); border-color: var(--p-orange-hover); color: var(--p-on-orange); }

@@ -1,11 +1,22 @@
 /**
  * Diromax client portal — progressive enhancements only.
- * Everything works without this file; it adds a "copy payment details" button and the signature drawing pad (without it,
+ * Everything works without this file; it adds the report's print button, a "copy payment details" button and the signature drawing pad (without it,
  * the "cannot draw" box signs with the typed name). No innerHTML, no
  * dependencies.
  */
 ( function () {
 	'use strict';
+
+	function setupPrint() {
+		var button = document.querySelector( '[data-dxp-print]' );
+
+		if ( button && window.print ) {
+			button.hidden = false;
+			button.addEventListener( 'click', function () {
+				window.print();
+			} );
+		}
+	}
 
 	function setupCopy() {
 		var button = document.querySelector( '[data-dxp-copy]' );
@@ -135,6 +146,7 @@
 		}
 	}
 
+	setupPrint();
 	setupCopy();
 	setupReveal();
 	setupPads();
