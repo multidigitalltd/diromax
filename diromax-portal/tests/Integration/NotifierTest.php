@@ -136,7 +136,7 @@ final class NotifierTest extends PortalTestCase {
 		}
 
 		$this->assertSame( array(), $this->app->events->pending_for_case( $case->id ) );
-		$this->assertSame( 1, $this->app->events->failed_count() );
+		$this->assertSame( 1, $this->app->events->failed_count( 0, $this->app->notifier->failed_since() ) );
 		$this->assertSame( 'failed', $this->app->mail_log->for_case( $case->id )[0]['status'] );
 
 		remove_filter( 'pre_wp_mail', '__return_false' );

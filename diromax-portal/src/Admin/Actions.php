@@ -78,6 +78,7 @@ final class Actions {
 		'delete_document'     => array( array( 'document_id' ), array() ),
 		'send_now'            => array( array(), array() ),
 		'cancel_pending'      => array( array(), array() ),
+		'dismiss_failed'      => array( array(), array() ),
 		'delete_case'         => array( array( 'confirm' ), array() ),
 		'add_task'            => array( array( 'title', 'assignee_id', 'due_date' ), array() ),
 		'task_done'           => array( array( 'task_id', 'done' ), array() ),
@@ -146,6 +147,7 @@ final class Actions {
 
 		add_action( 'admin_post_dx_portal_save_settings', array( $this, 'save_settings' ) );
 		add_action( 'admin_post_dx_portal_test_mail', array( $this, 'test_mail' ) );
+		add_action( 'admin_post_dx_portal_dismiss_all_failed', array( $this, 'dismiss_all_failed' ) );
 		add_action( 'admin_post_dx_portal_save_integrations', array( $this, 'save_integrations' ) );
 		add_action( 'admin_post_dx_portal_new_webhook_key', array( $this, 'new_webhook_key' ) );
 		add_action( 'admin_post_dx_portal_download', array( $this, 'download' ) );
@@ -204,6 +206,7 @@ final class Actions {
 			'delete_document'     => $this->delete_document( $client_case, $input, $actor ),
 			'send_now'            => $this->send_now( $client_case, $actor ),
 			'cancel_pending'      => $this->cancel_pending( $client_case, $actor ),
+			'dismiss_failed'      => $this->finish( $client_case, 'log', $this->app->notifier->dismiss_failed( $client_case, $actor ), __( 'ההתראה על המיילים שלא נשלחו נוקתה. היומן של התיק עדיין מראה כל שליחה שנכשלה.', 'diromax-portal' ) ),
 			'delete_case'         => $this->delete_case( $client_case, $input, $actor ),
 			'request_document'    => $this->finish( $client_case, 'documents', ( new DocRequestService( $this->app ) )->create( $client_case, $input, $actor ), __( 'הבקשה נשלחה ללקוח.', 'diromax-portal' ), 'docrequest', $input ),
 			'cancel_doc_request'  => $this->finish( $client_case, 'documents', ( new DocRequestService( $this->app ) )->cancel( $client_case, absint( $input['request_id'] ), $actor ), __( 'הבקשה בוטלה.', 'diromax-portal' ) ),
@@ -779,6 +782,24 @@ final class Actions {
 	 */
 	private function cancel_pending( CaseRecord $client_case, int $actor ): void {
 		$this->finish( $client_case, 'overview', $this->app->notifier->cancel( $client_case, $actor ), __( 'העדכונים הממתינים בוטלו ולא יישלחו.', 'diromax-portal' ) );
+	}
+
+	/**
+	 * Clear the "not sent" warning of every case the user manages, from the
+	 * dashboard (spec 33).
+	 */
+	public function dismiss_all_failed(): void {
+		check_admin_referer( 'dx_portal_dismiss_all_failed' );
+		self::return_to_sender();
+
+		$result = $this->app->notifier->dismiss_all_failed( get_current_user_id() );
+
+		if ( $result instanceof WP_Error ) {
+			wp_die( esc_html__( 'אין הרשאה.', 'diromax-portal' ), '', array( 'response' => 403 ) );
+		}
+
+		Flash::set( 'success', __( 'ההתראות על המיילים שלא נשלחו נוקו. היומן של כל תיק עדיין מראה כל שליחה שנכשלה.', 'diromax-portal' ) );
+		self::redirect( Admin::page_url( Admin::PAGE_DASHBOARD ) );
 	}
 
 	/**

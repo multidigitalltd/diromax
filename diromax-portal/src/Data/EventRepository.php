@@ -25,6 +25,9 @@ final class EventRepository {
 	public const DIGEST_PAGE = 200;
 
 	/** Event kinds. */
+	/** Cases per page when walking every case with failed events. */
+	public const PAGE = 500;
+
 	public const KINDS = array( 'entry_created', 'entry_updated', 'entry_voided', 'request_created', 'request_settled', 'update_published', 'document_added', 'request_reminder', 'decision_created', 'photos_added' );
 
 	/**
@@ -150,7 +153,7 @@ final class EventRepository {
 	 * Set the status of several events.
 	 *
 	 * @param int[]       $ids    Event IDs.
-	 * @param string      $status sent, cancelled or failed.
+	 * @param string      $status sent, cancelled or failed (dismissed comes from dismiss_failed()).
 	 * @param string|null $now    UTC DATETIME for sent_at.
 	 */
 	public function set_status( array $ids, string $status, ?string $now = null ): void {
@@ -190,14 +193,65 @@ final class EventRepository {
 	}
 
 	/**
-	 * Number of events that failed for good and nobody dismissed.
+	 * Number of events that failed for good since a date and nobody
+	 * cleared, on the cases a manager runs.
 	 *
+	 * @param int    $manager Manager, 0 for every case.
+	 * @param string $since   UTC DATETIME; older failures no longer count.
 	 * @return int
 	 */
-	public function failed_count(): int {
+	public function failed_count( int $manager, string $since ): int {
 		return (int) $this->db->get_var(
-			$this->db->prepare( "SELECT COUNT(*) FROM %i WHERE status = 'failed'", Schema::table( 'events' ) )
+			$this->db->prepare(
+				"SELECT COUNT(*) FROM %i e INNER JOIN %i c ON c.id = e.case_id
+				  WHERE e.status = 'failed' AND e.created_at >= %s AND ( %d = 0 OR c.manager_id = %d )",
+				Schema::table( 'events' ),
+				Schema::table( 'cases' ),
+				$since,
+				$manager,
+				$manager
+			)
 		);
+	}
+
+	/**
+	 * A page of the cases a manager runs that have events which failed for
+	 * good and nobody cleared, in ID order after a given case (keyset
+	 * pagination: the scope applies before the page is cut).
+	 *
+	 * @param int $manager Manager, 0 for every case.
+	 * @param int $after   Last case ID of the previous page, 0 for the first.
+	 * @param int $limit   Page size.
+	 * @return int[]
+	 */
+	public function cases_with_failed( int $manager, int $after = 0, int $limit = self::PAGE ): array {
+		return array_map(
+			'intval',
+			$this->db->get_col(
+				$this->db->prepare(
+					"SELECT DISTINCT e.case_id FROM %i e INNER JOIN %i c ON c.id = e.case_id
+					  WHERE e.status = 'failed' AND e.case_id > %d AND ( %d = 0 OR c.manager_id = %d )
+					  ORDER BY e.case_id LIMIT %d",
+					Schema::table( 'events' ),
+					Schema::table( 'cases' ),
+					$after,
+					$manager,
+					$manager,
+					$limit
+				)
+			)
+		);
+	}
+
+	/**
+	 * Clear the failed events of a case: the warning about them goes away.
+	 * The mail log of the case still shows each failed send.
+	 *
+	 * @param int $case_id Case.
+	 * @return int Events cleared.
+	 */
+	public function dismiss_failed( int $case_id ): int {
+		return max( 0, Db::write( $this->db, "UPDATE %i SET status = 'dismissed' WHERE status = 'failed' AND case_id = %d", Schema::table( 'events' ), $case_id ) );
 	}
 
 	/**

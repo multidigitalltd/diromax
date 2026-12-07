@@ -348,15 +348,15 @@ final class Admin {
 			$notices[] = array( 'info', __( 'קוד במייל בכל כניסה מובנה בתוסף. אפשר להשבית את Two Factor או את האימות הדו-שלבי של All-In-One Security, כדי שלא יתבקשו שני אימותים.', 'diromax-portal' ) );
 		}
 
-		$failed = $this->app->events->failed_count();
+		$failed = $this->app->events->failed_count( $this->app->policy->can_manage_all( $user ) ? 0 : $user, $this->app->notifier->failed_since() );
 
 		if ( $failed > 0 ) {
 			$notices[] = array(
 				'warning',
 				1 === $failed
-					? __( 'עדכון אחד ללקוח לא נשלח אחרי שלושה ניסיונות. כדאי לבדוק את הגדרות המייל של האתר.', 'diromax-portal' )
+					? __( 'עדכון אחד ללקוח לא נשלח אחרי שלושה ניסיונות. כדאי לבדוק את הגדרות המייל של האתר. אחרי הבדיקה מנקים את ההתראה בלוח הבקרה, בכרטיס „מיילים שלא נשלחו”.', 'diromax-portal' )
 					/* translators: %d: number of notifications. */
-					: sprintf( __( '%d עדכונים ללקוחות לא נשלחו אחרי שלושה ניסיונות. כדאי לבדוק את הגדרות המייל של האתר.', 'diromax-portal' ), $failed ),
+					: sprintf( __( '%d עדכונים ללקוחות לא נשלחו אחרי שלושה ניסיונות. כדאי לבדוק את הגדרות המייל של האתר. אחרי הבדיקה מנקים את ההתראה בלוח הבקרה, בכרטיס „מיילים שלא נשלחו”.', 'diromax-portal' ), $failed ),
 			);
 		}
 
