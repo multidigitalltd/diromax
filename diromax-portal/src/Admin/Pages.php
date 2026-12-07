@@ -57,6 +57,16 @@ final class Pages {
 	public const TABS = array( 'overview', 'tasks', 'meetings', 'details', 'schedule', 'visits', 'members', 'budget', 'finance', 'plan', 'quotes', 'decisions', 'updates', 'photos', 'messages', 'documents', 'log' );
 
 	/**
+	 * Tabs shown under one tab of the bar (spec 28): the money of a case is
+	 * one "כספים" tab, with its parts in a second row. The parts keep their
+	 * own addresses (?tab=budget and so on), so links and forms still land
+	 * on them.
+	 */
+	public const GROUPS = array(
+		'finance' => array( 'finance', 'budget', 'plan', 'quotes' ),
+	);
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Plugin $app Object graph.
@@ -385,12 +395,15 @@ final class Pages {
 	 */
 	public function case_data( CaseRecord $client_case, int $user, string $tab ): array {
 		$tab = in_array( $tab, self::TABS, true ) ? $tab : 'overview';
+		$top = self::top_tab( $tab );
 
 		return array_merge(
 			array(
 				'case'      => $client_case,
 				'tab'       => $tab,
-				'tabs'      => self::tab_labels(),
+				'top'       => $top,
+				'tabs'      => self::bar_labels(),
+				'subtabs'   => isset( self::GROUPS[ $top ] ) ? array_intersect_key( self::part_labels(), array_flip( self::GROUPS[ $top ] ) ) : array(),
 				'flash'     => Flash::take(),
 				'portal'    => Router::case_url( $client_case ),
 				'manager'   => get_userdata( $client_case->manager_id ),
@@ -398,7 +411,7 @@ final class Pages {
 				'can_all'   => $this->app->policy->can_manage_all( $user ),
 				'can_purge' => $this->app->policy->can_delete_case( $user, $client_case ),
 				'steps'     => CaseView::stages( $client_case, $this->app->clock->today() ),
-				'counts'    => $this->tab_counts( $client_case ),
+				'counts'    => self::bar_counts( $this->tab_counts( $client_case ) ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: opens the add form.
 				'adding'    => isset( $_GET['add'] ),
 			),
@@ -713,6 +726,62 @@ final class Pages {
 			'messages'  => __( 'הודעות', 'diromax-portal' ),
 			'documents' => __( 'הסכם ומסמכים', 'diromax-portal' ),
 			'log'       => __( 'יומן', 'diromax-portal' ),
+		);
+	}
+
+	/**
+	 * The tab of the bar a tab is shown under.
+	 *
+	 * @param string $tab Tab.
+	 * @return string
+	 */
+	public static function top_tab( string $tab ): string {
+		foreach ( self::GROUPS as $top => $parts ) {
+			if ( in_array( $tab, $parts, true ) ) {
+				return $top;
+			}
+		}
+
+		return $tab;
+	}
+
+	/**
+	 * The bar: every tab that is not a part of another.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function bar_labels(): array {
+		$parts = array_diff( array_merge( ...array_values( self::GROUPS ) ), array_keys( self::GROUPS ) );
+
+		return array_diff_key( self::tab_labels(), array_flip( $parts ) );
+	}
+
+	/**
+	 * Badge counts with each group's tab summing its parts, for the bar.
+	 * The parts keep their own counts, for the second row.
+	 *
+	 * @param array<string, int> $counts Counts per tab.
+	 * @return array<string, int> Counts per tab, and per group under "group:" keys.
+	 */
+	private static function bar_counts( array $counts ): array {
+		foreach ( self::GROUPS as $top => $parts ) {
+			$counts[ 'group:' . $top ] = array_sum( array_intersect_key( $counts, array_flip( $parts ) ) );
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * Labels of the parts in a group's second row: the group's own tab is its first part.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function part_labels(): array {
+		return array(
+			'finance' => __( 'תנועות', 'diromax-portal' ),
+			'budget'  => __( 'תקציב', 'diromax-portal' ),
+			'plan'    => __( 'תוכנית תשלומים', 'diromax-portal' ),
+			'quotes'  => __( 'הצעות מחיר', 'diromax-portal' ),
 		);
 	}
 

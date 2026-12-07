@@ -13,6 +13,7 @@ use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\Logger;
 use Diromax\Portal\Plugin;
 use Diromax\Portal\Portal\Router;
+use Diromax\Portal\Security\Capabilities;
 use Diromax\Portal\Security\RateLimiter;
 use WP_Error;
 
@@ -81,7 +82,22 @@ final class LoginService {
 
 		$user = is_email( $email ) ? get_user_by( 'email', $email ) : false;
 
-		if ( ! $user || ! $this->eligible( (int) $user->ID ) ) {
+		if ( ! $user ) {
+			return;
+		}
+
+		// Staff never sign in with a link: their accounts see every case. They are emailed the way in (spec 28.1).
+		if ( user_can( $user, Capabilities::MANAGE_CASES ) ) {
+			$user_id = (int) $user->ID;
+			$this->defer(
+				function () use ( $user_id ): void {
+					$this->app->notifier->send_staff_sign_in( $user_id, wp_login_url( Router::manage_url() ) );
+				}
+			);
+			return;
+		}
+
+		if ( ! $this->eligible( (int) $user->ID ) ) {
 			return;
 		}
 

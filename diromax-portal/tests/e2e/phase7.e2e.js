@@ -57,7 +57,7 @@ async function submit(page, selector) {
   watch(page);
   const caseUrl = BASE + '/portal/manage/case/1/';
   await page.goto(caseUrl + '?tab=plan');
-  check('the case has a payment plan tab, with the form open', (await page.locator('.dxa-tabs .nav-tab', { hasText: 'תוכנית תשלומים' }).count()) === 1 && await page.locator('#form-plan').evaluate(e => e.open));
+  check('the payment plan is a part of the money tab, with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('תוכנית תשלומים') && await page.locator('#form-plan').evaluate(e => e.open));
   check('the summary shows the base: the budget total', (await page.textContent('.dxa-plan-sum')).includes('סך התקציב') && (await page.textContent('.dxa-plan-sum')).includes('₪'));
   await axe(page, 'plan tab, empty');
 
@@ -96,7 +96,7 @@ async function submit(page, selector) {
   check('marking the stage done makes a draft, and says so', (await page.textContent('.notice-success')).includes('נוצרה 1 טיוטה של דרישת תשלום'));
   await page.goto(caseUrl + '?tab=plan');
   const draft = page.locator('.dxa-plan-draft').first();
-  check('the draft waits for approval, with its amount', (await draft.textContent()).includes('תשלום עם המסירה') && (await draft.locator('input[name="amount"]').inputValue()) === '15000' && (await page.textContent('.dxa-tabs .nav-tab:has-text("תוכנית תשלומים")')).includes('1'));
+  check('the draft waits for approval, with its amount', (await draft.textContent()).includes('תשלום עם המסירה') && (await draft.locator('input[name="amount"]').inputValue()) === '15000' && (await page.textContent('.dxa-subtabs a:has-text("תוכנית תשלומים")')).includes('1') && Number(await page.textContent('.dxa-tabs .nav-tab:has-text("כספים") .dxa-tabs__n')) >= 1);
   await axe(page, 'plan tab with a draft');
 
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });

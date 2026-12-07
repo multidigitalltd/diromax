@@ -512,6 +512,35 @@ final class MailRenderer {
 	}
 
 	/**
+	 * Where staff sign in, for a staff member who asked the client sign-in
+	 * for a link.
+	 *
+	 * @param string $name Recipient's name.
+	 * @param string $url  The staff sign-in.
+	 * @return MailMessage
+	 */
+	public function staff_sign_in( string $name, string $url ): MailMessage {
+		$view = $this->base(
+			null,
+			array(
+				'preheader' => __( 'צוות נכנס עם סיסמה וקוד, לא עם קישור.', 'diromax-portal' ),
+				'eyebrow'   => __( 'אזור הניהול', 'diromax-portal' ),
+				'headline'  => __( 'כניסת צוות', 'diromax-portal' ),
+				'greeting'  => $name,
+				'intro'     => __( 'ביקשת קישור כניסה בעמוד הכניסה של הלקוחות. החשבון שלך הוא חשבון צוות, שרואה את כל התיקים, ולכן הוא נכנס בכניסת הצוות: עם הסיסמה שלך ועם קוד חד-פעמי שנשלח למייל. הכפתור למטה מוביל לשם.', 'diromax-portal' ),
+				'body'      => 'notice',
+				'notice'    => __( 'שכחת את הסיסמה? במסך כניסת הצוות לוחצים "שכחת את הסיסמה?". לא ביקשת להיכנס? אפשר להתעלם מהמייל הזה.', 'diromax-portal' ),
+				'cta'       => array(
+					'label' => __( 'לכניסת הצוות', 'diromax-portal' ),
+					'url'   => $url,
+				),
+			)
+		);
+
+		return $this->message( __( 'כניסת צוות לאזור הניהול · דירומקס', 'diromax-portal' ), $view );
+	}
+
+	/**
 	 * The invitation email.
 	 *
 	 * @param string     $name Recipient's name.

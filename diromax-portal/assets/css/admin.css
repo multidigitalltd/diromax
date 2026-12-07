@@ -159,6 +159,10 @@
 .dxa-screen .wrap.dxa .dxa-tabs .nav-tab:hover { color: var(--a-ink); background: var(--a-blue-tint); }
 .dxa-screen .wrap.dxa .dxa-tabs .nav-tab-active,
 .dxa-screen .wrap.dxa .dxa-tabs .nav-tab-active:hover { color: var(--a-ink); background: transparent; box-shadow: inset 0 -4px 0 var(--a-orange); }
+.dxa-screen .wrap.dxa .dxa-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: -12px 0 20px; }
+.dxa-screen .wrap.dxa .dxa-subtabs__item { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 16px; border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-white); color: var(--a-body); font-size: 14px; font-weight: 600; text-decoration: none; }
+.dxa-screen .wrap.dxa .dxa-subtabs__item:hover { border-color: var(--a-ink); color: var(--a-ink); }
+.dxa-screen .wrap.dxa .dxa-subtabs__item[aria-current="page"] { border-color: var(--a-ink); background: var(--a-ink); color: var(--a-white); }
 .dxa-tabs__n { min-width: 20px; padding: 2px 6px; background: var(--a-blue); color: var(--a-white); font-family: var(--a-font-num); font-size: 11px; font-weight: 800; text-align: center; }
 
 /* ---------- KPI tiles ---------- */

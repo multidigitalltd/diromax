@@ -40,7 +40,7 @@ async function submit(page, selector) {
   watch(page);
   const caseUrl = BASE + '/portal/manage/case/1/';
   await page.goto(caseUrl + '?tab=quotes');
-  check('the case has a quotes tab, with the form open', (await page.locator('.dxa-tabs .nav-tab', { hasText: 'הצעות מחיר' }).count()) === 1 && await page.locator('#form-quote').evaluate(e => e.open));
+  check('quotes are a part of the money tab, with the form open', (await page.locator('.dxa-tabs .nav-tab[aria-current="true"]').textContent()).includes('כספים') && (await page.locator('.dxa-subtabs [aria-current="page"]').textContent()).includes('הצעות מחיר') && await page.locator('#form-quote').evaluate(e => e.open));
   await axe(page, 'quotes tab, empty');
 
   await page.fill('#dxa-quote-title', 'מודד מוסמך');

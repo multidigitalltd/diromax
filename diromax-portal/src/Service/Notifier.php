@@ -208,6 +208,26 @@ final class Notifier {
 	}
 
 	/**
+	 * Tell a staff member who asked the client sign-in for a link where staff
+	 * sign in: with a password and a code, not a link (spec 28.1).
+	 *
+	 * @param int    $user_id Staff member.
+	 * @param string $url     The staff sign-in.
+	 * @return bool
+	 */
+	public function send_staff_sign_in( int $user_id, string $url ): bool {
+		$user = get_userdata( $user_id );
+
+		if ( ! $user ) {
+			return false;
+		}
+
+		$message = $this->app->renderer->staff_sign_in( (string) $user->display_name, $url );
+
+		return $this->send_logged( null, $user_id, (string) $user->user_email, 'login', $message, null );
+	}
+
+	/**
 	 * Email an invitation.
 	 *
 	 * @param int        $user_id User.

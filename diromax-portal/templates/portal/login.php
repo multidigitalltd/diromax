@@ -135,6 +135,11 @@ $signed_out = isset( $_GET['out'] );
 					<button type="submit" class="dxp-btn dxp-btn--ink"><?php esc_html_e( 'כניסה', 'diromax-portal' ); ?></button>
 				</form>
 			</details>
+
+			<p class="dxp-staff">
+				<?php esc_html_e( 'צוות דירומקס נכנס עם סיסמה וקוד, לא עם קישור:', 'diromax-portal' ); ?>
+				<a href="<?php echo esc_url( wp_login_url( Router::manage_url() ) ); ?>"><?php esc_html_e( 'כניסת צוות', 'diromax-portal' ); ?></a>
+			</p>
 		<?php endif; ?>
 	</div>
 </section>

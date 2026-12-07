@@ -232,7 +232,7 @@ final class QuotesTest extends PortalTestCase {
 		[ $case, $manager, $client, $id, $quotes ] = $this->sent();
 		wp_set_current_user( $manager );
 		$pages = new Pages( $this->app );
-		$this->assertSame( array( 'quotes', 1, 'הצעות מחיר' ), array( $pages->case_data( $case, $manager, 'quotes' )['tab'], $pages->case_data( $case, $manager, 'quotes' )['counts']['quotes'], $pages->case_data( $case, $manager, 'quotes' )['tabs']['quotes'] ) );
+		$this->assertSame( array( 'quotes', 1, 'הצעות מחיר' ), array( $pages->case_data( $case, $manager, 'quotes' )['tab'], $pages->case_data( $case, $manager, 'quotes' )['counts']['quotes'], $pages->case_data( $case, $manager, 'quotes' )['subtabs']['quotes'] ) );
 
 		$this->assertTrue( ( new QuoteService( $this->app ) )->choose( $case, $id, $quotes[0], $client, '', true ) );
 		$this->assertSame( 1, $this->app->quotes->count_waiting( $case->id ), 'Chosen, not yet recorded: waits on the manager.' );
