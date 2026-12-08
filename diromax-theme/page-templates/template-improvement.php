@@ -1,6 +1,8 @@
 <?php
 /**
- * Template Name: דירומקס — ניהול השבחת נכסים
+ * Template Name: דירומקס — השבחת נכסים
+ *
+ * The home page of the design, for a page other than the front page.
  *
  * @package Diromax
  */
@@ -10,5 +12,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 get_header();
-get_template_part( 'template-parts/page-improvement' );
+get_template_part( 'template-parts/home' );
 get_footer();

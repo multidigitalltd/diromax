@@ -1,6 +1,10 @@
 /**
- * First-visit privacy notice (Multi Digital standard 15.5).
+ * Diromax: what the site adds to the design's own script (diromax.js).
  *
+ * 1. First-visit privacy notice (Multi Digital standard 15.5).
+ * 2. Focus in the full-screen mobile menu (docs/design-v4/build-notes.md §12).
+ *
+ * 1. Privacy notice.
  * Shows the notice when this browser has not acknowledged the current policy
  * version in the last 12 months. The choice lives in localStorage only. The
  * footer's "privacy settings" button reopens it with focus inside; Escape or
@@ -12,6 +16,49 @@
 	var KEY = 'dx_privacy';
 	var YEAR = 365 * 24 * 60 * 60 * 1000;
 	var box = document.querySelector( '[data-dx-privacy]' );
+
+	/*
+	 * 2. Mobile menu. diromax.js opens and closes it by toggling the class
+	 * dx-menu on <html>; this follows that class. While the menu is open,
+	 * focus moves into it and the page behind is inert; on close, focus that
+	 * was inside the menu returns to the menu button.
+	 */
+	( function menuFocus() {
+		var root = document.documentElement;
+		var menu = document.getElementById( 'dx-mnav' );
+		var button = document.querySelector( '.mb' );
+		var wasOpen = false;
+
+		if ( ! menu || ! button || ! window.MutationObserver ) {
+			return;
+		}
+
+		function behind() {
+			return Array.prototype.slice.call( document.querySelectorAll( 'main, footer.foot, .wa, .dock, .dx-privacy, .dx-skip' ) );
+		}
+
+		new MutationObserver( function () {
+			var open = root.classList.contains( 'dx-menu' );
+
+			if ( open === wasOpen ) {
+				return;
+			}
+			wasOpen = open;
+
+			behind().forEach( function ( el ) {
+				el.inert = open;
+			} );
+
+			if ( open ) {
+				var first = menu.querySelector( 'a' );
+				if ( first ) {
+					first.focus();
+				}
+			} else if ( menu.contains( document.activeElement ) ) {
+				button.focus();
+			}
+		} ).observe( root, { attributes: true, attributeFilter: [ 'class' ] } );
+	}() );
 
 	if ( ! box ) {
 		return;

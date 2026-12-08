@@ -6,7 +6,7 @@
  * - Nothing loads on a page that does not need it.
  * - No third-party host: fonts are self-hosted, so there is no external request.
  * - Minified files are served in production, sources when SCRIPT_DEBUG is on.
- * - Scripts are deferred; the stylesheet is the only render-blocking resource.
+ * - Scripts are deferred; the stylesheets are the only render-blocking resources.
  *
  * @package Diromax
  */
@@ -61,7 +61,8 @@ function dx_asset_version( $min_relative, $src_relative ) {
  * @return bool
  */
 function dx_needs_block_styles() {
-	if ( ! is_singular() ) {
+	// The designed pages never print editor content, and the block CSS would restyle a, button and img there.
+	if ( ! is_singular() || is_front_page() || ( 'other' !== dx_current_view() && ! is_singular( 'post' ) ) ) {
 		return false;
 	}
 
@@ -71,11 +72,8 @@ function dx_needs_block_styles() {
 }
 
 /**
- * Does the current request render a lead form?
- *
- * Exactly three views do. This checks the templates directly rather than
- * dx_current_view(), whose 'improve' value is also the catch-all fallback for
- * every ordinary page — which would pull the script onto pages with no form.
+ * Does the current request render a lead form? The home page (and a page on
+ * its template) and the contact page do.
  *
  * @return bool
  */
@@ -90,41 +88,39 @@ function dx_needs_lead_script() {
 /**
  * Front-end styles and scripts.
  *
+ * The design's own diromax.css and diromax.js are served exactly as
+ * delivered (docs/design-v4/build-notes.md §9): the stylesheet in <head>,
+ * the script deferred. style.css holds only what the design did not cover
+ * (skip link, form error line, privacy notice, legal line, admin bar, text
+ * pages).
+ *
  * @return void
  */
 function dx_enqueue_assets() {
-	// --- Stylesheet -------------------------------------------------------
-	wp_enqueue_style(
-		'dx-style',
-		dx_asset_url( 'style.min.css', 'style.css' ),
-		array(),
-		dx_asset_version( 'style.min.css', 'style.css' )
-	);
+	wp_enqueue_style( 'dx-design', DX_URI . '/assets/css/diromax.css', array(), dx_asset_version( 'assets/css/diromax.css', 'assets/css/diromax.css' ) );
+	wp_enqueue_style( 'dx-style', dx_asset_url( 'style.min.css', 'style.css' ), array( 'dx-design' ), dx_asset_version( 'style.min.css', 'style.css' ) );
 
 	// A child theme's own style.css still loads, layered on top.
 	if ( is_child_theme() ) {
 		wp_enqueue_style( 'dx-child-style', get_stylesheet_uri(), array( 'dx-style' ), DX_VERSION );
 	}
 
-	// --- Scripts ----------------------------------------------------------
-	if ( dx_a11y_enabled() ) {
-		wp_enqueue_script(
-			'dx-a11y',
-			dx_asset_url( 'assets/js/a11y.min.js', 'assets/js/a11y.js' ),
-			array(),
-			dx_asset_version( 'assets/js/a11y.min.js', 'assets/js/a11y.js' ),
-			array(
-				'in_footer' => true,
-				'strategy'  => 'defer',
-			)
-		);
-	}
+	wp_enqueue_script(
+		'dx-design',
+		DX_URI . '/assets/js/diromax.js',
+		array(),
+		dx_asset_version( 'assets/js/diromax.js', 'assets/js/diromax.js' ),
+		array(
+			'in_footer' => false,
+			'strategy'  => 'defer',
+		)
+	);
 
 	if ( dx_needs_lead_script() ) {
 		wp_enqueue_script(
 			'dx-forms',
 			dx_asset_url( 'assets/js/forms.min.js', 'assets/js/forms.js' ),
-			array(),
+			array( 'dx-design' ),
 			dx_asset_version( 'assets/js/forms.min.js', 'assets/js/forms.js' ),
 			array(
 				'in_footer' => true,
@@ -133,7 +129,7 @@ function dx_enqueue_assets() {
 		);
 
 		/*
-		 * Only endpoints and strings — no nonce here on purpose. Under a full-page
+		 * Only endpoints and strings, no nonce here on purpose. Under a full-page
 		 * cache (LiteSpeed, WP Rocket, Cloudflare) a printed nonce eventually goes
 		 * stale, so the script pulls a fresh one from the REST route on first use.
 		 */
@@ -141,17 +137,9 @@ function dx_enqueue_assets() {
 			'dx-forms',
 			'window.dxForms=' . wp_json_encode(
 				array(
-					'submit'  => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-					'nonce'   => esc_url_raw( rest_url( 'diromax/v1/nonce' ) ),
-					'strings' => array(
-						'sending'    => __( 'שולח…', 'diromax' ),
-						'error'      => __( 'משהו לא עבד. אפשר להתקשר אלינו ישירות.', 'diromax' ),
-						// The confirmation copy is editable under "תוכן האתר".
-						'thanksTtl'  => (string) dx_content( 'form.ok_light_h' ),
-						'thanksTxt'  => (string) dx_content( 'form.ok_light_p' ),
-						'thanksTtl2' => (string) dx_content( 'form.ok_blue_h' ),
-						'thanksTxt2' => (string) dx_content( 'form.ok_blue_p' ),
-					),
+					'submit' => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
+					'nonce'  => esc_url_raw( rest_url( 'diromax/v1/nonce' ) ),
+					'error'  => __( 'משהו לא עבד. אפשר לנסות שוב או להתקשר אלינו.', 'diromax' ),
 				)
 			) . ';',
 			'before'
@@ -161,21 +149,45 @@ function dx_enqueue_assets() {
 add_action( 'wp_enqueue_scripts', 'dx_enqueue_assets' );
 
 /**
- * Preload the two fonts that paint above the fold, so the LCP heading does not
- * wait for the stylesheet to discover them.
+ * Head extras of the design: theme colour and the icons made from the new
+ * mark. A site icon set in the Customizer replaces the icons.
+ *
+ * @return void
+ */
+function dx_head_meta() {
+	echo '<meta name="theme-color" content="#1d3a8f">' . "\n";
+
+	if ( has_site_icon() ) {
+		return;
+	}
+
+	printf( '<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url( dx_img( 'favicon.svg' ) ) );
+	printf( '<link rel="icon" href="%s" sizes="32x32" type="image/png">' . "\n", esc_url( dx_img( 'favicon-32.png' ) ) );
+	printf( '<link rel="apple-touch-icon" href="%s">' . "\n", esc_url( dx_img( 'apple-touch-icon-180.png' ) ) );
+}
+add_action( 'wp_head', 'dx_head_meta', 1 );
+
+/**
+ * Preload the two fonts that paint above the fold (docs/design-v4/build-notes.md §9), so the
+ * first heading does not wait for the stylesheet to discover them.
  *
  * @return void
  */
 function dx_preload_fonts() {
 	$fonts = array(
-		DX_URI . '/assets/fonts/heebo-hebrew.woff2'     => 'font/woff2',
-		DX_URI . '/assets/fonts/anomalia-bold-aaa.woff' => 'font/woff',
+		'anomalia-bold-aaa.woff'        => 'font/woff',
+		'ploni-round-regular-aaa.woff2' => 'font/woff2',
 	);
 
-	foreach ( $fonts as $url => $type ) {
+	foreach ( $fonts as $file => $type ) {
+		// The commercial fonts are not in the public repository; a copy without them preloads nothing.
+		if ( ! is_readable( DX_DIR . '/assets/fonts/' . $file ) ) {
+			continue;
+		}
+
 		printf(
 			'<link rel="preload" href="%1$s" as="font" type="%2$s" crossorigin>' . "\n",
-			esc_url( $url ),
+			esc_url( DX_URI . '/assets/fonts/' . $file ),
 			esc_attr( $type )
 		);
 	}
@@ -253,8 +265,9 @@ add_action( 'wp', 'dx_drop_global_styles' );
 add_filter( 'should_load_separate_core_block_assets', '__return_true' );
 
 /**
- * The design is right-to-left whatever the site locale is set to, so the
- * document direction is stated explicitly when the locale did not supply one.
+ * The site is Hebrew and right-to-left whatever the site locale is set to
+ * (the design's <html lang="he" dir="rtl">), so both are stated when the
+ * locale did not supply them.
  *
  * Front end only: wp-admin renders through language_attributes() as well, and
  * flipping it there would put an English admin into RTL without the matching
@@ -264,7 +277,15 @@ add_filter( 'should_load_separate_core_block_assets', '__return_true' );
  * @return string
  */
 function dx_force_rtl_attributes( $output ) {
-	if ( ! is_admin() && false === strpos( $output, 'dir=' ) ) {
+	if ( is_admin() ) {
+		return $output;
+	}
+
+	if ( ! str_starts_with( get_locale(), 'he' ) ) {
+		$output = (string) preg_replace( '/lang="[^"]*"/', 'lang="he"', $output );
+	}
+
+	if ( false === strpos( $output, 'dir=' ) ) {
 		$output .= ' dir="rtl"';
 	}
 

@@ -12,12 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DX_VERSION', '2.2.4' );
+define( 'DX_VERSION', '3.0.0' );
 define( 'DX_DIR', get_template_directory() );
 define( 'DX_URI', get_template_directory_uri() );
 
 require_once DX_DIR . '/inc/helpers.php';
-require_once DX_DIR . '/inc/content.php';
+require_once DX_DIR . '/inc/template-tags.php';
+require_once DX_DIR . '/inc/faq-items.php';
 require_once DX_DIR . '/inc/assets.php';
 require_once DX_DIR . '/inc/accessibility.php';
 require_once DX_DIR . '/inc/seo.php';
@@ -26,12 +27,6 @@ require_once DX_DIR . '/inc/turnstile.php';
 require_once DX_DIR . '/inc/privacy.php';
 require_once DX_DIR . '/inc/leads.php';
 require_once DX_DIR . '/inc/leads-crm.php';
-require_once DX_DIR . '/inc/projects.php';
-
-if ( is_admin() ) {
-	// Content editor is an admin-only screen; never parsed on a front-end request.
-	require_once DX_DIR . '/inc/content-admin.php';
-}
 
 /**
  * Theme support and registrations.
@@ -45,10 +40,12 @@ function dx_setup() {
 	add_theme_support( 'post-thumbnails' );
 	add_theme_support( 'automatic-feed-links' );
 	add_theme_support( 'responsive-embeds' );
+	// Used only as the sharing image; the header and footer logo is the design's own SVG.
 	add_theme_support(
 		'custom-logo',
 		array(
-			'height'      => 46,
+			'height'      => 630,
+			'width'       => 1200,
 			'flex-width'  => true,
 			'flex-height' => true,
 		)
@@ -58,17 +55,15 @@ function dx_setup() {
 		array( 'search-form', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' )
 	);
 
+	/*
+	 * The header menu is fixed in code, as in the design (docs/design-v4/build-notes.md §6).
+	 * A "footer" menu adds links to the legal line at the bottom.
+	 */
 	register_nav_menus(
 		array(
-			'primary' => __( 'תפריט ראשי', 'diromax' ),
-			'footer'  => __( 'תפריט פוטר', 'diromax' ),
+			'footer' => __( 'קישורים בשורה התחתונה של הפוטר', 'diromax' ),
 		)
 	);
-
-	// Only the sizes the templates actually request — no orphan derivatives on upload.
-	add_image_size( 'dx-hero', 900, 1200, true );
-	add_image_size( 'dx-square', 800, 800, true );
-	add_image_size( 'dx-card', 800, 500, true );
 }
 add_action( 'after_setup_theme', 'dx_setup' );
 
@@ -108,7 +103,7 @@ function dx_body_class( $classes ) {
 add_filter( 'body_class', 'dx_body_class' );
 
 /**
- * Archive listings use the article card grid, 12 per page.
+ * Article listings: 12 per page, two rounds of the design's pattern of six.
  *
  * @param WP_Query $query Query object.
  * @return void

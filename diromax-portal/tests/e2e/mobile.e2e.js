@@ -57,7 +57,7 @@ async function sweep(browser, label, state, urls) {
   const caseUrl = new URL(cp.url()).pathname;
   await c.close();
 
-  await sweep(browser, 'site', null, ['/', '/portal/login/', '/no-such-page/']);
+  await sweep(browser, 'site', null, ['/', '/tivuch/', '/faq/', '/contact/', '/articles/', '/portal/login/', '/no-such-page/']);
   await sweep(browser, 'client portal', client, ['', 'finance', 'schedule', 'visits', 'quotes', 'documents', 'decisions', 'photos', 'messages'].map(t => caseUrl + (t ? '?tab=' + t : '')).concat(['/portal/account/']));
   await sweep(browser, 'manager app', staff, ['/portal/manage/', '/portal/manage/cases/', '/portal/manage/board/', '/portal/manage/new/'].concat(['', 'details', 'members', 'budget', 'finance', 'plan', 'schedule', 'documents', 'updates', 'decisions', 'photos', 'messages', 'meetings', 'visits', 'quotes', 'tasks', 'log'].map(t => '/portal/manage/case/1/' + (t ? '?tab=' + t : ''))));
 

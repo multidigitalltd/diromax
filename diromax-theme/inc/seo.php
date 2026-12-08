@@ -48,12 +48,13 @@ function dx_meta_description() {
 		}
 	}
 
+	// The designed pages: the description of each reference page (Diromax v4).
 	$per_view = array(
-		'improve'  => __( 'ניהול השבחת נכסים מא׳ עד ת׳: בדיקת זכויות בנייה, תכנון, החתמת שכנים, היתר, ניהול ביצוע ומכירה בשווי החדש.', 'diromax' ),
-		'broker'   => __( 'תיווך נכסים בעין של יזם — מכירה, איתור נכס לקנייה והשבחה לפני מכירה.', 'diromax' ),
-		'faq'      => __( 'שאלות ותשובות על השבחת נכסים: זכויות בנייה, פיצול, חריגות, לוחות זמנים ועלויות.', 'diromax' ),
-		'articles' => __( 'מאמרים על זכויות בנייה, פיצול דירות, החתמת שכנים והיתרי בנייה.', 'diromax' ),
-		'contact'  => __( 'בדיקת פוטנציאל השבחה לנכס שלך — ללא עלות וללא התחייבות.', 'diromax' ),
+		'improve'  => __( 'אנחנו בודקים מה מותר לבנות על הנכס שלך, מוציאים היתר, מנהלים את הביצוע — ומוכרים בשווי החדש.', 'diromax' ),
+		'broker'   => __( 'אנחנו מוכרים וקונים נכסים כל יום — ובודקים אותם בעין של יזם.', 'diromax' ),
+		'faq'      => __( 'כל מה שבעל נכס צריך לדעת לפני שמתחילים.', 'diromax' ),
+		'articles' => __( 'איך חושבים על נכס שיש לו עוד מה לתת.', 'diromax' ),
+		'contact'  => __( 'ספר לנו איפה הנכס ומה מצבו, ונחזור אליך עם תמונת מצב ראשונית — ללא עלות וללא התחייבות.', 'diromax' ),
 	);
 
 	$view = dx_current_view();
@@ -62,32 +63,15 @@ function dx_meta_description() {
 }
 
 /**
- * Best available sharing image for the current view.
+ * Sharing image for the current view: the post's own image, or the logo the
+ * client set in the Customizer. No sharing image was designed (OPEN-ITEMS
+ * #14) and the old brand kit carries the previous logo, so otherwise none.
  *
- * @return string
+ * @return string URL, or an empty string.
  */
 function dx_social_image() {
 	if ( is_singular() && has_post_thumbnail() ) {
 		$src = wp_get_attachment_image_src( (int) get_post_thumbnail_id(), 'full' );
-
-		if ( $src ) {
-			return $src[0];
-		}
-	}
-
-	// A post without its own image still shares the configured default.
-	$default = dx_default_thumb_id();
-	if ( is_singular( 'post' ) && $default ) {
-		$src = wp_get_attachment_image_src( $default, 'full' );
-
-		if ( $src ) {
-			return $src[0];
-		}
-	}
-
-	$hero = (int) get_theme_mod( 'dx_hero_image' );
-	if ( $hero ) {
-		$src = wp_get_attachment_image_src( $hero, 'full' );
 
 		if ( $src ) {
 			return $src[0];
@@ -103,8 +87,47 @@ function dx_social_image() {
 		}
 	}
 
-	return DX_URI . '/assets/img/logo.jpg';
+	return '';
 }
+
+/**
+ * Document title as in the design: "דירומקס · תיווך". The five designed pages
+ * use their menu name; any other page its own title.
+ *
+ * @param array<string,string> $parts Title parts.
+ * @return array<string,string>
+ */
+function dx_document_title_parts( $parts ) {
+	if ( dx_seo_plugin_active() || is_404() || is_search() ) {
+		return $parts;
+	}
+
+	$names = array(
+		'improve'  => __( 'ניהול השבחת נכסים', 'diromax' ),
+		'broker'   => __( 'תיווך', 'diromax' ),
+		'faq'      => __( 'שאלות ותשובות', 'diromax' ),
+		'articles' => __( 'מאמרים', 'diromax' ),
+		'contact'  => __( 'צור קשר', 'diromax' ),
+	);
+	$view  = dx_current_view();
+	$title = isset( $names[ $view ] ) && ! is_singular( 'post' ) && ! is_archive() ? $names[ $view ] : (string) ( $parts['title'] ?? '' );
+
+	return array(
+		'site'  => get_bloginfo( 'name' ),
+		'title' => $title,
+	);
+}
+add_filter( 'document_title_parts', 'dx_document_title_parts' );
+
+/**
+ * The design separates the parts with a middle dot.
+ *
+ * @return string
+ */
+function dx_document_title_separator() {
+	return '·';
+}
+add_filter( 'document_title_separator', 'dx_document_title_separator' );
 
 /**
  * Canonical-ish URL for the current view, built from the query rather than from
@@ -149,7 +172,7 @@ function dx_social_meta() {
 
 	$tags = array(
 		'og:site_name'   => get_bloginfo( 'name' ),
-		'og:locale'      => get_locale(),
+		'og:locale'      => str_starts_with( get_locale(), 'he' ) ? get_locale() : 'he_IL',
 		'og:type'        => is_singular( 'post' ) ? 'article' : 'website',
 		'og:title'       => $title,
 		'og:description' => dx_meta_description(),
@@ -171,10 +194,13 @@ function dx_social_meta() {
 		);
 	}
 
-	printf( '<meta name="twitter:card" content="summary_large_image">' . "\n" );
+	printf( '<meta name="twitter:card" content="%s">' . "\n", '' === $image ? 'summary' : 'summary_large_image' );
 	printf( '<meta name="twitter:title" content="%s">' . "\n", esc_attr( $title ) );
 	printf( '<meta name="twitter:description" content="%s">' . "\n", esc_attr( dx_meta_description() ) );
-	printf( '<meta name="twitter:image" content="%s">' . "\n", esc_url( $image ) );
+
+	if ( '' !== $image ) {
+		printf( '<meta name="twitter:image" content="%s">' . "\n", esc_url( $image ) );
+	}
 }
 add_action( 'wp_head', 'dx_social_meta', 5 );
 
@@ -190,12 +216,16 @@ function dx_schema_organization() {
 		'name'        => get_bloginfo( 'name' ),
 		'url'         => home_url( '/' ),
 		'description' => __( 'יזמות וניהול השבחת נכסים.', 'diromax' ),
-		'image'       => dx_social_image(),
-		'logo'        => dx_social_image(),
+		'logo'        => dx_img( 'favicon-512.png' ),
 	);
 
+	$image = dx_social_image();
+	if ( '' !== $image ) {
+		$schema['image'] = $image;
+	}
+
 	$phone = dx_phone_tel();
-	if ( '' !== $phone && '0540000000' !== $phone ) {
+	if ( '' !== $phone ) {
 		$schema['telephone'] = $phone;
 	}
 
@@ -205,7 +235,7 @@ function dx_schema_organization() {
 	}
 
 	$area = dx_area();
-	if ( '' !== $area && 'להשלמה' !== $area ) {
+	if ( '' !== $area ) {
 		$schema['areaServed'] = $area;
 	}
 
@@ -300,7 +330,7 @@ function dx_schema_article() {
 }
 
 /**
- * FAQ schema, built from the theme's own question list.
+ * FAQ schema, from the same questions and answers as the FAQ page.
  *
  * @return array<string,mixed>|null
  */
@@ -310,7 +340,7 @@ function dx_schema_faq() {
 	}
 
 	$entities = array();
-	foreach ( dx_faq_all() as $item ) {
+	foreach ( dx_faq_items() as $item ) {
 		$entities[] = array(
 			'@type'          => 'Question',
 			'name'           => $item['q'],

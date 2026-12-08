@@ -2,6 +2,9 @@
 /**
  * Template Name: דירומקס — מאמרים
  *
+ * The articles page of the design, for a page chosen as the articles page
+ * instead of the posts page in Settings → Reading.
+ *
  * @package Diromax
  */
 
@@ -9,65 +12,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-get_header();
-
-$dx_paged = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
-$dx_posts = new WP_Query(
+$dx_articles = new WP_Query(
 	array(
-		'post_type'              => 'post',
-		'posts_per_page'         => 12,
-		'paged'                  => $dx_paged,
-		'ignore_sticky_posts'    => true,
-		'update_post_meta_cache' => false,
+		'post_type'           => 'post',
+		'post_status'         => 'publish',
+		'posts_per_page'      => 12,
+		'paged'               => max( 1, (int) get_query_var( 'paged' ) ),
+		'ignore_sticky_posts' => true,
 	)
 );
-?>
 
-<section class="dx-section" aria-labelledby="dx-articles-title">
-	<div class="dx-wrap dx-pad-sm">
-		<?php dx_eyebrow( dx_content( 'articles.eyebrow' ), 'teal', 'dx-eyebrow--page' ); ?>
-		<h1 class="dx-h1--page dx-mw-24" id="dx-articles-title"><?php dx_the_lines( 'articles.title' ); ?></h1>
-	</div>
-</section>
-
-<section class="dx-section">
-	<div class="dx-wrap dx-pad-xs">
-		<?php if ( $dx_posts->have_posts() ) : ?>
-
-			<div class="dx-articles">
-				<?php
-				while ( $dx_posts->have_posts() ) :
-					$dx_posts->the_post();
-					get_template_part( 'template-parts/article-card' );
-				endwhile;
-				?>
-			</div>
-
-			<?php
-			$dx_pagination = paginate_links(
-				array(
-					'total'     => $dx_posts->max_num_pages,
-					'current'   => $dx_paged,
-					'prev_text' => dx_content( 'general.post_prev' ),
-					'next_text' => dx_content( 'general.post_next' ),
-				)
-			);
-
-			if ( $dx_pagination ) :
-				?>
-				<nav class="dx-pagination" aria-label="<?php esc_attr_e( 'ניווט בין עמודי המאמרים', 'diromax' ); ?>">
-					<?php echo wp_kses_post( $dx_pagination ); ?>
-				</nav>
-				<?php
-			endif;
-
-			wp_reset_postdata();
-			?>
-
-		<?php else : ?>
-			<p class="dx-intro"><?php dx_the_text( 'articles.empty' ); ?></p>
-		<?php endif; ?>
-	</div>
-</section>
-
-<?php get_footer(); ?>
+get_header();
+get_template_part( 'template-parts/articles', null, array( 'query' => $dx_articles ) );
+get_footer();

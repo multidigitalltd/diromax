@@ -113,8 +113,6 @@
 .dxc-fab:focus-visible { outline: 3px solid var(--c-orange); outline-offset: 3px; }
 .dxc-fab__n { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 26px; height: 26px; padding: 0 6px; border: 2px solid var(--c-white); border-radius: var(--c-pill); background: var(--c-orange); color: var(--c-ink); font-size: 13px; font-weight: 800; line-height: 22px; text-align: center; }
 .dxc-fab__n[hidden] { display: none; }
-/* Above the site's contact bar in the portal (theme). */
-body:has(.dx-sticky) .dxc-fab { bottom: 74px; }
 /* A field brought into view by the keyboard stays clear of the button (WCAG 2.4.11). */
 html:has(.dxc-fab) { scroll-padding-bottom: 150px; }
 

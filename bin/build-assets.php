@@ -10,10 +10,12 @@
  * Sources                                   Output
  *   diromax-theme/style.css              ->  style.min.css
  *   diromax-theme/assets/js/forms.js     ->  assets/js/forms.min.js
- *   diromax-theme/assets/js/a11y.js      ->  assets/js/a11y.min.js
- *   diromax-theme/assets/js/privacy.js   ->  assets/js/privacy.min.js
+ *   diromax-theme/assets/js/site.js      ->  assets/js/site.min.js
  *   diromax-portal/assets/css/*.css      ->  *.min.css
  *   diromax-portal/assets/js/*.js        ->  *.min.js
+ *
+ * The design's own files (assets/css/diromax.css, assets/js/diromax.js) are
+ * served exactly as delivered and are not touched here.
  *
  * The theme falls back to the sources automatically when SCRIPT_DEBUG is on or
  * when a minified file is missing, so the build is never a hard requirement.
@@ -98,13 +100,8 @@ $jobs = array(
 		'func' => 'dx_minify_js',
 	),
 	array(
-		'src'  => $theme . '/assets/js/a11y.js',
-		'dst'  => $theme . '/assets/js/a11y.min.js',
-		'func' => 'dx_minify_js',
-	),
-	array(
-		'src'  => $theme . '/assets/js/privacy.js',
-		'dst'  => $theme . '/assets/js/privacy.min.js',
+		'src'  => $theme . '/assets/js/site.js',
+		'dst'  => $theme . '/assets/js/site.min.js',
 		'func' => 'dx_minify_js',
 	),
 );

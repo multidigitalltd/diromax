@@ -63,5 +63,17 @@ $a11y_page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'pub
 update_post_meta( $a11y_page, '_wp_page_template', 'page-templates/template-accessibility.php' );
 delete_transient( 'dx_a11y_url' );
 
+// The designed pages of theme 3.0.0, each on its template; the home page is front-page.php.
+foreach ( array(
+	'tivuch'   => array( 'תיווך', 'template-broker.php' ),
+	'faq'      => array( 'שאלות ותשובות', 'template-faq.php' ),
+	'contact'  => array( 'צור קשר', 'template-contact.php' ),
+	'articles' => array( 'מאמרים', 'template-articles.php' ),
+) as $slug => list( $title, $template ) ) {
+	$designed = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $title, 'post_name' => $slug ) );
+	update_post_meta( $designed, '_wp_page_template', 'page-templates/' . $template );
+}
+delete_transient( 'dx_view_urls' );
+
 $fresh = $app->cases->find( $case->id );
 printf( "manager=%d client=%d case=%d public=%s stage=%d\n", $manager, $member, $case->id, $fresh->public_id, $fresh->stage );
