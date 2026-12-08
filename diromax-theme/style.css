@@ -30,6 +30,14 @@ Tags: rtl-language-support, translation-ready, accessibility-ready
 @media (max-width: 782px) { .admin-bar header { top: 46px !important; } }
 @media (max-width: 600px) { .admin-bar header { top: 0 !important; } }
 
+/* Reflow (WCAG 1.4.10): below 360px, or with the text enlarged from the toolbar, the footer's logo line and e-mail address ran past the screen edge in the design; they wrap there instead. */
+@media (max-width: 359px) {
+  .f-logo .lg-n { flex-wrap: wrap; white-space: normal; }
+  .f-list a { overflow-wrap: anywhere; }
+}
+html[style*="--dx-a11y-scale"] .f-logo .lg-n { flex-wrap: wrap; white-space: normal; }
+html[style*="--dx-a11y-scale"] .f-list a { overflow-wrap: anywhere; }
+
 /* Contrast (WCAG 1.4.3): the slider hint is small grey text on the page's pale background, 4.2:1 in the design; a shade darker gives 4.9:1. */
 .hq-hint { color: #5f6a90; }
 
@@ -55,6 +63,77 @@ form[data-dx-form] button[type="submit"]:disabled { opacity: 0.6; cursor: progre
 .dx-privacy .btn { padding: 8px 8px 8px 16px; padding-inline: 16px 6px; gap: 10px; font-size: 14px; }
 .dx-privacy .btn::after { width: 26px; height: 26px; font-size: 14px; }
 .dx-privacy a { color: #1d3a8f; text-decoration: underline; text-underline-offset: 3px; }
+/* With the toolbar on, a phone-wide notice leaves the bottom-left corner to its launcher. */
+.dx-a11y ~ .dx-privacy { width: min(380px, calc(100% - 84px)); }
+
+/*
+ * Accessibility toolbar (Multi Digital standard 8.9.2-3). Not drawn in the
+ * design: a round launcher in the design's blue, above the WhatsApp button
+ * (above the bottom bar on phones), and a panel in the light card style of
+ * the privacy notice.
+ */
+.dx-a11y { position: fixed; left: 23px; bottom: 88px; z-index: 63; direction: rtl; font-family: 'Ploni Round', system-ui, sans-serif; }
+@media (max-width: 720px) { .dx-a11y { left: 12px; bottom: 84px; } }
+.dx-a11y__launch { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 999px; background: #1d3a8f; color: #ffffff; box-shadow: inset 0 -3px 0 rgba(6, 12, 40, 0.35), 0 14px 28px -12px rgba(12, 19, 48, 0.8); cursor: pointer; }
+.dx-a11y__launch[hidden] { display: none; }
+.dx-a11y__launch:hover { background: #2a4db3; }
+.dx-a11y__launch[aria-expanded="true"] { background: #ee7c1a; color: #15171c; }
+.dx-a11y__icon { display: block; }
+.dx-a11y__panel { position: absolute; left: 0; bottom: 60px; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 160px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid rgba(29, 58, 143, 0.16); border-radius: 20px; background: #ffffff; color: #111a3a; box-shadow: 0 24px 48px -20px rgba(12, 19, 48, 0.55); }
+.dx-a11y__panel[hidden] { display: none; }
+.dx-a11y__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dx-a11y .dx-a11y__title { margin: 0; font-family: inherit; font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: 0; color: #0c1330; }
+.dx-a11y__close, .dx-a11y__step, .dx-a11y__toggle, .dx-a11y__reset { border: 1px solid rgba(29, 58, 143, 0.22); background: #f4f7fd; color: #111a3a; font-family: inherit; cursor: pointer; }
+.dx-a11y__close:hover, .dx-a11y__step:hover, .dx-a11y__toggle:hover, .dx-a11y__reset:hover { border-color: #1d3a8f; }
+.dx-a11y__close { width: 36px; height: 36px; padding: 0; border-radius: 999px; font-size: 15px; }
+.dx-a11y__group { margin-bottom: 12px; padding-top: 12px; border-top: 1px solid rgba(29, 58, 143, 0.12); }
+.dx-a11y .dx-a11y__gh { margin: 0 0 8px; font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; letter-spacing: 0.04em; color: #46527a; }
+.dx-a11y__size { display: flex; align-items: center; gap: 8px; }
+.dx-a11y__step { flex: 1; padding: 9px 8px; border-radius: 12px; font-size: 16px; font-weight: 800; }
+.dx-a11y__val { flex: 0 0 60px; text-align: center; font-family: 'Archivo', sans-serif; font-size: 15px; font-weight: 800; }
+.dx-a11y__toggles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.dx-a11y__toggle { padding: 9px 11px; border-radius: 12px; text-align: start; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.dx-a11y__toggle[aria-pressed="true"] { border-color: #1d3a8f; background: #1d3a8f; color: #ffffff; }
+.dx-a11y__toggle[aria-pressed="true"]::before { content: '✓ '; }
+.dx-a11y__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(29, 58, 143, 0.12); }
+.dx-a11y__reset { padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.dx-a11y__link { font-size: 14px; font-weight: 700; color: #1d3a8f; text-decoration: underline; text-underline-offset: 3px; }
+.dx-a11y__guide { display: none; }
+.dx-a11y-guide .dx-a11y__guide { display: block; position: fixed; left: 0; right: 0; top: 0; z-index: 90; height: 4px; background: #ee7c1a; box-shadow: 0 0 0 1px rgba(12, 19, 48, 0.4); pointer-events: none; }
+
+/*
+ * Toolbar modes. Colour modes are one filter on <html>: the design has many
+ * fixed colours, and a filter on the root element does not move fixed or
+ * sticky elements. Photos keep their colours when the page is inverted.
+ */
+/* Text size: the page content grows; the sticky bar, the bottom bar and the floating buttons keep their size, so they never run off a phone screen. */
+:is(main, footer.foot, .mnav-in) { zoom: var(--dx-a11y-scale, 1); }
+.dx-a11y-contrast, .dx-a11y-invert, .dx-a11y-grayscale { filter: var(--dx-f-contrast, contrast(1)) var(--dx-f-invert, invert(0)) var(--dx-f-gray, grayscale(0)); }
+.dx-a11y-contrast { --dx-f-contrast: contrast(1.45); }
+.dx-a11y-invert { --dx-f-invert: invert(1) hue-rotate(180deg); }
+.dx-a11y-grayscale { --dx-f-gray: grayscale(1); }
+.dx-a11y-invert img, .dx-a11y-invert video { filter: invert(1) hue-rotate(180deg); }
+/* Under high contrast the white boxes lose their soft edge against the pale page; give them a solid one. */
+.dx-a11y-contrast :is(.dx-privacy, .dx-a11y__panel) { border: 2px solid #0c1330; }
+.dx-a11y-readable body, .dx-a11y-readable body * { font-family: Arial, Helvetica, sans-serif !important; }
+/* WCAG 1.4.12 text-spacing values. */
+.dx-a11y-spacing :is(p, li, dd, dt, td, th, label, summary, .lead, .body) { line-height: 1.6 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+.dx-a11y-spacing p { margin-bottom: 1em !important; }
+.dx-a11y-spacing :is(h1, h2, h3, h4) { line-height: 1.35 !important; letter-spacing: 0.02em !important; }
+.dx-a11y-links a:not(:focus-visible) { outline: 3px solid #ffd400; outline-offset: 2px; }
+.dx-a11y-underline a { text-decoration: underline !important; text-underline-offset: 3px; }
+.dx-a11y-headings :is(h1, h2, h3, h4) { outline: 2px dashed #ee7c1a; outline-offset: 6px; }
+/* Stop animations: the design's own static state, as it prints (diromax.css, @media print). */
+.dx-a11y-nomotion { scroll-behavior: auto !important; }
+.dx-a11y-nomotion *, .dx-a11y-nomotion *::before, .dx-a11y-nomotion *::after { animation: none !important; transition: none !important; }
+.dx-a11y-nomotion .rv { opacity: 1 !important; }
+.dx-a11y-nomotion .sc { --p: 1 !important; --q: 0.5 !important; --c: 1 !important; }
+.dx-a11y-nomotion :is(.sc, .sc *, .word) { translate: none !important; }
+.dx-a11y-nomotion .dx-fill { background-position: 100% 0 !important; }
+.dx-a11y-nomotion .cur { display: none !important; }
+.dx-a11y-kbd :focus { outline: 4px solid #ee7c1a !important; outline-offset: 3px !important; }
+.dx-a11y-kbd :is(.dx-nav, .f-list, .mn-list) a:focus { border-radius: 8px; background: #ee7c1a; color: #15171c !important; }
+@media print { .dx-a11y, .dx-privacy { display: none !important; } }
 
 /* Text pages, articles and 404: the design's opening block, then readable text (docs/design-v4/build-notes.md §11). */
 .dx-text { max-width: 70ch; }

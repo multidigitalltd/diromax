@@ -32,11 +32,11 @@ function dx_img( $file ) {
  */
 function dx_nav_items() {
 	return array(
-		'improve'  => __( 'השבחת נכסים', 'diromax' ),
-		'broker'   => __( 'תיווך', 'diromax' ),
-		'faq'      => __( 'שאלות ותשובות', 'diromax' ),
-		'articles' => __( 'מאמרים', 'diromax' ),
-		'contact'  => __( 'צור קשר', 'diromax' ),
+		'improve'  => dx_content( 'general.nav_improve' ),
+		'broker'   => dx_content( 'general.nav_broker' ),
+		'faq'      => dx_content( 'general.nav_faq' ),
+		'articles' => dx_content( 'general.nav_articles' ),
+		'contact'  => dx_content( 'general.nav_contact' ),
 	);
 }
 
@@ -55,7 +55,7 @@ function dx_nav_links( $location = 'primary' ) {
 	$items   = dx_nav_items();
 
 	if ( 'site' === $location ) {
-		$items['improve'] = __( 'ניהול השבחת נכסים', 'diromax' );
+		$items['improve'] = dx_content( 'general.nav_site_improve' );
 	}
 
 	foreach ( $items as $view => $label ) {

@@ -40,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <?php dx_header_nav_links(); ?>
 			</nav>
 
-			<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o btn-sm" style="white-space:nowrap;flex:0 0 auto">בדיקת פוטנציאל</a>
+			<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o btn-sm" style="white-space:nowrap;flex:0 0 auto"><?php dx_text( 'general.header_1' ); ?></a>
 			<button class="mb" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="dx-mnav"><i></i><i></i><i></i></button>
 		</div>
 		<div class="mnav" id="dx-mnav">

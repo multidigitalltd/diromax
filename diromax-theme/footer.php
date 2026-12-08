@@ -4,7 +4,8 @@
  * on phones and the page wrapper opened in header.php.
  *
  * Markup copied from the approved design (Diromax v4). Added: the legal links
- * and the Multi Digital credit on the bottom line, and the privacy notice.
+ * and the Multi Digital credit on the bottom line, the accessibility toolbar
+ * and the privacy notice.
  *
  * @package Diromax
  */
@@ -23,44 +24,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<svg class="lg-m lg-ft" viewBox="0 0 63 94" role="img" aria-label="דירומקס"><path class="lg-fl" d="M5 0 H49 A14 14 0 0 1 63 14 V21 A3 3 0 0 1 60 24 H3 A3 3 0 0 1 0 21 V5 A5 5 0 0 1 5 0 Z" fill="#ee7c1a"></path><path d="M5 30 H31 A32 32 0 0 1 31 94 H5 A5 5 0 0 1 0 89 V35 A5 5 0 0 1 5 30 Z" fill="#ffffff"></path></svg>
 					<span class="lg-n"><b>דירומקס</b><i>DIROMAX</i></span>
 				</div>
-				<p class="lead" style="max-width:36ch;margin-bottom:26px">דירומקס — תיווך, יזמות וניהול השבחת נכסים. מגיע לכם את המקסימום.</p>
-				<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o btn-sm">בדיקת פוטנציאל</a>
+				<p class="lead" style="max-width:36ch;margin-bottom:26px"><?php dx_text( 'general.footer_1' ); ?></p>
+				<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o btn-sm"><?php dx_text( 'general.footer_2' ); ?></a>
 			</div>
 			<div>
-				<div class="f-h">האתר</div>
+				<div class="f-h"><?php dx_text( 'general.footer_3' ); ?></div>
 				<div class="f-list">
 <?php dx_footer_nav_links(); ?>
 				</div>
 			</div>
 			<div>
-				<div class="f-h">יצירת קשר</div>
+				<div class="f-h"><?php dx_text( 'general.footer_4' ); ?></div>
 				<div class="f-list">
 					<a href="<?php echo esc_url( 'tel:' . dx_phone_tel() ); ?>" style="font-family:'Archivo',sans-serif;font-size:22px;font-weight:800;color:var(--hi);direction:ltr"><?php echo esc_html( dx_phone() ); ?></a>
 					<a href="<?php echo esc_url( 'mailto:' . dx_email() ); ?>" style="font-size:17px;color:var(--hi);direction:ltr"><?php echo esc_html( dx_email() ); ?></a>
-					<a href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener" style="font-size:17px;color:var(--hi)">וואטסאפ</a>
+					<a href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener" style="font-size:17px;color:var(--hi)"><?php dx_text( 'general.footer_5' ); ?></a>
 				</div>
 			</div>
 		</div>
 		<div class="wrap">
 			<div class="f-legal">
-				<span>© דירומקס. כל הזכויות שמורות.</span>
-				<span>האמור באתר הוא מידע כללי ואינו מהווה ייעוץ תכנוני, משפטי או מיסויי.</span>
+				<span><?php dx_text( 'general.footer_6' ); ?></span>
+				<span><?php dx_text( 'general.footer_7' ); ?></span>
 				<?php dx_footer_legal(); ?>
 			</div>
 		</div>
 	</footer>
 
-	<a class="wa" href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener" aria-label="לשיחה עם דירומקס בוואטסאפ">
-		<span class="wa-t">לשיחה בוואטסאפ</span>
+	<a class="wa" href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener" aria-label="<?php dx_attr( 'general.footer_8' ); ?>">
+		<span class="wa-t"><?php dx_text( 'general.footer_9' ); ?></span>
 		<span class="wa-i"><?php dx_wa_icon(); ?></span>
 	</a>
 	<div class="dock dk">
-		<a class="dock-tel" href="<?php echo esc_url( 'tel:' . dx_phone_tel() ); ?>">שיחה</a>
-		<a class="dock-wa" href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener"><?php dx_wa_icon(); ?><span>וואטסאפ</span></a>
-		<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o" style="flex:1.3;padding:13px 10px;font-size:15.5px;box-shadow:none">בדיקת פוטנציאל</a>
+		<a class="dock-tel" href="<?php echo esc_url( 'tel:' . dx_phone_tel() ); ?>"><?php dx_text( 'general.footer_10' ); ?></a>
+		<a class="dock-wa" href="<?php echo esc_url( dx_wa_url() ); ?>" target="_blank" rel="noopener"><?php dx_wa_icon(); ?><span><?php dx_text( 'general.footer_11' ); ?></span></a>
+		<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o" style="flex:1.3;padding:13px 10px;font-size:15.5px;box-shadow:none"><?php dx_text( 'general.footer_12' ); ?></a>
 	</div>
 	<div style="position:relative;z-index:1;height:84px;background:#12235f"></div>
 
+<?php dx_a11y_toolbar(); ?>
 <?php get_template_part( 'template-parts/privacy-notice' ); ?>
 </div>
 <?php wp_footer(); ?>

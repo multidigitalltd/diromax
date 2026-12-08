@@ -18,7 +18,7 @@ define( 'DX_URI', get_template_directory_uri() );
 
 require_once DX_DIR . '/inc/helpers.php';
 require_once DX_DIR . '/inc/template-tags.php';
-require_once DX_DIR . '/inc/faq-items.php';
+require_once DX_DIR . '/inc/content.php';
 require_once DX_DIR . '/inc/assets.php';
 require_once DX_DIR . '/inc/accessibility.php';
 require_once DX_DIR . '/inc/seo.php';
@@ -27,6 +27,10 @@ require_once DX_DIR . '/inc/turnstile.php';
 require_once DX_DIR . '/inc/privacy.php';
 require_once DX_DIR . '/inc/leads.php';
 require_once DX_DIR . '/inc/leads-crm.php';
+
+if ( is_admin() ) {
+	require_once DX_DIR . '/inc/content-admin.php';
+}
 
 /**
  * Theme support and registrations.

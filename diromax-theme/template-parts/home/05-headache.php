@@ -2,8 +2,10 @@
 /**
  * Home page, section 05-headache.
  *
- * Markup copied from the approved design (Diromax v4, index.html). Only links,
- * contact details, asset paths and the form plumbing are PHP.
+ * Markup copied from the approved design (Diromax v4, index.html). The texts come
+ * from the content registry (inc/content-schema.php, editable under
+ * "תוכן האתר"); links, contact details, asset paths and the form plumbing
+ * are PHP too.
  *
  * @package Diromax
  */
@@ -14,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 		<section class="sec" style="padding-top:0">
 			<div class="wrap">
-				<h2 class="h2 rv" style="max-width:16ch;margin-bottom:clamp(28px,3.4vw,52px)">לבד זה כאב ראש. איתנו זה שקט.</h2>
+				<h2 class="h2 rv" style="max-width:16ch;margin-bottom:clamp(28px,3.4vw,52px)"><?php dx_text( 'home.headache_1' ); ?></h2>
 				<div class="cmp hq-wrap rv rv-zoom">
 					<div class="cmp-vis hq">
 						<div class="hq-a" aria-hidden="true">
@@ -28,23 +30,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<circle class="cr" cx="868" cy="398" r="36"></circle>
 								<circle class="pn" cx="934" cy="96" r="26"></circle><path class="pn" d="M934 80 V96 l11 8"></path>
 							</svg>
-						<span class="nt ny w1" style="--x:4%;--y:16%;--r:-6deg">לבדוק זכויות בנייה</span>
-						<span class="nt nb" style="--x:23%;--y:9%;--r:4deg">אדריכל + מודד</span>
-						<span class="nt np w2" style="--x:41%;--y:20%;--r:-3deg">להחתים שכנים!!</span>
-						<span class="nt ny" style="--x:58%;--y:8%;--r:6deg">ועדה – שוב השלמות</span>
-						<span class="nt nw w3" style="--x:78%;--y:19%;--r:-5deg">היתר בנייה ?</span>
-						<span class="nt nb w2" style="--x:8%;--y:55%;--r:5deg">הצעות מחיר מקבלנים</span>
-						<span class="nt np" style="--x:27%;--y:62%;--r:-8deg">אגרות והיטלים</span>
-						<span class="nt ny w3" style="--x:47%;--y:55%;--r:3deg">פיקוח באתר</span>
-						<span class="nt nw w1" style="--x:66%;--y:62%;--r:-4deg">לתמחר ולמכור</span>
-						<span class="nt ny" style="--x:83%;--y:50%;--r:8deg">להתקשר לקבלן</span>
-							<span class="sx" style="--x:31%;--y:40%;--r:-10deg">דחוף!</span>
-							<span class="sx sx2" style="--x:60%;--y:40%;--r:6deg">מי חותם?</span>
-							<span class="sx sx2" style="--x:10%;--y:84%;--r:-3deg">כמה זה עולה?</span>
+						<span class="nt ny w1" style="--x:4%;--y:16%;--r:-6deg"><?php dx_text( 'home.headache_2' ); ?></span>
+						<span class="nt nb" style="--x:23%;--y:9%;--r:4deg"><?php dx_text( 'home.headache_3' ); ?></span>
+						<span class="nt np w2" style="--x:41%;--y:20%;--r:-3deg"><?php dx_text( 'home.headache_4' ); ?></span>
+						<span class="nt ny" style="--x:58%;--y:8%;--r:6deg"><?php dx_text( 'home.headache_5' ); ?></span>
+						<span class="nt nw w3" style="--x:78%;--y:19%;--r:-5deg"><?php dx_text( 'home.headache_6' ); ?></span>
+						<span class="nt nb w2" style="--x:8%;--y:55%;--r:5deg"><?php dx_text( 'home.headache_7' ); ?></span>
+						<span class="nt np" style="--x:27%;--y:62%;--r:-8deg"><?php dx_text( 'home.headache_8' ); ?></span>
+						<span class="nt ny w3" style="--x:47%;--y:55%;--r:3deg"><?php dx_text( 'home.headache_9' ); ?></span>
+						<span class="nt nw w1" style="--x:66%;--y:62%;--r:-4deg"><?php dx_text( 'home.headache_10' ); ?></span>
+						<span class="nt ny" style="--x:83%;--y:50%;--r:8deg"><?php dx_text( 'home.headache_11' ); ?></span>
+							<span class="sx" style="--x:31%;--y:40%;--r:-10deg"><?php dx_text( 'home.headache_12' ); ?></span>
+							<span class="sx sx2" style="--x:60%;--y:40%;--r:6deg"><?php dx_text( 'home.headache_13' ); ?></span>
+							<span class="sx sx2" style="--x:10%;--y:84%;--r:-3deg"><?php dx_text( 'home.headache_14' ); ?></span>
 						</div>
-						<div class="cmp-la">להשביח לבד</div>
+						<div class="cmp-la"><?php dx_text( 'home.headache_15' ); ?></div>
 						<div class="cmp-lb hq-b">
-							<div class="cmp-lbl">עם דירומקס</div>
+							<div class="cmp-lbl"><?php dx_text( 'home.headache_16' ); ?></div>
 							<svg class="hq-calm" viewBox="0 0 1000 500" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
 								<circle class="hq-sun2" cx="140" cy="120" r="46"></circle>
 								<g class="hq-bd">
@@ -63,11 +65,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<g class="hq-tree"><path class="cl" d="M884 430 V386"></path><circle class="cf" cx="884" cy="362" r="28"></circle></g>
 								<path class="cl" d="M0 430 H1000"></path>
 							</svg>
-							<div class="hq-q"><strong>הכל עלינו.</strong><span>אתה רק מחליט. את השאר אנחנו עושים</span></div>
+							<div class="hq-q"><strong><?php dx_text( 'home.headache_17' ); ?></strong><span><?php dx_text( 'home.headache_18' ); ?></span></div>
 						</div>
-						<button type="button" class="cmp-h" role="slider" aria-label="להשביח לבד, או איתנו" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button>
+						<button type="button" class="cmp-h" role="slider" aria-label="<?php dx_attr( 'home.headache_19' ); ?>" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button>
 					</div>
 				</div>
-				<p class="hq-hint">גרור את הידית</p>
+				<p class="hq-hint"><?php dx_text( 'home.headache_20' ); ?></p>
 			</div>
 		</section>

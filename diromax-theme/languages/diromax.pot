@@ -2,9 +2,10 @@
 # Copyright (C) Diromax
 # This file is distributed under the GPL-2.0-or-later license.
 #
-# Note: the designed pages print the approved design's copy as it is (docs/design-v4),
-# so that copy is not here. This file covers the interface strings: labels,
-# ARIA text, form messages, the privacy notice and admin strings.
+# Note: the site copy (every text of the designed pages, the menu, the footer and
+# the privacy notice) is edited under "תוכן האתר" and has its defaults in
+# inc/content-schema.php, so it is not here. This file covers the interface
+# strings: ARIA text, form messages and admin strings.
 msgid ""
 msgstr ""
 "Project-Id-Version: Diromax 3.0.0\n"
@@ -18,16 +19,8 @@ msgstr ""
 msgid "(נפתח בחלון חדש)"
 msgstr ""
 
-#: 404.php:18
-msgid "אבל אם יש לך נכס עם פוטנציאל — הגעת למקום הנכון."
-msgstr ""
-
 #: inc/customizer.php:48
 msgid "אזור פעילות (ריק = הכרטיס לא מוצג בעמוד צור קשר)"
-msgstr ""
-
-#: inc/seo.php:56 index.php:19 template-parts/articles.php:21
-msgid "איך חושבים על נכס שיש לו עוד מה לתת."
 msgstr ""
 
 #: inc/leads-crm.php:453 inc/leads-crm.php:504
@@ -38,12 +31,20 @@ msgstr ""
 msgid "אין לידים עדיין."
 msgstr ""
 
-#: inc/seo.php:53
-msgid "אנחנו בודקים מה מותר לבנות על הנכס שלך, מוציאים היתר, מנהלים את הביצוע — ומוכרים בשווי החדש."
+#: inc/content-admin.php:369
+msgid "אין לך הרשאה לגשת לעמוד הזה."
 msgstr ""
 
-#: inc/seo.php:54
-msgid "אנחנו מוכרים וקונים נכסים כל יום — ובודקים אותם בעין של יזם."
+#: inc/content-admin.php:143
+msgid "אין לך הרשאה לערוך את תוכן האתר."
+msgstr ""
+
+#: inc/accessibility.php:207
+msgid "איפוס ההגדרות"
+msgstr ""
+
+#: inc/content-admin.php:306
+msgid "אפשרות אחת בכל שורה."
 msgstr ""
 
 #: inc/leads.php:203
@@ -54,11 +55,27 @@ msgstr ""
 msgid "בטיפול"
 msgstr ""
 
+#: inc/customizer.php:101
+msgid "ברירת המחדל באתרי Multi Digital. כיבוי רק עם חריגה מאושרת."
+msgstr ""
+
+#: inc/accessibility.php:181
+msgid "גודל טקסט"
+msgstr ""
+
+#: inc/accessibility.php:47
+msgid "גווני אפור"
+msgstr ""
+
+#: inc/accessibility.php:51
+msgid "גופן קריא"
+msgstr ""
+
 #: inc/customizer.php:43 page-templates/template-accessibility.php:64
 msgid "דוא״ל"
 msgstr ""
 
-#: inc/customizer.php:104
+#: inc/customizer.php:121
 msgid "דוא״ל לפניות נגישות (ריק = הדוא״ל הראשי)"
 msgstr ""
 
@@ -70,7 +87,7 @@ msgstr ""
 msgid "דירומקס — פרטי קשר"
 msgstr ""
 
-#: inc/customizer.php:141
+#: inc/customizer.php:158
 msgid "דירומקס — פרטיות ולידים"
 msgstr ""
 
@@ -78,20 +95,48 @@ msgstr ""
 msgid "דלג לתוכן הראשי"
 msgstr ""
 
-#: template-parts/privacy-notice.php:26
-msgid "הבנתי"
+#: inc/accessibility.php:190
+msgid "הגדלת הטקסט"
 msgstr ""
 
 #: inc/privacy.php:114
 msgid "הגדרות פרטיות"
 msgstr ""
 
-#: 404.php:17
-msgid "הגעת לכתובת שלא קיימת."
+#: inc/accessibility.php:67
+msgid "הדגשת כותרות"
+msgstr ""
+
+#: inc/accessibility.php:59
+msgid "הדגשת קישורים"
 msgstr ""
 
 #: inc/leads-crm.php:297
 msgid "הודעת הפרטיות הוצגה בטופס. נשלח: %1$s · גרסת המדיניות: %2$s"
+msgstr ""
+
+#: inc/content-admin.php:358
+msgid "הוספת שורה"
+msgstr ""
+
+#: inc/content-admin.php:484
+msgid "החזרה לטקסט המקורי"
+msgstr ""
+
+#: inc/content-admin.php:428
+msgid "החזרת הלשונית לטקסט המקורי"
+msgstr ""
+
+#: inc/content-admin.php:311
+msgid "הטקסט המקורי:"
+msgstr ""
+
+#: inc/accessibility.php:43
+msgid "היפוך צבעים"
+msgstr ""
+
+#: inc/content-admin.php:390
+msgid "הלשונית חזרה לטקסטים המקוריים של העיצוב."
 msgstr ""
 
 #: inc/helpers.php:285
@@ -114,12 +159,16 @@ msgstr ""
 msgid "הפרטים כאן מוזנים אוטומטית להצהרת הנגישות, כנדרש בתקנות."
 msgstr ""
 
-#: inc/privacy.php:55
+#: inc/accessibility.php:209 inc/privacy.php:55
 msgid "הצהרת נגישות"
 msgstr ""
 
-#: inc/template-tags.php:35
-msgid "השבחת נכסים"
+#: inc/accessibility.php:185
+msgid "הקטנת הטקסט"
+msgstr ""
+
+#: inc/content-admin.php:388
+msgid "התוכן נשמר ומופיע באתר."
 msgstr ""
 
 #: inc/customizer.php:38
@@ -142,7 +191,7 @@ msgstr ""
 msgid "טיפול בליד"
 msgstr ""
 
-#: inc/leads-crm.php:642 inc/leads.php:198 inc/leads.php:441 page-templates/template-accessibility.php:62
+#: inc/leads-crm.php:642 inc/leads.php:198 inc/leads.php:425 page-templates/template-accessibility.php:62
 msgid "טלפון"
 msgstr ""
 
@@ -150,8 +199,12 @@ msgstr ""
 msgid "טלפון להצגה"
 msgstr ""
 
-#: inc/customizer.php:98
+#: inc/customizer.php:115
 msgid "טלפון רכז/ת הנגישות (ריק = הטלפון הראשי)"
+msgstr ""
+
+#: inc/accessibility.php:93
+msgid "טקסט וקישורים"
 msgstr ""
 
 #: inc/leads-crm.php:493
@@ -160,6 +213,10 @@ msgstr ""
 
 #: inc/leads-crm.php:493 inc/leads-crm.php:518
 msgid "יומן לידים"
+msgstr ""
+
+#: inc/content-admin.php:447
+msgid "יומן שינויים"
 msgstr ""
 
 #: inc/seo.php:218
@@ -178,8 +235,12 @@ msgstr ""
 msgid "כל הפרטים בלוח הניהול:"
 msgstr ""
 
-#: inc/seo.php:55
-msgid "כל מה שבעל נכס צריך לדעת לפני שמתחילים."
+#: inc/content-admin.php:394
+msgid "כל טקסט שמופיע באתר נמצא כאן, לפי העמודים והמקטעים. משנים, לוחצים \"שמירת התוכן\", והשינוי מופיע באתר מיד."
+msgstr ""
+
+#: inc/accessibility.php:168 inc/accessibility.php:173
+msgid "כלי נגישות"
 msgstr ""
 
 #: inc/leads.php:199
@@ -190,11 +251,11 @@ msgstr ""
 msgid "כתובת לקבלת לידים (ריק = מייל המנהל)"
 msgstr ""
 
-#: inc/leads.php:400
+#: inc/leads.php:384
 msgid "לא הצלחנו לאמת שהפנייה נשלחה מדפדפן. אפשר לנסות שוב או להתקשר אלינו."
 msgstr ""
 
-#: inc/leads.php:404
+#: inc/leads.php:388
 msgid "לא הצלחנו לשמור את הפנייה. אפשר להתקשר אלינו ישירות."
 msgstr ""
 
@@ -214,7 +275,11 @@ msgstr ""
 msgid "לבחירת העמוד"
 msgstr ""
 
-#: inc/customizer.php:195
+#: inc/content-admin.php:428
+msgid "להחזיר את כל הטקסטים בלשונית הזו לטקסט המקורי של העיצוב?"
+msgstr ""
+
+#: inc/customizer.php:212
 msgid "להסרה רק אם סוכם כך עם Multi Digital."
 msgstr ""
 
@@ -226,7 +291,7 @@ msgstr ""
 msgid "ליד חדש מהאתר — %s"
 msgstr ""
 
-#: inc/customizer.php:174
+#: inc/customizer.php:191
 msgid "ליד ישן יותר נמחק אוטומטית, והמחיקה נרשמת ביומן הלידים."
 msgstr ""
 
@@ -238,11 +303,15 @@ msgstr ""
 msgid "לידים נמחקים אוטומטית %d חודשים אחרי שהתקבלו. אפשר לשנות במסך ההתאמה של דירומקס."
 msgstr ""
 
+#: inc/content-admin.php:459
+msgid "לשונית"
+msgstr ""
+
 #: inc/leads.php:204
 msgid "מאיזה עמוד"
 msgstr ""
 
-#: inc/seo.php:109 inc/seo.php:268 inc/template-tags.php:38
+#: inc/seo.php:268
 msgid "מאמרים"
 msgstr ""
 
@@ -258,11 +327,7 @@ msgstr ""
 msgid "מאמרים קודמים"
 msgstr ""
 
-#: template-parts/privacy-notice.php:23
-msgid "מדיניות הפרטיות"
-msgstr ""
-
-#: inc/customizer.php:142
+#: inc/customizer.php:159
 msgid "מדיניות הפרטיות נבחרת בהגדרות ← פרטיות. הודעת הפרטיות באתר מקשרת אליה."
 msgstr ""
 
@@ -270,7 +335,11 @@ msgstr ""
 msgid "מדיניות פרטיות"
 msgstr ""
 
-#: inc/leads-crm.php:513
+#: inc/content-admin.php:460
+msgid "מה"
+msgstr ""
+
+#: inc/content-admin.php:353 inc/content-admin.php:358 inc/leads-crm.php:513
 msgid "מחיקה"
 msgstr ""
 
@@ -278,11 +347,11 @@ msgstr ""
 msgid "מחיקה אוטומטית (תקופת שמירה)"
 msgstr ""
 
-#: inc/leads-crm.php:533
+#: inc/content-admin.php:458 inc/leads-crm.php:533
 msgid "מי"
 msgstr ""
 
-#: inc/leads.php:403
+#: inc/leads.php:387
 msgid "מספר הטלפון לא נראה תקין. אפשר לבדוק אותו שוב?"
 msgstr ""
 
@@ -294,27 +363,35 @@ msgstr ""
 msgid "מקור: %1$s · קמפיין: %2$s"
 msgstr ""
 
+#: inc/content-admin.php:150
+msgid "מקטע לא מוכר."
+msgstr ""
+
 #: inc/assets.php:142
 msgid "משהו לא עבד. אפשר לנסות שוב או להתקשר אלינו."
+msgstr ""
+
+#: inc/content-admin.php:457
+msgid "מתי"
 msgstr ""
 
 #: inc/leads-crm.php:532
 msgid "מתי (UTC)"
 msgstr ""
 
-#: inc/leads-crm.php:644 inc/leads.php:201 inc/leads.php:442
+#: inc/leads-crm.php:644 inc/leads.php:201 inc/leads.php:426
 msgid "נושא"
 msgstr ""
 
-#: inc/seo.php:106 inc/template-tags.php:58
-msgid "ניהול השבחת נכסים"
+#: inc/accessibility.php:39
+msgid "ניגודיות גבוהה"
 msgstr ""
 
 #: inc/leads-crm.php:38
 msgid "נסגר"
 msgstr ""
 
-#: inc/leads.php:401
+#: inc/leads.php:385
 msgid "נשלחו כבר כמה פניות מהמכשיר הזה. נסה שוב מאוחר יותר או התקשר אלינו."
 msgstr ""
 
@@ -326,6 +403,10 @@ msgstr ""
 msgid "נתקלת בבעיית נגישות באתר? נשמח לשמוע, ונטפל בה. אפשר לפנות אלינו בכל אחת מהדרכים הבאות:"
 msgstr ""
 
+#: inc/accessibility.php:176
+msgid "סגירת כלי הנגישות"
+msgstr ""
+
 #: inc/leads-crm.php:645 inc/leads.php:200
 msgid "סוג הנכס"
 msgstr ""
@@ -334,31 +415,47 @@ msgstr ""
 msgid "סטטוס"
 msgstr ""
 
-#: inc/seo.php:57
-msgid "ספר לנו איפה הנכס ומה מצבו, ונחזור אליך עם תמונת מצב ראשונית — ללא עלות וללא התחייבות."
+#: inc/accessibility.php:79
+msgid "סימון מוגבר למקלדת"
+msgstr ""
+
+#: inc/customizer.php:100
+msgid "סרגל נגישות באתר"
+msgstr ""
+
+#: inc/accessibility.php:75
+msgid "סרגל קריאה"
 msgstr ""
 
 #: inc/leads-crm.php:511
 msgid "עדכון הערות"
 msgstr ""
 
-#: template-parts/articles.php:97
-msgid "עוד אין כאן מאמרים."
+#: inc/content-admin.php:449
+msgid "עוד לא נשמרו שינויים."
 msgstr ""
 
 #: inc/privacy.php:120
 msgid "עיצוב ופיתוח: Multi Digital"
 msgstr ""
 
-#: inc/customizer.php:157
+#: inc/customizer.php:174
 msgid "עמוד תנאי שימוש (מקושר מהפוטר)"
+msgstr ""
+
+#: inc/content-admin.php:398
+msgid "עמודי האתר"
 msgstr ""
 
 #: template-parts/articles.php:87
 msgid "עמודי המאמרים"
 msgstr ""
 
-#: inc/leads.php:399
+#: inc/accessibility.php:71
+msgid "עצירת אנימציות"
+msgstr ""
+
+#: inc/leads.php:383
 msgid "פג תוקף הטופס. רענן את העמוד ונסה שוב."
 msgstr ""
 
@@ -366,19 +463,15 @@ msgstr ""
 msgid "פניות בנושא נגישות"
 msgstr ""
 
-#: inc/leads-crm.php:534
+#: inc/content-admin.php:340 inc/leads-crm.php:534
 msgid "פעולה"
-msgstr ""
-
-#: template-parts/privacy-notice.php:19
-msgid "פרטיות באתר"
 msgstr ""
 
 #: inc/leads-crm.php:536 inc/leads.php:202
 msgid "פרטים"
 msgstr ""
 
-#: inc/leads.php:203 inc/seo.php:110 inc/template-tags.php:39
+#: inc/leads.php:203
 msgid "צור קשר"
 msgstr ""
 
@@ -386,15 +479,19 @@ msgstr ""
 msgid "צפייה"
 msgstr ""
 
-#: inc/leads.php:402
+#: inc/leads.php:386
 msgid "צריך שם וטלפון כדי שנוכל לחזור אליך."
 msgstr ""
 
-#: functions.php:64
+#: inc/accessibility.php:63
+msgid "קו תחתון לקישורים"
+msgstr ""
+
+#: functions.php:68
 msgid "קישורים בשורה התחתונה של הפוטר"
 msgstr ""
 
-#: inc/customizer.php:194
+#: inc/customizer.php:211
 msgid "קרדיט Multi Digital בפוטר"
 msgstr ""
 
@@ -402,16 +499,20 @@ msgstr ""
 msgid "ראשי"
 msgstr ""
 
+#: inc/accessibility.php:55
+msgid "ריווח טקסט"
+msgstr ""
+
 #: page-templates/template-accessibility.php:59
 msgid "רכז/ת נגישות"
 msgstr ""
 
-#: template-parts/privacy-notice.php:21
-msgid "רק עוגיות שנדרשות לפעולת האתר, בלי פרסום ובלי מעקב. פרטים מהטפסים משמשים רק כדי לחזור אליך."
+#: inc/content-admin.php:395
+msgid "שדה ריק חוזר לטקסט המקורי של העיצוב. מתחת לכל שדה ששונה מוצג הטקסט המקורי. כל שמירה נרשמת ביומן השינויים בתחתית העמוד."
 msgstr ""
 
-#: inc/seo.php:108 inc/template-tags.php:37
-msgid "שאלות ותשובות"
+#: inc/content-admin.php:313
+msgid "שונה מהמקור. \"החזרת הלשונית לטקסט המקורי\" מחזירה אותו."
 msgstr ""
 
 #: inc/leads-crm.php:510
@@ -422,11 +523,15 @@ msgstr ""
 msgid "שם"
 msgstr ""
 
-#: inc/customizer.php:92
+#: inc/customizer.php:109
 msgid "שם רכז/ת הנגישות"
 msgstr ""
 
-#: inc/customizer.php:110
+#: inc/content-admin.php:427
+msgid "שמירת התוכן"
+msgstr ""
+
+#: inc/customizer.php:127
 msgid "תאריך עדכון ההצהרה"
 msgstr ""
 
@@ -434,18 +539,26 @@ msgstr ""
 msgid "תאריך עדכון ההצהרה: %s"
 msgstr ""
 
-#: index.php:15
-msgid "תוצאות חיפוש: %s"
+#: inc/content-admin.php:38 inc/content-admin.php:39 inc/content-admin.php:385
+msgid "תוכן האתר"
 msgstr ""
 
-#: inc/seo.php:107 inc/template-tags.php:36
-msgid "תיווך"
+#: index.php:15
+msgid "תוצאות חיפוש: %s"
 msgstr ""
 
 #: inc/privacy.php:54
 msgid "תנאי שימוש"
 msgstr ""
 
-#: inc/customizer.php:173
+#: inc/accessibility.php:94
+msgid "תנועה וניווט"
+msgstr ""
+
+#: inc/accessibility.php:92
+msgid "תצוגה וצבע"
+msgstr ""
+
+#: inc/customizer.php:190
 msgid "תקופת שמירת לידים (חודשים)"
 msgstr ""

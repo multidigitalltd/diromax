@@ -291,6 +291,61 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 	}
 
 	/**
+	 * Regression (PR review): theme 3.0.0 dropped the accessibility toolbar,
+	 * which standard 8.9.2-3 makes a default. Every control the standard
+	 * lists is there, the launcher waits for the script, the panel is a
+	 * labelled dialog, and the statement is linked.
+	 */
+	public function test_the_accessibility_toolbar_has_every_control_the_standard_lists(): void {
+		$statement = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $statement, '_wp_page_template', 'page-templates/template-accessibility.php' );
+		delete_transient( 'dx_a11y_url' );
+
+		$html = $this->toolbar();
+
+		$this->assertStringContainsString( 'data-dx-a11y-launch hidden>', $html, 'No dead button without JavaScript.' );
+		$this->assertStringContainsString( 'role="dialog" aria-modal="true" aria-labelledby="dx-a11y-title" hidden', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-dx-a11y-step=' ), 'Larger and smaller text.' );
+		foreach ( array( 'contrast', 'invert', 'grayscale', 'underline', 'readable', 'nomotion', 'headings', 'links', 'guide', 'kbd' ) as $control ) {
+			$this->assertStringContainsString( 'aria-pressed="false" data-dx-a11y-toggle="' . $control . '"', $html, $control );
+		}
+		$this->assertStringContainsString( (string) get_permalink( $statement ), $html );
+
+		ob_start();
+		dx_a11y_boot_script();
+		$boot = (string) ob_get_clean();
+		$this->assertStringContainsString( 'localStorage.getItem("dxA11y")', $boot, 'Saved choices apply before the first paint.' );
+		$this->assertStringContainsString( wp_json_encode( array_keys( dx_a11y_toggles() ) ), $boot, 'Only known classes are applied.' );
+
+		$this->assertStringContainsString( 'סרגל נגישות בכל עמוד', (string) wp_json_encode( dx_a11y_statement(), JSON_UNESCAPED_UNICODE ), 'The statement lists the toolbar.' );
+
+		delete_transient( 'dx_a11y_url' );
+	}
+
+	public function test_the_toolbar_can_be_switched_off_completely(): void {
+		set_theme_mod( 'dx_a11y_toolbar', false );
+
+		ob_start();
+		dx_a11y_boot_script();
+		$boot = (string) ob_get_clean();
+
+		$this->assertSame( '', $this->toolbar() );
+		$this->assertSame( '', $boot );
+		dx_a11y_script();
+		$this->assertFalse( wp_script_is( 'dx-a11y', 'enqueued' ) );
+
+		remove_theme_mod( 'dx_a11y_toolbar' );
+		dx_a11y_script();
+		$this->assertTrue( wp_script_is( 'dx-a11y', 'enqueued' ), 'On by default.' );
+		wp_dequeue_script( 'dx-a11y' );
+	}
+
+	/**
 	 * Regression (theme 3.0.0): the designed forms name their fields name,
 	 * phone, address, property_type, topic and message. Every field the
 	 * forms print reaches the stored lead under the meta keys the dashboard
@@ -381,6 +436,13 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 	 *
 	 * @return string
 	 */
+	private function toolbar(): string {
+		ob_start();
+		dx_a11y_toolbar();
+
+		return (string) ob_get_clean();
+	}
+
 	private function footer_legal(): string {
 		ob_start();
 		dx_footer_legal();

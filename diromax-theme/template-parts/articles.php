@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $dx_query = isset( $args['query'] ) && $args['query'] instanceof WP_Query ? $args['query'] : $GLOBALS['wp_query'];
-$dx_title = isset( $args['title'] ) ? (string) $args['title'] : __( 'איך חושבים על נכס שיש לו עוד מה לתת.', 'diromax' );
+$dx_title = isset( $args['title'] ) ? (string) $args['title'] : dx_content( 'general.articles_title' );
 
 /*
  * The three card shapes of the design: the card's classes and style, the
@@ -94,7 +94,7 @@ $dx_default_cat = (int) get_option( 'default_category' );
 						</nav>
 					<?php endif; ?>
 				<?php else : ?>
-					<p style="font-size:14.5px;color:var(--mut)"><?php esc_html_e( 'עוד אין כאן מאמרים.', 'diromax' ); ?></p>
+					<p style="font-size:14.5px;color:var(--mut)"><?php dx_text( 'general.articles_empty' ); ?></p>
 				<?php endif; ?>
 			</div>
 		</section>

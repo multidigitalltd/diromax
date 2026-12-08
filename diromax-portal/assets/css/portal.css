@@ -444,6 +444,8 @@ body.dx-portal-page { --dx-bg: #fff; --dx-bg-alt: #f5f7fb; }
 
 /* The theme's floating WhatsApp button and contact dock would cover portal content and the chat button; the manager card carries the same actions. */
 .dx-portal-page .wa, .dx-portal-page .dock { display: none; }
+/* The theme's accessibility launcher sits above the chat button here, as it sits above the WhatsApp button on the site. */
+.dx-portal-page .dx-a11y { left: 26px; bottom: 92px; }
 
 /* my cases */
 .dxp-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px; }
@@ -502,7 +504,7 @@ body.dx-portal-page { --dx-bg: #fff; --dx-bg-alt: #f5f7fb; }
 .dxr-foot { margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--p-line); font-size: 13px; color: var(--p-muted); }
 
 @media print {
-  body > div > header, .foot, .wa, .dock, .sky, .cur, .dx-progress, .dx-privacy, .dx-skip, .dxp-pm__btns, .dxp-tabs, .dxp-money__links, .dxp-account, .dxp-req .dxp-btn, .dxp-act .dxp-ico--go, .dxp-preview, .dxr-tools { display: none !important; }
+  body > div > header, .foot, .wa, .dock, .sky, .cur, .dx-progress, .dx-a11y, .dx-privacy, .dx-skip, .dxp-pm__btns, .dxp-tabs, .dxp-money__links, .dxp-account, .dxp-req .dxp-btn, .dxp-act .dxp-ico--go, .dxp-preview, .dxr-tools { display: none !important; }
   @page { size: A4; margin: 14mm; }
   .dxr { background: #fff; }
   .dxr-page { max-width: none; padding: 0; }

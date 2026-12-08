@@ -357,15 +357,7 @@ function dx_lead_forms() {
 function dx_property_types() {
 	return (array) apply_filters(
 		'dx_property_types',
-		array(
-			'דירה בבניין',
-			'דירת גג / גג צמוד',
-			'דירת גן / חצר',
-			'בית פרטי או דו־משפחתי',
-			'מגרש או קרקע',
-			'נכס מסחרי',
-			'אחר',
-		)
+		dx_content_list( 'home.form_types' )
 	);
 }
 
@@ -377,15 +369,7 @@ function dx_property_types() {
 function dx_contact_subjects() {
 	return (array) apply_filters(
 		'dx_contact_subjects',
-		array(
-			'בדיקת פוטנציאל השבחה',
-			'הוספת יחידה או פיצול',
-			'הסדרת חריגות בנייה',
-			'יש פוטנציאל אבל אין לי תקציב — לבדוק מסלול',
-			'מכירת נכס',
-			'קניית נכס',
-			'משהו אחר',
-		)
+		dx_content_list( 'contact.subjects' )
 	);
 }
 

@@ -16,7 +16,7 @@ if ( is_search() ) {
 } elseif ( is_archive() ) {
 	$dx_title = wp_strip_all_tags( get_the_archive_title() );
 } else {
-	$dx_title = __( 'איך חושבים על נכס שיש לו עוד מה לתת.', 'diromax' );
+	$dx_title = dx_content( 'general.articles_title' );
 }
 
 get_header();

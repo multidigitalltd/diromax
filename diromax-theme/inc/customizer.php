@@ -87,6 +87,23 @@ function dx_customize_register( $wp_customize ) {
 		)
 	);
 
+	$wp_customize->add_setting(
+		'dx_a11y_toolbar',
+		array(
+			'default'           => '1',
+			'sanitize_callback' => 'dx_sanitize_bool',
+		)
+	);
+	$wp_customize->add_control(
+		'dx_a11y_toolbar',
+		array(
+			'label'       => __( 'סרגל נגישות באתר', 'diromax' ),
+			'description' => __( 'ברירת המחדל באתרי Multi Digital. כיבוי רק עם חריגה מאושרת.', 'diromax' ),
+			'section'     => 'dx_a11y',
+			'type'        => 'checkbox',
+		)
+	);
+
 	$a11y_fields = array(
 		'dx_a11y_name'    => array(
 			'label'    => __( 'שם רכז/ת הנגישות', 'diromax' ),

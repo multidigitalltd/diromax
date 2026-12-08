@@ -2,8 +2,10 @@
 /**
  * Home page, section 02-floor.
  *
- * Markup copied from the approved design (Diromax v4, index.html). Only links,
- * contact details, asset paths and the form plumbing are PHP.
+ * Markup copied from the approved design (Diromax v4, index.html). The texts come
+ * from the content registry (inc/content-schema.php, editable under
+ * "תוכן האתר"); links, contact details, asset paths and the form plumbing
+ * are PHP too.
  *
  * @package Diromax
  */
@@ -15,23 +17,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<section class="sec" style="padding-bottom:0">
 			<div class="wrap sc">
 				<p class="mega dx-fill">
-					נכס שלא מנוצל הוא<br><span class="go" style="white-space:nowrap">כסף על הרצפה.</span>
+					<?php dx_text( 'home.floor_1' ); ?><br><span class="go" style="white-space:nowrap"><?php dx_text( 'home.floor_2' ); ?></span>
 				</p>
 				<div class="st-row">
 					<p class="st-a rv">
-						אם לא תרים אותו — מישהו אחר ירוויח אותו במקומך.
+						<?php dx_text( 'home.floor_3' ); ?>
 					</p>
 					<div class="st-b rv d1">
 						<p class="body">
-							השבחה היא לא שיפוץ. זו הפעולה שמשנה את השווי של הנכס עצמו — לפני שמוכרים אותו.
+							<?php dx_text( 'home.floor_4' ); ?>
 						</p>
-						<a href="#process" class="btn btn-g">איך זה עובד בפועל ←</a>
+						<a href="#process" class="btn btn-g"><?php dx_text( 'home.floor_5' ); ?></a>
 					</div>
 				</div>
 			</div>
 			<div class="wrap sc" style="margin-top:clamp(40px,5vw,76px)">
 				<div class="band rv rv-zoom">
-					<div class="band-in"><img src="<?php echo esc_url( dx_img( 'band-rooftop.webp' ) ); ?>" width="1200" height="515" alt="גג שטוח של בניין עירוני בשעת שקיעה" decoding="async" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block"><svg class="bov" viewBox="0 0 1200 515" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+					<div class="band-in"><img src="<?php echo esc_url( dx_img( 'band-rooftop.webp' ) ); ?>" width="1200" height="515" alt="<?php dx_attr( 'home.floor_6' ); ?>" decoding="async" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block"><svg class="bov" viewBox="0 0 1200 515" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 						<g class="nf-plan">
 							<path class="nf-floor" d="M0 398 H492 L592 515 H0 Z"></path>
 							<path class="nf-dash" d="M200 398 L114 515 M360 398 L405 515 M162 450 H380"></path>
@@ -45,7 +47,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</g>
 						<path class="nf-edge" pathLength="100" d="M-10 236 H490 L801 204 M490 236 V352"></path>
 					</svg></div>
-					<div class="nf-tag"><i></i>השבחה וניצול קומת הגג</div>
+					<div class="nf-tag"><i></i><?php dx_text( 'home.floor_7' ); ?></div>
 				</div>
 			</div>
 		</section>

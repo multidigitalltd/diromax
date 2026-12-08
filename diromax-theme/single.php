@@ -52,7 +52,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 
 				<div class="dx-actions">
-					<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o">בדיקת פוטנציאל הנכס — ללא עלות</a>
+					<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o"><?php dx_text( 'general.post_1' ); ?></a>
 				</div>
 			</div>
 		</section>

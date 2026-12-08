@@ -21,12 +21,16 @@
 	 * 2. Mobile menu. diromax.js opens and closes it by toggling the class
 	 * dx-menu on <html>; this follows that class. While the menu is open,
 	 * focus moves into it and the page behind is inert; on close, focus that
-	 * was inside the menu returns to the menu button.
+	 * was inside the menu returns to the menu button. The menu exists only up
+	 * to 860px (diromax.css): when the window grows past that while it is
+	 * open (a tablet turned sideways), it is closed, or the page would stay
+	 * inert behind a menu that is no longer shown.
 	 */
 	( function menuFocus() {
 		var root = document.documentElement;
 		var menu = document.getElementById( 'dx-mnav' );
 		var button = document.querySelector( '.mb' );
+		var phone = window.matchMedia ? window.matchMedia( '(max-width: 860px)' ) : null;
 		var wasOpen = false;
 
 		if ( ! menu || ! button || ! window.MutationObserver ) {
@@ -34,7 +38,7 @@
 		}
 
 		function behind() {
-			return Array.prototype.slice.call( document.querySelectorAll( 'main, footer.foot, .wa, .dock, .dx-privacy, .dx-skip' ) );
+			return Array.prototype.slice.call( document.querySelectorAll( 'main, footer.foot, .wa, .dock, .dx-a11y, .dx-privacy, .dx-skip' ) );
 		}
 
 		new MutationObserver( function () {
@@ -58,6 +62,16 @@
 				button.focus();
 			}
 		} ).observe( root, { attributes: true, attributeFilter: [ 'class' ] } );
+
+		function leftPhone() {
+			if ( ! phone.matches && root.classList.contains( 'dx-menu' ) && window.Diromax ) {
+				window.Diromax.menu( false );
+			}
+		}
+
+		if ( phone && phone.addEventListener ) {
+			phone.addEventListener( 'change', leftPhone );
+		}
 	}() );
 
 	if ( ! box ) {

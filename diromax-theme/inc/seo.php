@@ -50,11 +50,11 @@ function dx_meta_description() {
 
 	// The designed pages: the description of each reference page (Diromax v4).
 	$per_view = array(
-		'improve'  => __( 'אנחנו בודקים מה מותר לבנות על הנכס שלך, מוציאים היתר, מנהלים את הביצוע — ומוכרים בשווי החדש.', 'diromax' ),
-		'broker'   => __( 'אנחנו מוכרים וקונים נכסים כל יום — ובודקים אותם בעין של יזם.', 'diromax' ),
-		'faq'      => __( 'כל מה שבעל נכס צריך לדעת לפני שמתחילים.', 'diromax' ),
-		'articles' => __( 'איך חושבים על נכס שיש לו עוד מה לתת.', 'diromax' ),
-		'contact'  => __( 'ספר לנו איפה הנכס ומה מצבו, ונחזור אליך עם תמונת מצב ראשונית — ללא עלות וללא התחייבות.', 'diromax' ),
+		'improve'  => dx_content( 'seo.desc_improve' ),
+		'broker'   => dx_content( 'seo.desc_broker' ),
+		'faq'      => dx_content( 'seo.desc_faq' ),
+		'articles' => dx_content( 'seo.desc_articles' ),
+		'contact'  => dx_content( 'seo.desc_contact' ),
 	);
 
 	$view = dx_current_view();
@@ -103,11 +103,11 @@ function dx_document_title_parts( $parts ) {
 	}
 
 	$names = array(
-		'improve'  => __( 'ניהול השבחת נכסים', 'diromax' ),
-		'broker'   => __( 'תיווך', 'diromax' ),
-		'faq'      => __( 'שאלות ותשובות', 'diromax' ),
-		'articles' => __( 'מאמרים', 'diromax' ),
-		'contact'  => __( 'צור קשר', 'diromax' ),
+		'improve'  => dx_content( 'seo.title_improve' ),
+		'broker'   => dx_content( 'seo.title_broker' ),
+		'faq'      => dx_content( 'seo.title_faq' ),
+		'articles' => dx_content( 'seo.title_articles' ),
+		'contact'  => dx_content( 'seo.title_contact' ),
 	);
 	$view  = dx_current_view();
 	$title = isset( $names[ $view ] ) && ! is_singular( 'post' ) && ! is_archive() ? $names[ $view ] : (string) ( $parts['title'] ?? '' );
@@ -341,6 +341,10 @@ function dx_schema_faq() {
 
 	$entities = array();
 	foreach ( dx_faq_items() as $item ) {
+		if ( empty( $item['q'] ) || empty( $item['a'] ) ) {
+			continue;
+		}
+
 		$entities[] = array(
 			'@type'          => 'Question',
 			'name'           => $item['q'],

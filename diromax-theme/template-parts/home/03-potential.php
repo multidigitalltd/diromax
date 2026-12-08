@@ -2,8 +2,10 @@
 /**
  * Home page, section 03-potential.
  *
- * Markup copied from the approved design (Diromax v4, index.html). Only links,
- * contact details, asset paths and the form plumbing are PHP.
+ * Markup copied from the approved design (Diromax v4, index.html). The texts come
+ * from the content registry (inc/content-schema.php, editable under
+ * "תוכן האתר"); links, contact details, asset paths and the form plumbing
+ * are PHP too.
  *
  * @package Diromax
  */
@@ -15,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<section class="sec">
 			<div class="wrap">
 				<h2 class="h2 rv" style="max-width:20ch;margin-bottom:clamp(36px,4.4vw,64px)">
-					הנכס שלך כנראה מחזיק שווי שלא נבנה מעולם.
+					<?php dx_text( 'home.potential_1' ); ?>
 				</h2>
 				<div class="pot sc">
 				<div class="pot-vis rv rv-zoom" aria-hidden="true">
@@ -46,16 +48,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 				<div class="pot-list">
 					<div class="pot-i p1 rv">
-						<h3 class="h3">זכויות בנייה שלא נוצלו</h3>
-						<p class="body">התוכניות באזור שלך מאפשרות לרוב יותר ממה שבנוי בשטח — וההפרש הזה שווה כסף.</p>
+						<h3 class="h3"><?php dx_text( 'home.potential_2' ); ?></h3>
+						<p class="body"><?php dx_text( 'home.potential_3' ); ?></p>
 					</div>
 					<div class="pot-i p2 rv">
-						<h3 class="h3">שטח שאפשר להפוך ליחידה</h3>
-						<p class="body">גג, מחסן, חצר או דירה גדולה שאפשר לפצל. יחידה נוספת היא נכס נוסף.</p>
+						<h3 class="h3"><?php dx_text( 'home.potential_4' ); ?></h3>
+						<p class="body"><?php dx_text( 'home.potential_5' ); ?></p>
 					</div>
 					<div class="pot-i p3 rv">
-						<h3 class="h3">תוספות שמזיזות את המחיר</h3>
-						<p class="body">מרפסת, ממ״ד, תוספת חדר או הסדרת חריגה — שינויים שקונים מוכנים לשלם עליהם.</p>
+						<h3 class="h3"><?php dx_text( 'home.potential_6' ); ?></h3>
+						<p class="body"><?php dx_text( 'home.potential_7' ); ?></p>
 					</div>
 				</div>
 			</div>

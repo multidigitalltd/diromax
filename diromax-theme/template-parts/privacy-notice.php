@@ -16,12 +16,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 $dx_policy = get_privacy_policy_url();
 ?>
 <section class="dx-privacy" role="dialog" aria-modal="false" aria-labelledby="dx-privacy-title" aria-describedby="dx-privacy-text" tabindex="-1" data-dx-privacy="<?php echo esc_attr( dx_privacy_version() ); ?>" hidden>
-	<h2 class="dx-privacy__h" id="dx-privacy-title"><?php esc_html_e( 'פרטיות באתר', 'diromax' ); ?></h2>
+	<h2 class="dx-privacy__h" id="dx-privacy-title"><?php dx_text( 'general.privacy_title' ); ?></h2>
 	<p id="dx-privacy-text">
-		<?php esc_html_e( 'רק עוגיות שנדרשות לפעולת האתר, בלי פרסום ובלי מעקב. פרטים מהטפסים משמשים רק כדי לחזור אליך.', 'diromax' ); ?>
+		<?php dx_text( 'general.privacy_text' ); ?>
 		<?php if ( '' !== $dx_policy ) : ?>
-			<a href="<?php echo esc_url( $dx_policy ); ?>"><?php esc_html_e( 'מדיניות הפרטיות', 'diromax' ); ?></a>
+			<a href="<?php echo esc_url( $dx_policy ); ?>"><?php dx_text( 'general.privacy_link' ); ?></a>
 		<?php endif; ?>
 	</p>
-	<button type="button" class="btn btn-o btn-sm" data-dx-privacy-ok><?php esc_html_e( 'הבנתי', 'diromax' ); ?></button>
+	<button type="button" class="btn btn-o btn-sm" data-dx-privacy-ok><?php dx_text( 'general.privacy_ok' ); ?></button>
 </section>
