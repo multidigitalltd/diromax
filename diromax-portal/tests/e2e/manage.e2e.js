@@ -205,7 +205,12 @@ async function signIn(page, user, pass, redirect) {
   const icon = await anon.request.get(manifest.icons ? manifest.icons[1].src : BASE + '/none');
   check('its 512px icon is served as PNG', icon.status() === 200 && icon.headers()['content-type'] === 'image/png');
   check('the app page links the manifest and an iPhone icon', (await page.locator('link[rel="manifest"]').count()) === 1 && (await page.locator('link[rel="apple-touch-icon"]').count()) === 1);
-  check('the app page preloads its two first fonts (no late font swap)', (await page.locator('link[rel="preload"][as="font"]').count()) === 2);
+  // Anomalia is a licensed font kept out of the public repository; a checkout
+  // without it (CI) preloads only the fonts it has, and never a missing file.
+  const FONTS = path.join(__dirname, '..', '..', '..', 'diromax-theme', 'assets', 'fonts');
+  const firstFonts = ['heebo-hebrew.woff2', 'anomalia-bold-aaa.woff'].filter((f) => fs.existsSync(path.join(FONTS, f)));
+  const preloaded = await page.$$eval('link[rel="preload"][as="font"]', (links) => links.map((l) => l.getAttribute('href').split('?')[0].split('/').pop()));
+  check('the app page preloads its first fonts that exist (no late font swap)', preloaded.length === firstFonts.length && firstFonts.every((f) => preloaded.includes(f)), preloaded.join(', '));
   await anon.close();
 
   // ---------- Phones ----------
