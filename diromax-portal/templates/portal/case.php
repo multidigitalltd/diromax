@@ -16,6 +16,7 @@ declare( strict_types = 1 );
 
 use Diromax\Portal\Admin\Admin;
 use Diromax\Portal\Portal\Icon;
+use Diromax\Portal\Service\Stages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,6 +34,17 @@ $tab_labels = array(
 	'updates'   => __( 'עדכונים', 'diromax-portal' ),
 	'photos'    => __( 'יומן צילומים', 'diromax-portal' ),
 	'messages'  => __( 'הודעות', 'diromax-portal' ),
+);
+$tab_icons  = array(
+	'finance'   => 'pay',
+	'schedule'  => 'calendar',
+	'visits'    => 'visit',
+	'quotes'    => 'compare',
+	'decisions' => 'decide',
+	'documents' => 'doc',
+	'updates'   => 'bell',
+	'photos'    => 'camera',
+	'messages'  => 'chat',
 );
 $waiting    = count( array_filter( $view['decisions'], static fn( array $d ): bool => $d['pending'] ) );
 $notice     = $view['notice'] ?? null;
@@ -117,8 +129,9 @@ if ( $choosing > 0 && $view['can_answer'] && ! $case['closed'] ) {
 	);
 }
 
-$dx_money = array_column( $view['kpis'], null, 'key' );
-$dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_array( $tile['key'], array( 'budget', 'cost' ), true ) );
+$dx_money   = array_column( $view['kpis'], null, 'key' );
+$dx_journey = $view['journey'];
+$dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_array( $tile['key'], array( 'budget', 'cost' ), true ) );
 ?>
 <section class="dxp-head dxp-head--case" aria-labelledby="dxp-case-title">
 	<div class="dxp-wrap">
@@ -130,24 +143,85 @@ $dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_
 				<p class="dxp-hello"><?php echo esc_html( (string) ( $view['hello'] ?? '' ) ); ?></p>
 				<?php require __DIR__ . '/parts/account.php'; ?>
 			</div>
-			<h1 id="dxp-case-title"><?php echo esc_html( (string) $case['title'] ); ?></h1>
-			<ul class="dxp-tags">
-				<li class="dxp-tag dxp-tag--num"><?php esc_html_e( 'תיק', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $case['number'] ); ?></span></li>
-				<?php if ( '' !== $case['scope'] ) : ?>
-					<li class="dxp-tag"><?php echo esc_html( (string) $case['scope'] ); ?></li>
-				<?php endif; ?>
-				<?php if ( '' !== $case['track'] ) : ?>
-					<li class="dxp-tag">
+			<div class="dxp-hero__grid">
+				<div class="dxp-hero__id">
+					<h1 id="dxp-case-title"><?php echo esc_html( (string) $case['title'] ); ?></h1>
+					<ul class="dxp-tags">
+						<li class="dxp-tag dxp-tag--num"><?php esc_html_e( 'תיק', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $case['number'] ); ?></span></li>
+						<?php if ( '' !== $case['scope'] ) : ?>
+							<li class="dxp-tag"><?php echo esc_html( (string) $case['scope'] ); ?></li>
+						<?php endif; ?>
+						<?php if ( '' !== $case['track'] ) : ?>
+							<li class="dxp-tag">
+								<?php
+								/* translators: %s: track. */
+								echo esc_html( sprintf( __( 'מסלול: %s', 'diromax-portal' ), $case['track'] ) );
+								?>
+							</li>
+						<?php endif; ?>
+					</ul>
+					<?php if ( $case['closed'] ) : ?>
+						<p class="dxp-ok"><?php esc_html_e( 'התיק סגור. הנתונים נשמרים כאן לעיון.', 'diromax-portal' ); ?></p>
+					<?php endif; ?>
+					<div class="dxp-progress">
+						<p class="dxp-progress__t">
+							<span class="dxp-progress__k"><?php esc_html_e( 'התקדמות', 'diromax-portal' ); ?></span>
+							<span class="dxp-progress__v">
+								<?php
+								echo wp_kses(
+									sprintf(
+										/* translators: 1: stages done, 2: stages that count. */
+										__( '%1$s מתוך %2$s שלבים הושלמו', 'diromax-portal' ),
+										'<span class="dxp-num">' . (int) $dx_journey['done'] . '</span>',
+										'<span class="dxp-num">' . (int) $dx_journey['total'] . '</span>'
+									),
+									array( 'span' => array( 'class' => true ) )
+								);
+								?>
+							</span>
+						</p>
+						<span class="dxp-progress__bar" aria-hidden="true"><i style="width:<?php echo esc_attr( (string) $dx_journey['percent'] ); ?>%"></i></span>
+					</div>
+				</div>
+
+				<div class="dxp-now dxp-now--<?php echo esc_attr( (string) $dx_journey['kind'] ); ?>">
+					<p class="dxp-now__k">
 						<?php
-						/* translators: %s: track. */
-						echo esc_html( sprintf( __( 'מסלול: %s', 'diromax-portal' ), $case['track'] ) );
+						if ( 'finished' === $dx_journey['kind'] ) {
+							esc_html_e( 'הדרך הושלמה', 'diromax-portal' );
+						} elseif ( 'next' === $dx_journey['kind'] ) {
+							esc_html_e( 'השלב הבא', 'diromax-portal' );
+						} elseif ( count( $dx_journey['stages'] ) > 1 ) {
+							esc_html_e( 'אנחנו עכשיו בשלבים', 'diromax-portal' );
+						} else {
+							esc_html_e( 'אנחנו עכשיו בשלב', 'diromax-portal' );
+						}
 						?>
-					</li>
-				<?php endif; ?>
-			</ul>
-			<?php if ( $case['closed'] ) : ?>
-				<p class="dxp-ok"><?php esc_html_e( 'התיק סגור. הנתונים נשמרים כאן לעיון.', 'diromax-portal' ); ?></p>
-			<?php endif; ?>
+					</p>
+					<?php if ( 'finished' === $dx_journey['kind'] ) : ?>
+						<h2 class="dxp-now__t"><?php esc_html_e( 'כל השלבים הושלמו', 'diromax-portal' ); ?></h2>
+					<?php endif; ?>
+					<?php foreach ( $dx_journey['stages'] as $dx_now ) : ?>
+						<div class="dxp-now__stage">
+							<p class="dxp-now__n">
+								<?php
+								echo wp_kses(
+									sprintf(
+										/* translators: 1: stage number, 2: number of stages. */
+										__( 'שלב %1$s מתוך %2$s', 'diromax-portal' ),
+										'<span class="dxp-num">' . esc_html( (string) $dx_now['number'] ) . '</span>',
+										'<span class="dxp-num">' . esc_html( Stages::number( Stages::COUNT ) ) . '</span>'
+									),
+									array( 'span' => array( 'class' => true ) )
+								);
+								?>
+							</p>
+							<h2 class="dxp-now__t"><?php echo esc_html( (string) $dx_now['name'] ); ?></h2>
+							<p class="dxp-now__d"><?php echo esc_html( (string) $dx_now['about'] ); ?></p>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
 
 			<ol class="dxp-stages" aria-label="<?php esc_attr_e( 'שלבי התהליך', 'diromax-portal' ); ?>">
 				<?php foreach ( $view['stages'] as $stage ) : ?>
@@ -173,6 +247,24 @@ $dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_
 					</li>
 				<?php endforeach; ?>
 			</ol>
+
+			<details class="dxp-about">
+				<summary><?php esc_html_e( 'מה קורה בכל שלב?', 'diromax-portal' ); ?></summary>
+				<ol class="dxp-about__list">
+					<?php foreach ( $view['stages'] as $stage ) : ?>
+						<li class="dxp-about__item dxp-about__item--<?php echo esc_attr( (string) $stage['status'] ); ?>">
+							<span class="dxp-about__n dxp-num" aria-hidden="true"><?php echo esc_html( (string) $stage['number'] ); ?></span>
+							<span class="dxp-about__body">
+								<span class="dxp-about__h">
+									<b><?php echo esc_html( (string) $stage['name'] ); ?></b>
+									<span class="dxp-about__s"><?php echo esc_html( (string) $stage['label'] ); ?></span>
+								</span>
+								<span class="dxp-about__d"><?php echo esc_html( (string) $stage['about'] ); ?></span>
+							</span>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+			</details>
 		</div>
 	</div>
 </section>
@@ -231,13 +323,20 @@ $dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_
 										<a class="dxp-act" href="<?php echo esc_url( $dx_task['url'] ); ?>">
 											<span class="dxp-act__ico"><?php echo Icon::svg( $dx_task['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?></span>
 											<span class="dxp-act__t"><?php echo esc_html( $dx_task['text'] ); ?></span>
-											<?php echo Icon::svg( 'go', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?>
+											<span class="dxp-act__go"><?php echo Icon::svg( 'go', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?></span>
 										</a>
 									</li>
 								<?php endforeach; ?>
 							</ul>
 						<?php endif; ?>
 					</div>
+				</section>
+			<?php endif; ?>
+
+			<?php if ( null === $request && array() === $dx_tasks ) : ?>
+				<section class="dxp-clear" aria-labelledby="dxp-clear-title">
+					<span class="dxp-clear__ico"><?php echo Icon::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?></span>
+					<h2 class="dxp-clear__t" id="dxp-clear-title"><?php esc_html_e( 'אין כרגע משהו שמחכה לך', 'diromax-portal' ); ?></h2>
 				</section>
 			<?php endif; ?>
 
@@ -292,7 +391,7 @@ $dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_
 					</p>
 				<?php endif; ?>
 				<p class="dxp-pm__btns">
-					<a class="dxp-btn dxp-btn--blue" href="<?php echo esc_url( $dx_drawer ? $dx_href : '#dxc' ); ?>"<?php echo $dx_drawer ? ' data-dxc-also="dxc-drawer"' : ''; ?>><?php echo Icon::svg( 'chat', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?><?php esc_html_e( 'צ׳אט', 'diromax-portal' ); ?><span class="dxp-sr"> <?php echo esc_html( (string) $manager['name'] ); ?></span></a>
+					<a class="dxp-btn dxp-btn--orange" href="<?php echo esc_url( $dx_drawer ? $dx_href : '#dxc' ); ?>"<?php echo $dx_drawer ? ' data-dxc-also="dxc-drawer"' : ''; ?>><?php echo Icon::svg( 'chat', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?><?php esc_html_e( 'צ׳אט', 'diromax-portal' ); ?><span class="dxp-sr"> <?php echo esc_html( (string) $manager['name'] ); ?></span></a>
 					<?php if ( '' !== $manager['tel'] ) : ?>
 						<a class="dxp-btn" href="<?php echo esc_url( 'tel:' . $manager['tel'] ); ?>"><?php echo Icon::svg( 'phone', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?><?php esc_html_e( 'שיחה', 'diromax-portal' ); ?><span class="dxp-sr"> <?php echo esc_html( (string) $manager['name'] ); ?></span></a>
 					<?php endif; ?>
@@ -331,10 +430,11 @@ $dx_more  = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_
 		</div>
 	</div>
 
-	<nav class="dxp-tabs" aria-label="<?php esc_attr_e( 'תוכן התיק', 'diromax-portal' ); ?>">
+	<nav class="dxp-tabs" id="dxp-tabs" aria-label="<?php esc_attr_e( 'תוכן התיק', 'diromax-portal' ); ?>">
 		<?php foreach ( $tab_labels as $key => $label ) : ?>
-			<a class="dxp-tab" href="<?php echo esc_url( add_query_arg( 'tab', $key ) ); ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>>
-				<?php echo esc_html( $label ); ?>
+			<a class="dxp-tab" href="<?php echo esc_url( add_query_arg( 'tab', $key ) . '#dxp-tabs' ); ?>"<?php echo $key === $current ? ' aria-current="page"' : ''; ?>>
+				<span class="dxp-tab__ico"><?php echo Icon::svg( $tab_icons[ $key ], 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?></span>
+				<span class="dxp-tab__t"><?php echo esc_html( $label ); ?></span>
 				<?php if ( 'messages' === $key && $view['unread'] > 0 ) : ?>
 					<span class="dxp-cnt dxp-cnt--hot">
 						<?php echo esc_html( (string) $view['unread'] ); ?>

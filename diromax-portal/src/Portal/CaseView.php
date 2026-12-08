@@ -111,6 +111,7 @@ final class CaseView {
 			'is_manager' => $this->app->policy->can_manage_case( $viewer, $client_case ),
 			'manager'    => Contact::manager( $client_case->manager_id ),
 			'stages'     => self::stages( $client_case ),
+			'journey'    => self::journey( $client_case ),
 			'request'    => $this->request( $rows, $summary ),
 			'kpis'       => self::kpis( $summary ),
 			'entries'    => $entries,
@@ -172,7 +173,7 @@ final class CaseView {
 	 *
 	 * @param CaseRecord $client_case Case.
 	 * @param string     $today       Y-m-d for staff screens; '' for the client.
-	 * @return array<int, array{number:string, name:string, status:string, label:string, when:string, current:bool, due:string, late:bool}>
+	 * @return array<int, array{number:string, name:string, about:string, status:string, label:string, when:string, current:bool, due:string, late:bool}>
 	 */
 	public static function stages( CaseRecord $client_case, string $today = '' ): array {
 		$labels = Labels::stage_statuses();
@@ -186,6 +187,7 @@ final class CaseView {
 			$list[] = array(
 				'number'  => Stages::number( $number ),
 				'name'    => $name,
+				'about'   => Stages::about( $number ),
 				'status'  => $status,
 				'label'   => $labels[ $status ],
 				'when'    => null === $state ? '' : Labels::stage_when( $state ),
@@ -196,6 +198,45 @@ final class CaseView {
 		}
 
 		return $list;
+	}
+
+	/**
+	 * Where the client stands, for the head of the case page: the stages in
+	 * progress (or the next one, or none when all are done), each with what
+	 * happens in it, and how many stages are done out of those that count.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @return array{kind:string, stages:array<int, array{number:string, name:string, about:string}>, done:int, total:int, percent:int}
+	 */
+	public static function journey( CaseRecord $client_case ): array {
+		$active = StageProgress::active( $client_case->stages );
+		$tally  = StageProgress::tally( $client_case->stages );
+
+		if ( array() !== $active ) {
+			$kind = 'active';
+			$show = $active;
+		} elseif ( StageProgress::finished( $client_case->stages ) ) {
+			$kind = 'finished';
+			$show = array();
+		} else {
+			$kind = 'next';
+			$show = array( StageProgress::lead( $client_case->stages ) );
+		}
+
+		return array(
+			'kind'    => $kind,
+			'stages'  => array_map(
+				static fn( int $number ): array => array(
+					'number' => Stages::number( $number ),
+					'name'   => Stages::name( $number ),
+					'about'  => Stages::about( $number ),
+				),
+				$show
+			),
+			'done'    => $tally['done'],
+			'total'   => $tally['total'],
+			'percent' => $tally['total'] > 0 ? intdiv( 100 * $tally['done'], $tally['total'] ) : 0,
+		);
 	}
 
 	/**

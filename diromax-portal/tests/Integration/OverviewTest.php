@@ -14,6 +14,7 @@ use Diromax\Portal\Domain\MemberRole;
 use Diromax\Portal\Portal\CaseView;
 use Diromax\Portal\Service\DecisionService;
 use Diromax\Portal\Service\DocRequestService;
+use Diromax\Portal\Service\Stages;
 
 final class OverviewTest extends PortalTestCase {
 
@@ -174,6 +175,73 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertStringContainsString( 'בוקר טוב, משפחת כהן', $html );
 	}
 
+	public function test_the_head_says_which_stage_we_are_in_what_happens_in_it_and_how_far_we_are(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$moved   = $this->app->case_service->move_to_stage( $this->case_for( $manager, $owner ), 3, false, $manager );
+		$this->assertInstanceOf( CaseRecord::class, $moved );
+
+		$html = $this->page( $moved, $owner );
+		$now  = self::part( $html, 'dxp-now dxp-now--active', 'div' );
+
+		$this->assertStringContainsString( 'אנחנו עכשיו בשלב', $now );
+		$this->assertMatchesRegularExpression( '#שלב <span class="dxp-num">03</span> מתוך <span class="dxp-num">07</span>#u', $now );
+		$this->assertStringContainsString( '<h2 class="dxp-now__t">ליווי תכנוני — אדריכל ויועצים</h2>', $html );
+		$this->assertStringContainsString( Stages::about( 3 ), $html, 'What happens in the stage, in the words of the home page.' );
+		$this->assertMatchesRegularExpression( '#<span class="dxp-num">2</span> מתוך <span class="dxp-num">7</span> שלבים הושלמו#u', $html );
+		$this->assertStringContainsString( '<span class="dxp-progress__bar" aria-hidden="true"><i style="width:28%"></i></span>', $html );
+	}
+
+	public function test_with_nothing_in_progress_the_next_stage_shows_and_a_finished_case_says_so(): void {
+		$case  = $this->case_for( $this->manager() );
+		$state = static fn( string $status ): array => array(
+			'status'  => $status,
+			'started' => null,
+			'done'    => null,
+			'due'     => null,
+		);
+		$with  = static fn( string ...$statuses ): CaseRecord => new CaseRecord( ...array_merge( get_object_vars( $case ), array( 'stages' => array_combine( range( 1, 7 ), array_map( $state, $statuses ) ) ) ) );
+
+		$next = CaseView::journey( $with( 'done', 'done', 'pending', 'pending', 'pending', 'pending', 'pending' ) );
+		$this->assertSame( 'next', $next['kind'] );
+		$this->assertSame( '03', $next['stages'][0]['number'] );
+		$this->assertSame( array( 2, 7, 28 ), array( $next['done'], $next['total'], $next['percent'] ) );
+
+		$done = CaseView::journey( $with( 'done', 'done', 'done', 'skipped', 'done', 'done', 'done' ) );
+		$this->assertSame( 'finished', $done['kind'] );
+		$this->assertSame( array(), $done['stages'] );
+		$this->assertSame( array( 6, 6, 100 ), array( $done['done'], $done['total'], $done['percent'] ), 'A stage that is not relevant counts in neither.' );
+
+		$parallel = CaseView::journey( $with( 'done', 'active', 'active', 'pending', 'pending', 'pending', 'pending' ) );
+		$this->assertSame( array( '02', '03' ), array_column( $parallel['stages'], 'number' ), 'Every stage in progress is shown.' );
+	}
+
+	public function test_every_stage_is_explained_in_a_fold(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$html    = $this->page( $this->case_for( $manager, $owner ), $owner );
+		$about   = self::part( $html, 'dxp-about', 'details' );
+
+		$this->assertStringContainsString( '<summary>מה קורה בכל שלב?</summary>', $about );
+		$this->assertSame( 7, substr_count( $about, '<li class="dxp-about__item' ) );
+
+		foreach ( range( 1, 7 ) as $number ) {
+			$this->assertStringContainsString( Stages::name( $number ), $about );
+			$this->assertStringContainsString( Stages::about( $number ), $about );
+		}
+	}
+
+	public function test_nothing_waiting_says_so_and_each_section_has_an_icon_and_lands_on_the_sections(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$html    = $this->page( $this->case_for( $manager, $owner ), $owner );
+
+		$this->assertStringContainsString( '<h2 class="dxp-clear__t" id="dxp-clear-title">אין כרגע משהו שמחכה לך</h2>', $html );
+		$this->assertStringContainsString( '<nav class="dxp-tabs" id="dxp-tabs"', $html );
+		$this->assertMatchesRegularExpression( '#<a class="dxp-tab" href="[^"]*tab=documents\#dxp-tabs">\s*<span class="dxp-tab__ico"><svg class="dxp-ico dxp-ico--doc"#', $html, 'A section opens where the sections are, not at the top of the page.' );
+		$this->assertSame( substr_count( $html, '<a class="dxp-tab"' ), substr_count( $html, '<span class="dxp-tab__ico"><svg' ), 'Every section has its icon.' );
+	}
+
 	public function test_the_manager_card_has_initials_and_a_chat_button_into_the_window(): void {
 		$manager = $this->manager();
 		$owner   = $this->client();
@@ -188,10 +256,10 @@ final class OverviewTest extends PortalTestCase {
 		$pm = self::part( $this->page( $case, $owner ), 'dxp-pm', 'aside' );
 
 		$this->assertStringContainsString( '<span class="dxp-pm__av" aria-hidden="true">דל</span>', $pm );
-		$this->assertMatchesRegularExpression( '#<a class="dxp-btn dxp-btn--blue" href="[^"]*tab=messages\#dxc" data-dxc-also="dxc-drawer">#', $pm, 'Without JavaScript it is a link to the chat.' );
+		$this->assertMatchesRegularExpression( '#<a class="dxp-btn dxp-btn--orange" href="[^"]*tab=messages\#dxc" data-dxc-also="dxc-drawer">#', $pm, 'Without JavaScript it is a link to the chat.' );
 
 		$pm = self::part( $this->page( $case, $owner, 'messages' ), 'dxp-pm', 'aside' );
-		$this->assertStringContainsString( '<a class="dxp-btn dxp-btn--blue" href="#dxc">', $pm, 'On the chat itself it goes to the chat.' );
+		$this->assertStringContainsString( '<a class="dxp-btn dxp-btn--orange" href="#dxc">', $pm, 'On the chat itself it goes to the chat.' );
 	}
 
 	public function test_staff_previewing_the_portal_have_the_chat_button_and_write_as_staff(): void {
