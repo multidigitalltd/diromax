@@ -1,13 +1,15 @@
 /**
- * Diromax — accessibility toolbar.
+ * Diromax: accessibility toolbar (Multi Digital standard 8.9.2-3).
  *
  * Toggles document-level classes and a text-scale custom property, and stores
  * the choice in localStorage so it survives navigation and return visits. The
- * saved state is re-applied before paint by a small inline script in <head>;
- * this file only handles interaction.
+ * saved state is re-applied before paint by a small inline script in <head>
+ * (inc/accessibility.php); this file only handles interaction.
  *
  * Everything here is keyboard operable: the panel is a modal dialog with a
- * focus trap, ESC closes it and focus returns to the launcher.
+ * focus trap, Escape closes it and focus returns to the launcher. The
+ * launcher is hidden in the markup and shown here, so a page without
+ * JavaScript has no dead button.
  */
 (function () {
 	'use strict';
@@ -16,6 +18,9 @@
 	var MIN = 1;
 	var MAX = 1.6;
 	var STEP = 0.1;
+	// The page reflows down to 320 CSS pixels (WCAG 1.4.10); larger text on a
+	// narrow screen would push it below that, so the scale stops there.
+	var NARROWEST = 320;
 
 	var root = document.documentElement;
 	var container = document.querySelector('[data-dx-a11y-root]');
@@ -30,7 +35,9 @@
 	var valueOut = container.querySelector('[data-dx-a11y-value]');
 	var guide = container.querySelector('[data-dx-a11y-guide]');
 	var toggles = Array.prototype.slice.call(container.querySelectorAll('[data-dx-a11y-toggle]'));
+	var steps = Array.prototype.slice.call(container.querySelectorAll('[data-dx-a11y-step]'));
 
+	var known = toggles.map(function (button) { return button.getAttribute('data-dx-a11y-toggle'); });
 	var state = { scale: 1, flags: [] };
 	var lastFocused = null;
 
@@ -45,8 +52,9 @@
 				return;
 			}
 			var saved = JSON.parse(raw);
-			state.scale = parseFloat(saved.scale) || 1;
-			state.flags = Array.isArray(saved.flags) ? saved.flags : [];
+			var scale = parseFloat(saved.scale);
+			state.scale = scale >= MIN && scale <= MAX ? scale : 1;
+			state.flags = Array.isArray(saved.flags) ? saved.flags.filter(function (flag) { return known.indexOf(flag) !== -1; }) : [];
 		} catch (e) {
 			state = { scale: 1, flags: [] };
 		}
@@ -63,8 +71,24 @@
 		}
 	}
 
+	function maxScale() {
+		return Math.max(MIN, Math.min(MAX, Math.floor(window.innerWidth / NARROWEST * 10) / 10));
+	}
+
 	function apply() {
-		root.style.setProperty('--dx-a11y-scale', String(state.scale));
+		var top = maxScale();
+		var scale = Math.min(state.scale, top);
+
+		if (scale > MIN) {
+			root.style.setProperty('--dx-a11y-scale', String(scale));
+		} else {
+			root.style.removeProperty('--dx-a11y-scale');
+		}
+
+		steps.forEach(function (button) {
+			var up = button.getAttribute('data-dx-a11y-step') === '1';
+			button.setAttribute('aria-disabled', (up ? scale >= top : scale <= MIN) ? 'true' : 'false');
+		});
 
 		toggles.forEach(function (button) {
 			var flag = button.getAttribute('data-dx-a11y-toggle');
@@ -74,7 +98,7 @@
 		});
 
 		if (valueOut) {
-			valueOut.textContent = Math.round(state.scale * 100) + '%';
+			valueOut.textContent = Math.round(scale * 100) + '%';
 		}
 
 		bindGuide(state.flags.indexOf('guide') !== -1);
@@ -233,16 +257,20 @@
 		});
 	});
 
-	container.querySelectorAll('[data-dx-a11y-step]').forEach(function (button) {
+	steps.forEach(function (button) {
 		button.addEventListener('click', function () {
 			var direction = parseInt(button.getAttribute('data-dx-a11y-step'), 10);
-			var next = Math.round((state.scale + direction * STEP) * 100) / 100;
+			var current = Math.min(state.scale, maxScale());
+			var next = Math.round((current + direction * STEP) * 100) / 100;
 
-			state.scale = Math.min(MAX, Math.max(MIN, next));
+			state.scale = Math.min(maxScale(), Math.max(MIN, next));
 			apply();
 			save();
 		});
 	});
+
+	// A phone turned sideways allows a larger scale, and back again.
+	window.addEventListener('resize', apply);
 
 	if (resetBtn) {
 		resetBtn.addEventListener('click', function () {
@@ -257,4 +285,5 @@
 
 	load();
 	apply();
+	launcher.hidden = false;
 })();

@@ -1,6 +1,6 @@
 <?php
 /**
- * Front page = the improvement page.
+ * Front page: the property improvement page of the design.
  *
  * @package Diromax
  */
@@ -10,5 +10,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 get_header();
-get_template_part( 'template-parts/page-improvement' );
+get_template_part( 'template-parts/home' );
 get_footer();

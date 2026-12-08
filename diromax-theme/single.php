@@ -1,6 +1,8 @@
 <?php
 /**
- * Single article.
+ * A single article: the design's opening block with the date, the image,
+ * the text at a readable width, then the previous and next articles and the
+ * way to the property check.
  *
  * @package Diromax
  */
@@ -13,71 +15,48 @@ get_header();
 
 while ( have_posts() ) :
 	the_post();
-	$dx_cats = get_the_category();
+	get_template_part(
+		'template-parts/page-head',
+		null,
+		array(
+			'title' => get_the_title(),
+			'meta'  => dx_post_date(),
+		)
+	);
 	?>
-	<article>
-		<header class="dx-section">
-			<div class="dx-wrap dx-wrap--narrow dx-pad-sm">
-				<div class="dx-eyebrow dx-eyebrow--page">
-					<span class="dx-dot" aria-hidden="true"></span>
-					<span class="dx-eyebrow__t"><?php echo esc_html( $dx_cats ? $dx_cats[0]->name : (string) dx_content( 'articles.default_cat' ) ); ?></span>
+		<section class="sec" style="padding-top:0">
+			<div class="wrap">
+				<article class="dx-text">
+					<?php
+					if ( has_post_thumbnail() ) {
+						the_post_thumbnail(
+							'large',
+							array(
+								'class'         => 'dx-post-img',
+								'loading'       => 'eager',
+								'fetchpriority' => 'high',
+							)
+						);
+					}
+					the_content();
+					?>
+				</article>
+
+				<?php $dx_adjacent = dx_adjacent_posts(); ?>
+				<?php if ( $dx_adjacent ) : ?>
+					<nav class="dx-pager" aria-label="<?php esc_attr_e( 'מאמרים נוספים', 'diromax' ); ?>">
+						<?php foreach ( $dx_adjacent as $dx_link ) : ?>
+							<a class="btn btn-g" href="<?php echo esc_url( $dx_link['url'] ); ?>"><?php echo esc_html( $dx_link['label'] . ': ' . $dx_link['title'] ); ?></a>
+						<?php endforeach; ?>
+					</nav>
+				<?php endif; ?>
+
+				<div class="dx-actions">
+					<a href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>" class="btn btn-o"><?php dx_text( 'general.post_1' ); ?></a>
 				</div>
-				<h1 class="dx-h1--page dx-mb-18"><?php the_title(); ?></h1>
-				<p class="dx-meta">
-					<time datetime="<?php echo esc_attr( dx_post_date( DATE_W3C ) ); ?>"><?php echo esc_html( dx_post_date() ); ?></time>
-				</p>
 			</div>
-		</header>
-
-		<?php if ( has_post_thumbnail() || dx_default_thumb_id() ) : ?>
-			<div class="dx-section dx-hero-img">
-				<?php
-				dx_post_thumbnail(
-					'full',
-					array(
-						'loading'       => 'eager',
-						'fetchpriority' => 'high',
-					)
-				);
-				?>
-			</div>
-		<?php endif; ?>
-
-		<div class="dx-section">
-			<div class="dx-wrap dx-wrap--narrow dx-pad-xs">
-				<div class="dx-post"><?php the_content(); ?></div>
-			</div>
-		</div>
-	</article>
-
-	<section class="dx-section dx-section--orange">
-		<div class="dx-wrap dx-pad-strip">
-			<div class="dx-strip">
-				<p class="dx-mw-32"><?php dx_the_text( 'general.post_cta_text' ); ?></p>
-				<a class="dx-btn dx-btn--blue dx-btn--lg" href="<?php echo esc_url( dx_view_url( 'contact' ) ); ?>"><?php dx_the_text( 'general.post_cta_btn' ); ?></a>
-			</div>
-		</div>
-	</section>
-
+		</section>
 	<?php
-	$dx_adjacent = dx_adjacent_posts();
-
-	if ( $dx_adjacent ) :
-		?>
-		<nav class="dx-section" aria-label="<?php esc_attr_e( 'מאמרים סמוכים', 'diromax' ); ?>">
-			<div class="dx-wrap dx-wrap--narrow dx-pad-xs">
-				<div class="dx-postnav">
-					<?php foreach ( $dx_adjacent as $dx_link ) : ?>
-						<a class="dx-postnav__i" href="<?php echo esc_url( $dx_link['url'] ); ?>">
-							<span class="dx-postnav__k"><?php dx_the_text( $dx_link['label'] ); ?></span>
-							<span class="dx-postnav__t"><?php echo esc_html( $dx_link['title'] ); ?></span>
-						</a>
-					<?php endforeach; ?>
-				</div>
-			</div>
-		</nav>
-		<?php
-	endif;
 endwhile;
 
 get_footer();

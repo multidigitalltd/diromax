@@ -58,7 +58,7 @@ final class ReleaseTest extends PortalTestCase {
 		$this->assertSame( DX_PORTAL_VERSION . '-' . substr( (string) md5_file( DX_PORTAL_DIR . $relative ), 0, 8 ), $first );
 		$this->assertSame( 'assets/css/admin.min.css', AssetFile::path( 'admin', 'css' ) );
 		$this->assertStringStartsWith( DX_VERSION . '-', dx_asset_version( 'style.min.css', 'style.css' ), 'The theme does the same, with its own version.' );
-		$this->assertNotSame( dx_asset_version( 'style.min.css', 'style.css' ), dx_asset_version( 'assets/js/privacy.min.js', 'assets/js/privacy.js' ) );
+		$this->assertNotSame( dx_asset_version( 'style.min.css', 'style.css' ), dx_asset_version( 'assets/js/site.min.js', 'assets/js/site.js' ) );
 	}
 
 	public function test_the_built_in_email_code_is_the_second_step_and_other_plugins_are_flagged(): void {

@@ -1,12 +1,13 @@
 <?php
 /**
- * Content editor.
+ * "תוכן האתר": the admin screen that edits every text on the site.
  *
- * An admin screen that edits every visible string on the site. It writes only
- * the values that differ from the theme defaults, so a field left untouched
- * costs nothing and keeps following the theme when the defaults change.
+ * One tab per group of inc/content-schema.php, one form per tab. Saving
+ * stores only the fields that differ from the design's text, and a field
+ * left empty returns to it. Each save and reset is written to a change log
+ * (who, when, which fields) shown under the form.
  *
- * Admin only — this file is never loaded on a front-end request.
+ * Loaded only in the admin (functions.php).
  *
  * @package Diromax
  */
@@ -15,310 +16,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Field definitions for the editor, grouped into the tabs of the screen.
- *
- * Types:
- *   text      single line
- *   lines     multi-line, where each line break becomes a <br> on the site
- *   textarea  multi-line paragraph
- *   list      an ordered list of single-line values
- *   repeater  rows of fields, described by 'cols'
- *
- * Defaults are not repeated here — they come from inc/content.php.
- *
- * @return array<string,array{label:string,note?:string,fields:array<string,array<int,mixed>>}>
- */
-function dx_content_schema() {
-	return array(
+/** Option holding the change log, newest first. Not autoloaded. */
+const DX_CONTENT_LOG_OPTION = 'dx_content_log';
 
-		'general'  => array(
-			'label'  => 'כללי — תפריט, פוטר ועמוד שגיאה',
-			'fields' => array(
-				'nav_improve'      => array( 'לשונית תפריט: השבחה', 'text' ),
-				'nav_broker'       => array( 'לשונית תפריט: תיווך', 'text' ),
-				'nav_faq'          => array( 'לשונית תפריט: שאלות ותשובות', 'text' ),
-				'nav_articles'     => array( 'לשונית תפריט: מאמרים', 'text' ),
-				'nav_contact'      => array( 'לשונית תפריט: צור קשר', 'text' ),
-				'header_cta'       => array( 'כפתור בראש האתר', 'text' ),
-				'sticky_call'      => array( 'סרגל תחתון: שיחה', 'text' ),
-				'sticky_wa'        => array( 'סרגל תחתון: וואטסאפ', 'text' ),
-				'sticky_cta'       => array( 'סרגל תחתון: כפתור כתום', 'text' ),
-				'footer_improve'   => array( 'פוטר: שם העמוד הראשי', 'text' ),
-				'footer_tagline'   => array( 'פוטר: משפט הפתיחה', 'textarea' ),
-				'footer_col_site'  => array( 'פוטר: כותרת עמודת האתר', 'text' ),
-				'footer_col_mail'  => array( 'פוטר: כותרת עמודת יצירת קשר', 'text' ),
-				'footer_col_info'  => array( 'פוטר: כותרת עמודת המידע', 'text' ),
-				'footer_rights'    => array( 'פוטר: שורת זכויות (אחרי השנה ושם האתר)', 'text' ),
-				'footer_note'      => array( 'פוטר: הבהרה משפטית', 'textarea' ),
-				'privacy_title'    => array( 'הודעת פרטיות: כותרת', 'text' ),
-				'privacy_text'     => array( 'הודעת פרטיות: טקסט (לעדכן אם נוספות עוגיות מעקב)', 'textarea' ),
-				'privacy_ok'       => array( 'הודעת פרטיות: כפתור', 'text' ),
-				'privacy_link'     => array( 'הודעת פרטיות: קישור למדיניות', 'text' ),
-				'privacy_settings' => array( 'פוטר: קישור הגדרות פרטיות', 'text' ),
-				'post_cta_text'    => array( 'סוף מאמר: משפט הקריאה לפעולה', 'text' ),
-				'post_cta_btn'     => array( 'סוף מאמר: כפתור', 'text' ),
-				'post_prev'        => array( 'ניווט מאמרים: הקודם', 'text' ),
-				'post_next'        => array( 'ניווט מאמרים: הבא', 'text' ),
-				'e404_eyebrow'     => array( 'עמוד 404: תווית', 'text' ),
-				'e404_title'       => array( 'עמוד 404: כותרת', 'lines' ),
-				'e404_lead'        => array( 'עמוד 404: פסקה', 'textarea' ),
-				'e404_btn_improve' => array( 'עמוד 404: כפתור ראשי', 'text' ),
-				'e404_btn_contact' => array( 'עמוד 404: כפתור משני', 'text' ),
-			),
-		),
+/** Entries kept in the change log. */
+const DX_CONTENT_LOG_MAX = 50;
 
-		'improve'  => array(
-			'label'  => 'עמוד השבחת נכסים',
-			'note'   => 'זהו גם עמוד הבית. המקטעים מופיעים כאן בסדר שבו הם מוצגים באתר.',
-			'fields' => array(
-				'hero_eyebrow'    => array( 'הירו: תווית עליונה', 'text' ),
-				'hero_title'      => array( 'הירו: כותרת ראשית', 'lines' ),
-				'hero_lead'       => array( 'הירו: פסקה ראשונה', 'textarea' ),
-				'hero_lead2'      => array( 'הירו: פסקה מודגשת', 'textarea' ),
-				'hero_btn'        => array( 'הירו: כפתור כתום', 'text' ),
-				'hero_btn2'       => array( 'הירו: כפתור מסגרת', 'text' ),
-				'hero_img_alt'    => array( 'הירו: תיאור התמונה לקוראי מסך', 'text' ),
-				'facts'           => array(
-					'הירו: שלוש הנקודות מתחת לכפתורים',
-					'repeater',
-					array(
-						't' => 'כותרת',
-						's' => 'שורת משנה',
-					),
-				),
+/** Longest text a field accepts, in characters. */
+const DX_CONTENT_MAX_TEXT = 1000;
 
-				'band_eyebrow'    => array( 'פס כחול: תווית', 'text' ),
-				'band_quote'      => array( 'פס כחול: המשפט הגדול', 'lines' ),
-				'band_sub'        => array( 'פס כחול: משפט המשך', 'textarea' ),
-				'band_note'       => array( 'פס כחול: פסקת הצד', 'textarea' ),
-				'band_link'       => array( 'פס כחול: קישור', 'text' ),
-
-				's1_kicker'       => array( 'מקטע 01: תווית', 'text' ),
-				's1_title'        => array( 'מקטע 01: כותרת', 'lines' ),
-				'unknowns'        => array(
-					'מקטע 01: שלוש העמודות',
-					'repeater',
-					array(
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-
-				's2_kicker'       => array( 'מקטע 02: תווית', 'text' ),
-				's2_title'        => array( 'מקטע 02: כותרת', 'lines' ),
-				'tools'           => array(
-					'מקטע 02: הכלים',
-					'repeater',
-					array(
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-
-				's3_kicker'       => array( 'מקטע 03: תווית', 'text' ),
-				's3_title'        => array( 'מקטע 03: כותרת', 'lines' ),
-				's3_intro'        => array( 'מקטע 03: פסקת פתיחה', 'textarea' ),
-				'steps'           => array(
-					'מקטע 03: שלבי התהליך',
-					'repeater',
-					array(
-						'n' => 'מספר',
-						't' => 'כותרת',
-						'b' => 'תיאור',
-					),
-				),
-
-				's4_kicker'       => array( 'מקטע 04: תווית', 'text' ),
-				's4_title'        => array( 'מקטע 04: כותרת', 'lines' ),
-				's4_caption'      => array( 'מקטע 04: תיאור הטבלה לקוראי מסך', 'textarea' ),
-				's4_col_stage'    => array( 'מקטע 04: כותרת עמודה — השלב', 'text' ),
-				's4_col_alone'    => array( 'מקטע 04: כותרת עמודה — לבד', 'text' ),
-				's4_col_us'       => array( 'מקטע 04: כותרת עמודה — איתנו', 'text' ),
-				'compare'         => array(
-					'מקטע 04: שורות הטבלה',
-					'repeater',
-					array(
-						's' => 'השלב',
-						'a' => 'להשביח לבד',
-						'u' => 'עם דירומקס',
-					),
-				),
-
-				's5_kicker'       => array( 'מקטע 05: תווית', 'text' ),
-				's5_title'        => array( 'מקטע 05: כותרת', 'lines' ),
-				's5_intro'        => array( 'מקטע 05: פסקת פתיחה', 'textarea' ),
-				'cost_cards'      => array(
-					'מקטע 05: שלושת הכרטיסים',
-					'repeater',
-					array(
-						'rule' => 'צבע הקו (grey / teal / orange)',
-						'h'    => 'כותרת',
-						'p'    => 'טקסט',
-					),
-				),
-				'callout'         => array( 'מקטע 05: הפס הכתום', 'textarea' ),
-				'box_eyebrow'     => array( 'מקטע 05: תווית התיבה', 'text' ),
-				'box_title'       => array( 'מקטע 05: כותרת התיבה', 'lines' ),
-				'box_intro'       => array( 'מקטע 05: פסקת התיבה', 'textarea' ),
-				'tracks'          => array(
-					'מקטע 05: המסלולים',
-					'repeater',
-					array(
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-				'box_rule'        => array( 'מקטע 05: משפט הסיום של התיבה', 'textarea' ),
-
-				'diff_eyebrow'    => array( 'בידול: תווית', 'text' ),
-				'diff_title'      => array( 'בידול: כותרת', 'lines' ),
-				'differentiators' => array(
-					'בידול: שלושת הכרטיסים',
-					'repeater',
-					array(
-						'l' => 'אות',
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-
-				's6_kicker'       => array( 'מקטע 06: תווית', 'text' ),
-				's6_title'        => array( 'מקטע 06: כותרת', 'lines' ),
-				'audience'        => array(
-					'מקטע 06: קהלי היעד',
-					'repeater',
-					array(
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-
-				's7_kicker'       => array( 'מקטע 07: תווית', 'text' ),
-				's7_title'        => array( 'מקטע 07: כותרת', 'lines' ),
-				'project_title'   => array( 'מקטע 07: כותרת כרטיס ריק', 'text' ),
-				'project_desc'    => array( 'מקטע 07: טקסט כרטיס ריק', 'textarea' ),
-
-				's8_kicker'       => array( 'מקטע 08: תווית', 'text' ),
-				's8_title'        => array( 'מקטע 08: כותרת', 'lines' ),
-				's8_btn'          => array( 'מקטע 08: כפתור', 'text' ),
-				'faq'             => array(
-					'מקטע 08: השאלות בעמוד הבית',
-					'repeater',
-					array(
-						'q' => 'שאלה',
-						'a' => 'תשובה',
-					),
-				),
-
-				'cta_title'       => array( 'מקטע סיום: כותרת', 'lines' ),
-				'cta_intro'       => array( 'מקטע סיום: פסקה', 'textarea' ),
-				'cta_phone'       => array( 'מקטע סיום: תווית טלפון', 'text' ),
-				'cta_wa'          => array( 'מקטע סיום: תווית וואטסאפ', 'text' ),
-			),
-		),
-
-		'broker'   => array(
-			'label'  => 'עמוד תיווך',
-			'fields' => array(
-				'eyebrow'   => array( 'תווית', 'text' ),
-				'title'     => array( 'כותרת ראשית', 'lines' ),
-				'lead'      => array( 'פסקת פתיחה', 'textarea' ),
-				'services'  => array(
-					'השירותים',
-					'repeater',
-					array(
-						'n' => 'מספר',
-						'h' => 'כותרת',
-						'p' => 'טקסט',
-					),
-				),
-				'strip'     => array( 'פס כחול: משפט', 'textarea' ),
-				'strip_btn' => array( 'פס כחול: כפתור', 'text' ),
-			),
-		),
-
-		'faq'      => array(
-			'label'  => 'עמוד שאלות ותשובות',
-			'fields' => array(
-				'eyebrow' => array( 'תווית', 'text' ),
-				'title'   => array( 'כותרת ראשית', 'lines' ),
-				'btn'     => array( 'כפתור בתחתית', 'text' ),
-				'items'   => array(
-					'השאלות והתשובות',
-					'repeater',
-					array(
-						'q' => 'שאלה',
-						'a' => 'תשובה',
-					),
-				),
-			),
-		),
-
-		'articles' => array(
-			'label'  => 'עמוד מאמרים',
-			'fields' => array(
-				'eyebrow'     => array( 'תווית', 'text' ),
-				'title'       => array( 'כותרת ראשית', 'lines' ),
-				'empty'       => array( 'טקסט כשאין מאמרים', 'textarea' ),
-				'none'        => array( 'טקסט כשחיפוש לא מצא דבר', 'textarea' ),
-				'search'      => array( 'כותרת עמוד חיפוש (%s = מילת החיפוש)', 'text' ),
-				'default_cat' => array( 'תווית כשלמאמר אין קטגוריה', 'text' ),
-			),
-		),
-
-		'contact'  => array(
-			'label'  => 'עמוד צור קשר',
-			'fields' => array(
-				'eyebrow'    => array( 'תווית', 'text' ),
-				'title'      => array( 'כותרת ראשית', 'lines' ),
-				'intro'      => array( 'פסקת פתיחה', 'textarea' ),
-				'row_phone'  => array( 'תווית שורה: טלפון', 'text' ),
-				'row_wa'     => array( 'תווית שורה: וואטסאפ', 'text' ),
-				'row_mail'   => array( 'תווית שורה: דוא״ל', 'text' ),
-				'row_area'   => array( 'תווית שורה: אזור פעילות', 'text' ),
-				'next_title' => array( 'כותרת התיבה "מה קורה אחרי"', 'text' ),
-				'steps'      => array(
-					'שלבי התיבה',
-					'repeater',
-					array(
-						'n' => 'מספר',
-						't' => 'טקסט',
-					),
-				),
-			),
-		),
-
-		'form'     => array(
-			'label'  => 'טופס יצירת קשר',
-			'note'   => 'הטופס מופיע בעמוד הבית, בעמוד ההשבחה ובעמוד צור קשר.',
-			'fields' => array(
-				'light_title'   => array( 'כותרת הטופס בעמוד הבית', 'text' ),
-				'blue_title'    => array( 'כותרת הטופס בעמוד צור קשר', 'text' ),
-				'label_name'    => array( 'תווית שדה: שם', 'text' ),
-				'label_phone'   => array( 'תווית שדה: טלפון', 'text' ),
-				'label_address' => array( 'תווית שדה: כתובת', 'text' ),
-				'label_type'    => array( 'תווית שדה: סוג הנכס', 'text' ),
-				'label_subject' => array( 'תווית שדה: נושא', 'text' ),
-				'label_message' => array( 'תווית שדה: פרטים', 'text' ),
-				'hint_phone'    => array( 'הסבר מתחת לשדה הטלפון', 'text' ),
-				'hint_address'  => array( 'הסבר מתחת לשדה הכתובת', 'text' ),
-				'btn_light'     => array( 'כפתור שליחה — עמוד הבית', 'text' ),
-				'btn_blue'      => array( 'כפתור שליחה — צור קשר', 'text' ),
-				'note'          => array( 'הערת פרטיות מתחת לטופס', 'textarea' ),
-				'ok_light_h'    => array( 'הודעת תודה — כותרת (עמוד הבית)', 'text' ),
-				'ok_light_p'    => array( 'הודעת תודה — טקסט (עמוד הבית)', 'textarea' ),
-				'ok_blue_h'     => array( 'הודעת תודה — כותרת (צור קשר)', 'text' ),
-				'ok_blue_p'     => array( 'הודעת תודה — טקסט (צור קשר)', 'textarea' ),
-				'types'         => array( 'אפשרויות "סוג הנכס"', 'list' ),
-				'subjects'      => array( 'אפשרויות "במה נוכל לעזור"', 'list' ),
-			),
-		),
-	);
-}
+/** Most items in a list and most rows in a repeating field. */
+const DX_CONTENT_MAX_ITEMS = 40;
 
 /**
- * Register the editor screen.
+ * Register the screen.
  *
  * @return void
  */
@@ -336,66 +47,94 @@ function dx_content_menu() {
 add_action( 'admin_menu', 'dx_content_menu' );
 
 /**
- * Sanitise one submitted value according to its declared type.
+ * Every field of a group, flattened to key => definition.
  *
- * @param mixed                $value Raw value.
- * @param string               $type  Field type.
- * @param array<string,string> $cols Repeater columns.
- * @return mixed
+ * @param string $group Group key.
+ * @return array<string, array<int, mixed>>
  */
-function dx_sanitize_content_value( $value, $type, array $cols = array() ) {
-	switch ( $type ) {
+function dx_content_fields( $group ) {
+	$schema = dx_content_schema();
+	$fields = array();
 
-		case 'lines':
-		case 'textarea':
-			return sanitize_textarea_field( wp_unslash( (string) $value ) );
-
-		case 'list':
-			// Edited as one option per line.
-			$lines = preg_split( '/\R/', (string) $value );
-			$out   = array();
-
-			foreach ( false === $lines ? array() : $lines as $item ) {
-				$item = sanitize_text_field( wp_unslash( $item ) );
-
-				if ( '' !== trim( $item ) ) {
-					$out[] = $item;
-				}
-			}
-			return $out;
-
-		case 'repeater':
-			$out = array();
-			foreach ( (array) $value as $row ) {
-				if ( ! is_array( $row ) ) {
-					continue;
-				}
-
-				$clean = array();
-				$empty = true;
-
-				foreach ( array_keys( $cols ) as $col ) {
-					$field         = sanitize_textarea_field( wp_unslash( (string) ( $row[ $col ] ?? '' ) ) );
-					$clean[ $col ] = $field;
-
-					if ( '' !== trim( $field ) ) {
-						$empty = false;
-					}
-				}
-
-				if ( ! $empty ) {
-					$out[] = $clean;
-				}
-			}
-			return $out;
-
-		default:
-			return sanitize_text_field( wp_unslash( (string) $value ) );
+	foreach ( $schema[ $group ]['sections'] ?? array() as $section ) {
+		$fields += $section['fields'];
 	}
+
+	return $fields;
 }
 
 /**
- * Save handler. Stores only what differs from the theme defaults.
+ * Clean one single-line or paragraph value.
+ *
+ * @param mixed $value     Raw value, already unslashed.
+ * @param bool  $paragraph Whether line breaks are kept.
+ * @return string
+ */
+function dx_content_clean_text( $value, $paragraph = false ) {
+	$value = is_scalar( $value ) ? (string) $value : '';
+	$value = $paragraph ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
+
+	return trim( mb_substr( $value, 0, DX_CONTENT_MAX_TEXT ) );
+}
+
+/**
+ * Clean one submitted value according to its field type.
+ *
+ * Returns null when nothing usable was sent, which means "use the default":
+ * an empty text, an empty list and a list of empty rows never reach the site.
+ *
+ * @param mixed            $value Raw value, already unslashed.
+ * @param array<int,mixed> $field Field definition from the schema.
+ * @return string|array<int, mixed>|null
+ */
+function dx_content_clean( $value, array $field ) {
+	$type = (string) ( $field[1] ?? 'text' );
+
+	if ( 'list' === $type ) {
+		$lines = preg_split( '/\R/u', is_scalar( $value ) ? (string) $value : '' );
+		$items = array();
+
+		foreach ( false === $lines ? array() : $lines as $line ) {
+			$line = dx_content_clean_text( $line );
+
+			if ( '' !== $line ) {
+				$items[] = $line;
+			}
+		}
+
+		return $items ? array_slice( $items, 0, DX_CONTENT_MAX_ITEMS ) : null;
+	}
+
+	if ( 'rows' === $type ) {
+		$cols = is_array( $field[3] ?? null ) ? array_keys( $field[3] ) : array();
+		$rows = array();
+
+		foreach ( is_array( $value ) ? $value : array() as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+
+			$clean = array();
+			foreach ( $cols as $col ) {
+				$clean[ $col ] = dx_content_clean_text( $row[ $col ] ?? '', true );
+			}
+
+			if ( '' !== implode( '', $clean ) ) {
+				$rows[] = $clean;
+			}
+		}
+
+		return $rows ? array_slice( $rows, 0, DX_CONTENT_MAX_ITEMS ) : null;
+	}
+
+	$text = dx_content_clean_text( $value, 'textarea' === $type );
+
+	return '' === $text ? null : $text;
+}
+
+/**
+ * Save handler for one tab: capability, nonce, then only what differs from
+ * the defaults is stored.
  *
  * @return void
  */
@@ -404,7 +143,7 @@ function dx_content_save() {
 		wp_die( esc_html__( 'אין לך הרשאה לערוך את תוכן האתר.', 'diromax' ), '', array( 'response' => 403 ) );
 	}
 
-	$group  = isset( $_POST['dx_group'] ) ? sanitize_key( wp_unslash( $_POST['dx_group'] ) ) : '';
+	$group  = isset( $_POST['dx_group'] ) ? sanitize_key( wp_unslash( $_POST['dx_group'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce is per group, checked right below.
 	$schema = dx_content_schema();
 
 	if ( ! isset( $schema[ $group ] ) ) {
@@ -415,34 +154,25 @@ function dx_content_save() {
 
 	$stored = get_option( DX_CONTENT_OPTION, array() );
 	$stored = is_array( $stored ) ? $stored : array();
+	$before = is_array( $stored[ $group ] ?? null ) ? $stored[ $group ] : array();
 
-	// Reset returns the whole group to the theme defaults.
 	if ( isset( $_POST['dx_reset'] ) ) {
 		unset( $stored[ $group ] );
-		update_option( DX_CONTENT_OPTION, $stored, false );
+		dx_content_store( $stored );
+		dx_content_log( 'reset', $group, array_keys( $before ) );
 		dx_content_redirect( $group, 'reset' );
 	}
 
 	$defaults = dx_content_defaults( $group );
-	$posted   = isset( $_POST['dx'] ) && is_array( $_POST['dx'] ) ? wp_unslash( $_POST['dx'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitised -- each field is sanitised by type below.
+	$posted   = isset( $_POST['dx'] ) && is_array( $_POST['dx'] ) ? wp_unslash( $_POST['dx'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each field is cleaned by its type in dx_content_clean().
 	$clean    = array();
 
-	foreach ( $schema[ $group ]['fields'] as $key => $field ) {
-		$type = $field[1];
-		$cols = $field[2] ?? array();
+	foreach ( dx_content_fields( $group ) as $key => $field ) {
+		$value = dx_content_clean( $posted[ $key ] ?? null, $field );
 
-		if ( ! array_key_exists( $key, $posted ) && 'repeater' !== $type && 'list' !== $type ) {
-			continue;
+		if ( null !== $value && ( $defaults[ $key ] ?? null ) !== $value ) {
+			$clean[ $key ] = $value;
 		}
-
-		$value = dx_sanitize_content_value( $posted[ $key ] ?? '', $type, $cols );
-
-		// Anything identical to the default is not worth storing.
-		if ( isset( $defaults[ $key ] ) && $value === $defaults[ $key ] ) {
-			continue;
-		}
-
-		$clean[ $key ] = $value;
 	}
 
 	if ( $clean ) {
@@ -451,20 +181,87 @@ function dx_content_save() {
 		unset( $stored[ $group ] );
 	}
 
-	// autoload=false: the front end reads this once per request, and the option
-	// stays out of the always-loaded set even on a heavily edited site.
-	update_option( DX_CONTENT_OPTION, $stored, false );
+	dx_content_store( $stored );
+
+	$changed = array();
+	foreach ( array_unique( array_merge( array_keys( $before ), array_keys( $clean ) ) ) as $key ) {
+		if ( ( $before[ $key ] ?? null ) !== ( $clean[ $key ] ?? null ) ) {
+			$changed[] = $key;
+		}
+	}
+
+	if ( $changed ) {
+		dx_content_log( 'save', $group, $changed );
+	}
 
 	dx_content_redirect( $group, 'saved' );
 }
 add_action( 'admin_post_dx_save_content', 'dx_content_save' );
 
 /**
- * Redirect back to the editor with a status flag.
+ * Store the client's texts and clear page caches, so visitors see them now.
+ *
+ * Autoloaded: every page reads it, and it holds only what the client changed.
+ *
+ * @param array<string, mixed> $stored Group => field => value.
+ * @return void
+ */
+function dx_content_store( array $stored ) {
+	if ( $stored ) {
+		update_option( DX_CONTENT_OPTION, $stored, true );
+	} else {
+		delete_option( DX_CONTENT_OPTION );
+	}
+
+	dx_content_purge_page_cache();
+}
+
+/**
+ * Clear the full-page caches the standard lists (LiteSpeed Cache, WP Rocket).
+ * Cloudflare APO and other plugins purge on their own hooks or by TTL.
+ *
+ * @return void
+ */
+function dx_content_purge_page_cache() {
+	do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache API.
+
+	if ( function_exists( 'rocket_clean_domain' ) ) {
+		rocket_clean_domain();
+	}
+}
+
+/**
+ * Add an entry to the change log.
+ *
+ * @param string            $action 'save' or 'reset'.
+ * @param string            $group  Group key.
+ * @param array<int, mixed> $keys   Field keys that changed.
+ * @return void
+ */
+function dx_content_log( $action, $group, array $keys ) {
+	$log = get_option( DX_CONTENT_LOG_OPTION, array() );
+	$log = is_array( $log ) ? $log : array();
+
+	array_unshift(
+		$log,
+		array(
+			'at'     => time(),
+			'user'   => get_current_user_id(),
+			'action' => $action,
+			'group'  => $group,
+			'fields' => array_values( array_map( 'strval', $keys ) ),
+		)
+	);
+
+	update_option( DX_CONTENT_LOG_OPTION, array_slice( $log, 0, DX_CONTENT_LOG_MAX ), false );
+}
+
+/**
+ * Back to the tab with a status flag.
  *
  * @param string $group  Group key.
- * @param string $status Status flag.
- * @return void
+ * @param string $status 'saved' or 'reset'.
+ * @return never
  */
 function dx_content_redirect( $group, $status ) {
 	wp_safe_redirect(
@@ -481,90 +278,39 @@ function dx_content_redirect( $group, $status ) {
 }
 
 /**
- * Render one field's input.
+ * One field: its label, its input and, when changed, the design's text.
  *
+ * @param string           $group Group key.
  * @param string           $key   Field key.
- * @param array<int,mixed> $field Schema entry.
+ * @param array<int,mixed> $field Field definition.
  * @param mixed            $value Current value.
  * @return void
  */
-function dx_content_field( $key, $field, $value ) {
-	list( $label, $type ) = $field;
-	$cols                 = $field[2] ?? array();
-	$id                   = 'dx-' . $key;
+function dx_content_field( $group, $key, array $field, $value ) {
+	$label   = (string) ( $field[0] ?? $key );
+	$type    = (string) ( $field[1] ?? 'text' );
+	$default = $field[2] ?? '';
+	$id      = 'dx-' . $group . '-' . $key;
+	$name    = 'dx[' . $key . ']';
+	$changed = $value !== $default;
 	?>
 	<tr>
-		<th scope="row">
-			<label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
-		</th>
+		<th scope="row"><label for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label></th>
 		<td>
 			<?php if ( 'text' === $type ) : ?>
-
-				<input type="text" class="large-text" id="<?php echo esc_attr( $id ); ?>"
-					name="dx[<?php echo esc_attr( $key ); ?>]"
-					value="<?php echo esc_attr( (string) $value ); ?>">
-
-			<?php elseif ( 'lines' === $type || 'textarea' === $type ) : ?>
-
-				<textarea class="large-text" rows="<?php echo 'lines' === $type ? 2 : 3; ?>"
-					id="<?php echo esc_attr( $id ); ?>"
-					name="dx[<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( (string) $value ); ?></textarea>
-				<?php if ( 'lines' === $type ) : ?>
-					<p class="description"><?php esc_html_e( 'כל שורה חדשה תוצג כשבירת שורה בכותרת.', 'diromax' ); ?></p>
-				<?php endif; ?>
-
+				<input type="text" class="large-text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( is_string( $value ) ? $value : '' ); ?>" maxlength="<?php echo (int) DX_CONTENT_MAX_TEXT; ?>">
+			<?php elseif ( 'textarea' === $type ) : ?>
+				<textarea class="large-text" rows="3" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" maxlength="<?php echo (int) DX_CONTENT_MAX_TEXT; ?>"><?php echo esc_textarea( is_string( $value ) ? $value : '' ); ?></textarea>
 			<?php elseif ( 'list' === $type ) : ?>
-
-				<textarea class="large-text" rows="<?php echo (int) max( 3, count( (array) $value ) + 1 ); ?>"
-					id="<?php echo esc_attr( $id ); ?>"
-					name="dx[<?php echo esc_attr( $key ); ?>]"><?php echo esc_textarea( implode( "\n", (array) $value ) ); ?></textarea>
-				<p class="description"><?php esc_html_e( 'אפשרות אחת בכל שורה.', 'diromax' ); ?></p>
-
-			<?php elseif ( 'repeater' === $type ) : ?>
-
-				<table class="widefat dx-rep" data-dx-repeater="<?php echo esc_attr( $key ); ?>">
-					<thead>
-						<tr>
-							<?php foreach ( $cols as $col_label ) : ?>
-								<th scope="col"><?php echo esc_html( $col_label ); ?></th>
-							<?php endforeach; ?>
-							<th scope="col" class="dx-rep__act"><?php esc_html_e( 'פעולה', 'diromax' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
-						<?php
-						$rows = (array) $value;
-						foreach ( $rows as $index => $row ) :
-							?>
-							<tr>
-								<?php foreach ( $cols as $col => $col_label ) : ?>
-									<td>
-										<label class="screen-reader-text" for="<?php echo esc_attr( $id . '-' . $index . '-' . $col ); ?>">
-											<?php echo esc_html( $label . ' — ' . $col_label ); ?>
-										</label>
-										<textarea rows="2" class="large-text"
-											id="<?php echo esc_attr( $id . '-' . $index . '-' . $col ); ?>"
-											name="dx[<?php echo esc_attr( $key ); ?>][<?php echo (int) $index; ?>][<?php echo esc_attr( $col ); ?>]"
-										><?php echo esc_textarea( (string) ( is_array( $row ) ? ( $row[ $col ] ?? '' ) : '' ) ); ?></textarea>
-									</td>
-								<?php endforeach; ?>
-								<td class="dx-rep__act">
-									<button type="button" class="button-link dx-rep__del">
-										<?php esc_html_e( 'מחיקה', 'diromax' ); ?>
-									</button>
-								</td>
-							</tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-				<p>
-					<button type="button" class="button dx-rep__add"
-						data-dx-add="<?php echo esc_attr( $key ); ?>"
-						data-dx-cols="<?php echo esc_attr( (string) wp_json_encode( array_keys( $cols ) ) ); ?>">
-						<?php esc_html_e( 'הוספת שורה', 'diromax' ); ?>
-					</button>
-				</p>
-
+				<textarea class="large-text" rows="<?php echo (int) max( 4, count( (array) $value ) + 1 ); ?>" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" aria-describedby="<?php echo esc_attr( $id . '-hint' ); ?>"><?php echo esc_textarea( implode( "\n", array_map( 'strval', (array) $value ) ) ); ?></textarea>
+				<p class="description" id="<?php echo esc_attr( $id . '-hint' ); ?>"><?php esc_html_e( 'אפשרות אחת בכל שורה.', 'diromax' ); ?></p>
+			<?php elseif ( 'rows' === $type ) : ?>
+				<?php dx_content_rows_field( $id, $key, $label, $field, (array) $value ); ?>
+			<?php endif; ?>
+			<?php if ( $changed && is_string( $default ) ) : ?>
+				<p class="description dx-content-was"><?php esc_html_e( 'הטקסט המקורי:', 'diromax' ); ?> <?php echo esc_html( $default ); ?></p>
+			<?php elseif ( $changed ) : ?>
+				<p class="description dx-content-was"><?php esc_html_e( 'שונה מהמקור. "החזרת הלשונית לטקסט המקורי" מחזירה אותו.', 'diromax' ); ?></p>
 			<?php endif; ?>
 		</td>
 	</tr>
@@ -572,54 +318,90 @@ function dx_content_field( $key, $field, $value ) {
 }
 
 /**
- * The editor screen.
+ * A repeating field: one table row per item, with add and remove buttons.
+ *
+ * @param string            $id    Base id.
+ * @param string            $key   Field key.
+ * @param string            $label Field label.
+ * @param array<int, mixed> $field Field definition.
+ * @param array<int, mixed> $rows  Current rows.
+ * @return void
+ */
+function dx_content_rows_field( $id, $key, $label, array $field, array $rows ) {
+	$cols = is_array( $field[3] ?? null ) ? array_map( 'strval', $field[3] ) : array();
+	?>
+	<table class="widefat striped dx-rep" id="<?php echo esc_attr( $id ); ?>" tabindex="-1" data-dx-rows="<?php echo esc_attr( $key ); ?>">
+		<caption class="screen-reader-text"><?php echo esc_html( $label ); ?></caption>
+		<thead>
+			<tr>
+				<?php foreach ( $cols as $col_label ) : ?>
+					<th scope="col"><?php echo esc_html( $col_label ); ?></th>
+				<?php endforeach; ?>
+				<th scope="col" class="dx-rep__act"><?php esc_html_e( 'פעולה', 'diromax' ); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ( array_values( $rows ) as $index => $row ) : ?>
+				<tr>
+					<?php foreach ( $cols as $col => $col_label ) : ?>
+						<?php $cell = $id . '-' . $index . '-' . $col; ?>
+						<td>
+							<label class="screen-reader-text" for="<?php echo esc_attr( $cell ); ?>"><?php echo esc_html( $col_label . ' ' . ( $index + 1 ) ); ?></label>
+							<textarea rows="4" class="large-text" id="<?php echo esc_attr( $cell ); ?>" name="<?php echo esc_attr( 'dx[' . $key . '][' . $index . '][' . $col . ']' ); ?>" maxlength="<?php echo (int) DX_CONTENT_MAX_TEXT; ?>"><?php echo esc_textarea( is_array( $row ) && is_scalar( $row[ $col ] ?? null ) ? (string) $row[ $col ] : '' ); ?></textarea>
+						</td>
+					<?php endforeach; ?>
+					<td class="dx-rep__act"><button type="button" class="button-link dx-rep__del"><?php esc_html_e( 'מחיקה', 'diromax' ); ?></button></td>
+				</tr>
+			<?php endforeach; ?>
+		</tbody>
+	</table>
+	<p><button type="button" class="button dx-rep__add" data-dx-add="<?php echo esc_attr( $key ); ?>" data-dx-cols="<?php echo esc_attr( (string) wp_json_encode( $cols ) ); ?>" data-dx-remove="<?php esc_attr_e( 'מחיקה', 'diromax' ); ?>"><?php esc_html_e( 'הוספת שורה', 'diromax' ); ?></button></p>
+	<?php
+}
+
+/**
+ * The screen.
  *
  * @return void
  */
 function dx_content_screen() {
 	if ( ! current_user_can( 'edit_theme_options' ) ) {
-		wp_die( esc_html__( 'אין לך הרשאה לגשת לעמוד הזה.', 'diromax' ) );
+		wp_die( esc_html__( 'אין לך הרשאה לגשת לעמוד הזה.', 'diromax' ), '', array( 'response' => 403 ) );
 	}
 
 	$schema = dx_content_schema();
-	$tabs   = array_keys( $schema );
+	$tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
+	$status = isset( $_GET['dx_status'] ) ? sanitize_key( wp_unslash( $_GET['dx_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only status flag.
 
-	// Read-only navigation state from the admin URL.
-	$tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$status = isset( $_GET['dx_status'] ) ? sanitize_key( wp_unslash( $_GET['dx_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-	if ( ! in_array( $tab, $tabs, true ) ) {
-		$tab = $tabs[0];
+	if ( ! isset( $schema[ $tab ] ) ) {
+		$tab = (string) array_key_first( $schema );
 	}
 
 	$group     = $schema[ $tab ];
-	$defaults  = dx_content_defaults( $tab );
 	$overrides = dx_content_overrides();
+	$mine      = is_array( $overrides[ $tab ] ?? null ) ? $overrides[ $tab ] : array();
 	?>
-	<div class="wrap dx-content-wrap">
+	<div class="wrap dx-content" dir="rtl" lang="he">
 		<h1><?php esc_html_e( 'תוכן האתר', 'diromax' ); ?></h1>
 
 		<?php if ( 'saved' === $status ) : ?>
-			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'התוכן נשמר.', 'diromax' ); ?></p></div>
+			<div class="notice notice-success" role="status"><p><?php esc_html_e( 'התוכן נשמר ומופיע באתר.', 'diromax' ); ?></p></div>
 		<?php elseif ( 'reset' === $status ) : ?>
-			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'המקטע הוחזר לטקסטים המקוריים של הערכה.', 'diromax' ); ?></p></div>
+			<div class="notice notice-success" role="status"><p><?php esc_html_e( 'הלשונית חזרה לטקסטים המקוריים של העיצוב.', 'diromax' ); ?></p></div>
 		<?php endif; ?>
 
-		<p class="description">
-			<?php esc_html_e( 'כל טקסט שמופיע באתר נמצא כאן. שדה שלא נגעת בו ממשיך להשתמש בטקסט המקורי של הערכה.', 'diromax' ); ?>
-		</p>
+		<div class="dx-content-help">
+			<p><?php esc_html_e( 'כל טקסט שמופיע באתר נמצא כאן, לפי העמודים והמקטעים. משנים, לוחצים "שמירת התוכן", והשינוי מופיע באתר מיד.', 'diromax' ); ?></p>
+			<p><?php esc_html_e( 'שדה ריק חוזר לטקסט המקורי של העיצוב. מתחת לכל שדה ששונה מוצג הטקסט המקורי. כל שמירה נרשמת ביומן השינויים בתחתית העמוד.', 'diromax' ); ?></p>
+		</div>
 
-		<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'מקטעי התוכן', 'diromax' ); ?>">
-			<?php foreach ( $schema as $key => $section ) : ?>
-				<a class="nav-tab<?php echo $key === $tab ? ' nav-tab-active' : ''; ?>"
-					<?php echo $key === $tab ? 'aria-current="page"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed literal. ?>
-					href="<?php echo esc_url( admin_url( 'admin.php?page=dx-content&tab=' . $key ) ); ?>">
-					<?php echo esc_html( $section['label'] ); ?>
-				</a>
+		<nav class="nav-tab-wrapper" aria-label="<?php esc_attr_e( 'עמודי האתר', 'diromax' ); ?>">
+			<?php foreach ( $schema as $key => $item ) : ?>
+				<a class="nav-tab<?php echo $key === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( admin_url( 'admin.php?page=dx-content&tab=' . $key ) ); ?>"<?php echo $key === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $item['label'] ); ?></a>
 			<?php endforeach; ?>
 		</nav>
 
-		<?php if ( ! empty( $group['note'] ) ) : ?>
+		<?php if ( '' !== $group['note'] ) : ?>
 			<p class="description dx-content-note"><?php echo esc_html( $group['note'] ); ?></p>
 		<?php endif; ?>
 
@@ -628,30 +410,92 @@ function dx_content_screen() {
 			<input type="hidden" name="dx_group" value="<?php echo esc_attr( $tab ); ?>">
 			<?php wp_nonce_field( 'dx_content_' . $tab ); ?>
 
-			<table class="form-table" role="presentation">
-				<tbody>
-					<?php
-					foreach ( $group['fields'] as $key => $field ) {
-						$value = $overrides[ $tab ][ $key ] ?? ( $defaults[ $key ] ?? '' );
-						dx_content_field( $key, $field, $value );
-					}
-					?>
-				</tbody>
-			</table>
+			<?php foreach ( $group['sections'] as $section ) : ?>
+				<h2 class="dx-content-section"><?php echo esc_html( $section['label'] ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tbody>
+						<?php
+						foreach ( $section['fields'] as $key => $field ) {
+							dx_content_field( $tab, $key, $field, $mine[ $key ] ?? ( $field[2] ?? '' ) );
+						}
+						?>
+					</tbody>
+				</table>
+			<?php endforeach; ?>
 
-			<p class="submit">
+			<p class="submit dx-content-submit">
 				<?php submit_button( __( 'שמירת התוכן', 'diromax' ), 'primary', 'submit', false ); ?>
-				<button type="submit" name="dx_reset" value="1" class="button button-secondary dx-reset">
-					<?php esc_html_e( 'החזרת המקטע לטקסט המקורי', 'diromax' ); ?>
-				</button>
+				<button type="submit" name="dx_reset" value="1" class="button" data-dx-confirm="<?php esc_attr_e( 'להחזיר את כל הטקסטים בלשונית הזו לטקסט המקורי של העיצוב?', 'diromax' ); ?>"><?php esc_html_e( 'החזרת הלשונית לטקסט המקורי', 'diromax' ); ?></button>
 			</p>
 		</form>
+
+		<?php dx_content_log_table( $schema ); ?>
 	</div>
 	<?php
 }
 
 /**
- * Screen assets: a small stylesheet and the repeater's add/remove behaviour.
+ * The change log: who changed which texts, and when.
+ *
+ * @param array<string, array<string, mixed>> $schema Content schema.
+ * @return void
+ */
+function dx_content_log_table( array $schema ) {
+	$log = get_option( DX_CONTENT_LOG_OPTION, array() );
+	$log = is_array( $log ) ? $log : array();
+	?>
+	<h2><?php esc_html_e( 'יומן שינויים', 'diromax' ); ?></h2>
+	<?php if ( ! $log ) : ?>
+		<p><?php esc_html_e( 'עוד לא נשמרו שינויים.', 'diromax' ); ?></p>
+		<?php
+		return;
+	endif;
+	?>
+	<table class="widefat striped dx-content-log">
+		<thead>
+			<tr>
+				<th scope="col"><?php esc_html_e( 'מתי', 'diromax' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'מי', 'diromax' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'לשונית', 'diromax' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'מה', 'diromax' ); ?></th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ( $log as $entry ) : ?>
+				<?php
+				if ( ! is_array( $entry ) ) {
+					continue;
+				}
+				$group  = (string) ( $entry['group'] ?? '' );
+				$fields = dx_content_fields( $group );
+				$user   = get_userdata( (int) ( $entry['user'] ?? 0 ) );
+				$names  = array();
+				foreach ( (array) ( $entry['fields'] ?? array() ) as $key ) {
+					$names[] = (string) ( $fields[ $key ][0] ?? $key );
+				}
+				?>
+				<tr>
+					<td><?php echo esc_html( (string) wp_date( 'j.n.Y H:i', (int) ( $entry['at'] ?? 0 ) ) ); ?></td>
+					<td><?php echo esc_html( $user ? $user->display_name : '—' ); ?></td>
+					<td><?php echo esc_html( (string) ( $schema[ $group ]['label'] ?? $group ) ); ?></td>
+					<td>
+						<?php
+						if ( 'reset' === ( $entry['action'] ?? '' ) ) {
+							esc_html_e( 'החזרה לטקסט המקורי', 'diromax' );
+						} else {
+							echo esc_html( implode( ' · ', array_slice( $names, 0, 8 ) ) . ( count( $names ) > 8 ? ' …' : '' ) );
+						}
+						?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+		</tbody>
+	</table>
+	<?php
+}
+
+/**
+ * Screen styles and the add and remove buttons of repeating fields.
  * Loaded only on this screen.
  *
  * @param string $hook Current admin page.
@@ -662,55 +506,80 @@ function dx_content_admin_assets( $hook ) {
 		return;
 	}
 
-	$css = '.dx-content-wrap .dx-rep{margin-bottom:8px}'
-		. '.dx-content-wrap .dx-rep td{vertical-align:top}'
-		. '.dx-content-wrap .dx-rep__act{width:90px;text-align:center}'
-		. '.dx-content-wrap .dx-rep__del{color:#b32d2e}'
-		. '.dx-content-wrap .dx-content-note{margin:12px 0 0}'
-		. '.dx-content-wrap .form-table th{width:260px}'
-		. '.dx-content-wrap .dx-reset{margin-inline-start:8px}';
+	$css = '.dx-content-help{max-width:760px}'
+		. 'body:not(.rtl) .dx-content .nav-tab{float:right;margin:0 0 0 .5em}'
+		. '.dx-content .form-table th{width:260px}'
+		. '.dx-content-section{margin:32px 0 0;padding-top:16px;border-top:1px solid #c3c4c7}'
+		. '.dx-content-was{color:#50575e}'
+		. '.dx-rep td{vertical-align:top}'
+		. '.dx-rep th:first-child{width:34%}'
+		. '.dx-rep__act{width:90px;text-align:center}'
+		. '.dx-rep__del{color:#b32d2e}'
+		. '.dx-content-submit{position:sticky;bottom:0;z-index:2;background:#f0f0f1;padding:12px 0;margin:0}'
+		. '.dx-content-submit .button{margin-inline-end:8px}'
+		. '.dx-content-log{max-width:1100px}';
 	wp_register_style( 'dx-content-admin', false, array(), DX_VERSION );
 	wp_enqueue_style( 'dx-content-admin' );
 	wp_add_inline_style( 'dx-content-admin', $css );
 
 	$js = <<<'JS'
-(function(){
-"use strict";
-document.addEventListener("click",function(e){
-  var del=e.target.closest(".dx-rep__del");
-  if(del){ e.preventDefault(); var tr=del.closest("tr"); if(tr) tr.remove(); return; }
+(function () {
+	'use strict';
+	document.addEventListener('click', function (event) {
+		var target = event.target instanceof Element ? event.target : null;
+		if (!target) { return; }
 
-  var add=e.target.closest(".dx-rep__add");
-  if(!add){ return; }
-  e.preventDefault();
+		var confirmButton = target.closest('[data-dx-confirm]');
+		if (confirmButton && !window.confirm(confirmButton.getAttribute('data-dx-confirm') || '')) {
+			event.preventDefault();
+			return;
+		}
 
-  var key=add.getAttribute("data-dx-add");
-  var cols=JSON.parse(add.getAttribute("data-dx-cols")||"[]");
-  var table=document.querySelector('[data-dx-repeater="'+key+'"] tbody');
-  if(!table){ return; }
+		var remove = target.closest('.dx-rep__del');
+		if (remove) {
+			event.preventDefault();
+			var row = remove.closest('tr');
+			var table = remove.closest('table');
+			if (row) { row.remove(); }
+			if (table instanceof HTMLElement) { table.focus(); }
+			return;
+		}
 
-  var index=table.querySelectorAll("tr").length;
-  var tr=document.createElement("tr");
+		var add = target.closest('.dx-rep__add');
+		if (!add) { return; }
+		event.preventDefault();
 
-  cols.forEach(function(col){
-    var td=document.createElement("td");
-    var ta=document.createElement("textarea");
-    ta.rows=2; ta.className="large-text";
-    ta.name="dx["+key+"]["+index+"]["+col+"]";
-    ta.setAttribute("aria-label",key+" "+col);
-    td.appendChild(ta); tr.appendChild(td);
-  });
+		var key = add.getAttribute('data-dx-add') || '';
+		var cols = JSON.parse(add.getAttribute('data-dx-cols') || '{}');
+		var body = document.querySelector('[data-dx-rows="' + key + '"] tbody');
+		if (!body) { return; }
 
-  var act=document.createElement("td");
-  act.className="dx-rep__act";
-  var btn=document.createElement("button");
-  btn.type="button"; btn.className="button-link dx-rep__del"; btn.textContent="מחיקה";
-  act.appendChild(btn); tr.appendChild(act);
+		var index = Date.now();
+		var tr = document.createElement('tr');
+		Object.keys(cols).forEach(function (col) {
+			var td = document.createElement('td');
+			var area = document.createElement('textarea');
+			area.rows = 4;
+			area.className = 'large-text';
+			area.name = 'dx[' + key + '][' + index + '][' + col + ']';
+			area.setAttribute('aria-label', cols[col]);
+			td.appendChild(area);
+			tr.appendChild(td);
+		});
 
-  table.appendChild(tr);
-  var first=tr.querySelector("textarea");
-  if(first){ first.focus(); }
-});
+		var act = document.createElement('td');
+		act.className = 'dx-rep__act';
+		var del = document.createElement('button');
+		del.type = 'button';
+		del.className = 'button-link dx-rep__del';
+		del.textContent = add.getAttribute('data-dx-remove') || 'מחיקה';
+		act.appendChild(del);
+		tr.appendChild(act);
+		body.appendChild(tr);
+
+		var first = tr.querySelector('textarea');
+		if (first) { first.focus(); }
+	});
 })();
 JS;
 	wp_register_script( 'dx-content-admin', false, array(), DX_VERSION, true );

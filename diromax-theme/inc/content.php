@@ -1,14 +1,12 @@
 <?php
 /**
- * Site copy.
+ * Site copy: how the templates read the texts.
  *
- * Every visible string on the site lives here as a default, and every one of
- * them can be replaced from the admin under "תוכן האתר". Only the strings the
- * client actually changed are stored, in a single option, so an untouched site
- * carries no extra weight at all.
- *
- * Keys are "group.field". Groups load lazily, so a request for the broker page
- * never builds the improvement page's copy.
+ * Every text on the site has a default in inc/content-schema.php (the
+ * approved design's text) and can be replaced from the admin under
+ * "תוכן האתר" (inc/content-admin.php). Only the texts the client changed are
+ * stored, in one option, so an untouched site renders the design exactly and
+ * reads nothing extra.
  *
  * @package Diromax
  */
@@ -17,14 +15,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Option holding the client's overrides — only what differs from the defaults. */
+require_once __DIR__ . '/content-schema.php';
+
+/** Option holding the client's texts: only those that differ from the defaults. */
 const DX_CONTENT_OPTION = 'dx_content';
 
+/** Cache group of the option, read once per request. */
+const DX_CONTENT_CACHE = 'dx_content';
+
 /**
- * Default copy for one group.
+ * Default texts of one group, flattened to field => value.
  *
- * @param string $group Group key.
- * @return array<string,mixed>
+ * @param string $group Group key, such as 'home'.
+ * @return array<string, mixed>
  */
 function dx_content_defaults( $group ) {
 	static $cache = array();
@@ -33,539 +36,75 @@ function dx_content_defaults( $group ) {
 		return $cache[ $group ];
 	}
 
-	switch ( $group ) {
+	$schema = dx_content_schema();
+	$data   = array();
 
-		/* ------------------------------------------------------------- */
-		case 'general':
-			$data = array(
-				'nav_improve'      => 'השבחת נכסים',
-				'nav_broker'       => 'תיווך',
-				'nav_faq'          => 'שאלות ותשובות',
-				'nav_articles'     => 'מאמרים',
-				'nav_contact'      => 'צור קשר',
-				'header_cta'       => 'בדיקת פוטנציאל',
-				'sticky_call'      => 'שיחה',
-				'sticky_wa'        => 'וואטסאפ',
-				'sticky_cta'       => 'בדיקת פוטנציאל',
-				'footer_improve'   => 'ניהול השבחת נכסים',
-				'footer_tagline'   => 'דירומקס — יזמות וניהול השבחת נכסים. לקבל את המקסימום מהנכס.',
-				'footer_col_site'  => 'האתר',
-				'footer_col_mail'  => 'יצירת קשר',
-				'footer_col_info'  => 'מידע',
-				'footer_rights'    => 'כל הזכויות שמורות.',
-				'footer_note'      => 'האמור באתר הוא מידע כללי ואינו מהווה ייעוץ תכנוני, משפטי או מיסויי.',
-				'privacy_title'    => 'פרטיות באתר',
-				'privacy_text'     => 'האתר משתמש רק בעוגיות ובאחסון מקומי שנדרשים לפעולתו, למשל כדי לזכור את הגדרות הנגישות. אנחנו לא משתמשים בעוגיות פרסום או מעקב. פרטים שנשלחים בטפסים משמשים רק כדי לחזור אליך.',
-				'privacy_ok'       => 'הבנתי',
-				'privacy_link'     => 'למדיניות הפרטיות המלאה',
-				'privacy_settings' => 'הגדרות פרטיות',
-				'credit'           => 'עיצוב ופיתוח: Multi Digital',
-				'post_cta_text'    => 'רוצה לדעת מה אפשר לעשות עם הנכס שלך?',
-				'post_cta_btn'     => 'בדיקת פוטנציאל — ללא עלות',
-				'post_prev'        => 'המאמר הקודם',
-				'post_next'        => 'המאמר הבא',
-				'e404_eyebrow'     => 'העמוד לא נמצא',
-				'e404_title'       => 'הגעת לכתובת שלא קיימת.',
-				'e404_lead'        => 'אבל אם יש לך נכס עם פוטנציאל — הגעת למקום הנכון.',
-				'e404_btn_improve' => 'לעמוד השבחת נכסים',
-				'e404_btn_contact' => 'צור קשר',
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'form':
-			$data = array(
-				'light_title'   => 'בדיקת פוטנציאל הנכס',
-				'blue_title'    => 'השארת פרטים',
-				'label_name'    => 'שם מלא',
-				'label_phone'   => 'טלפון',
-				'label_address' => 'כתובת הנכס',
-				'label_type'    => 'סוג הנכס',
-				'label_subject' => 'במה נוכל לעזור',
-				'label_message' => 'פרטים על הנכס',
-				'hint_phone'    => 'לדוגמה: 054-1234567',
-				'hint_address'  => 'עיר, רחוב',
-				'btn_light'     => 'שלחו לי בדיקת פוטנציאל',
-				'btn_blue'      => 'שליחה',
-				'note'          => 'הפרטים נשמרים אצלנו בלבד ומשמשים ליצירת קשר בנוגע לנכס.',
-				'ok_light_h'    => 'קיבלנו. נחזור אליך.',
-				'ok_light_p'    => 'נבדוק את הנכס מול המידע התכנוני ונחזור אליך עם תמונת מצב ראשונית ושאלות ממוקדות.',
-				'ok_blue_h'     => 'תודה. הפרטים אצלנו.',
-				'ok_blue_p'     => 'נחזור אליך בהקדם עם השאלות הראשונות על הנכס.',
-				'types'         => array(
-					'דירה בבניין',
-					'דירת גג / גג צמוד',
-					'דירת גן / חצר',
-					'בית פרטי או דו־משפחתי',
-					'מגרש או קרקע',
-					'נכס מסחרי',
-					'אחר',
-				),
-				'subjects'      => array(
-					'בדיקת פוטנציאל השבחה',
-					'הוספת יחידה או פיצול',
-					'הסדרת חריגות בנייה',
-					'יש פוטנציאל אבל אין לי תקציב — לבדוק מסלול',
-					'מכירת נכס',
-					'קניית נכס',
-					'משהו אחר',
-				),
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'improve':
-			$data = array(
-				'hero_eyebrow'    => 'ניהול השבחת נכסים · מא׳ עד ת׳',
-				'hero_title'      => "לנכס שלך יש זכויות\nשאתה לא מנצל.",
-				'hero_lead'       => 'אנחנו בודקים מה באמת מותר לבנות על הנכס שלך, בונים תוכנית עבודה, מחתימים שכנים, מוציאים היתר, מנהלים את הביצוע — ואז מוכרים בשווי החדש.',
-				'hero_lead2'      => 'יזמות בלי להיות יזם: אתה לא מתעסק בכלום — אתה רק מחליט.',
-				'hero_btn'        => 'בדיקת פוטנציאל הנכס — ללא עלות',
-				'hero_btn2'       => 'איך התהליך עובד',
-				'hero_img_alt'    => 'נכס אחרי השבחה',
-				'facts'           => array(
-					array(
-						't' => 'בדיקה לפני התחייבות',
-						's' => 'קודם בודקים אם יש מה להשביח',
-					),
-					array(
-						't' => 'איש קשר אחד',
-						's' => 'אדריכל, יועצים, קבלן — דרכנו',
-					),
-					array(
-						't' => 'עד המימוש',
-						's' => 'מהיתר בנייה ועד המכירה בפועל',
-					),
-				),
-
-				'band_eyebrow'    => 'בשורה אחת',
-				'band_quote'      => 'נכס שלא מנוצל הוא כסף על הרצפה.',
-				'band_sub'        => 'אם לא תרים אותו — מישהו אחר ירוויח אותו במקומך.',
-				'band_note'       => 'השבחה היא לא שיפוץ. זו הפעולה שמשנה את השווי של הנכס עצמו — לפני שמוכרים אותו. מי שקונה נכס לא מנוצל, קונה את הפוטנציאל שלך במחיר של היום.',
-				'band_link'       => 'איך זה עובד בפועל',
-
-				's1_kicker'       => 'מה רוב בעלי הנכסים לא יודעים',
-				's1_title'        => 'הנכס שלך כנראה מחזיק שווי שלא נבנה מעולם.',
-				'unknowns'        => array(
-					array(
-						'h' => 'זכויות בנייה שלא נוצלו',
-						'p' => 'התוכניות באזור שלך מאפשרות לרוב יותר ממה שבנוי בשטח. ההפרש הזה שווה כסף — גם בלי לגעת בקירות.',
-					),
-					array(
-						'h' => 'שטח שאפשר להפוך ליחידה',
-						'p' => 'גג, מחסן, חצר, קרקע פנויה או דירה גדולה שאפשר לפצל. יחידה נוספת היא נכס נוסף — עם שווי ועם תשואה משלה.',
-					),
-					array(
-						'h' => 'תוספות שמזיזות את המחיר',
-						'p' => 'מרפסת, ממ״ד, תוספת חדר או הסדרת חריגה קיימת. שינויים ממוקדים שקונים מחפשים — ומוכנים לשלם עליהם.',
-					),
-				),
-
-				's2_kicker'       => 'מה אנחנו עושים בפועל',
-				's2_title'        => 'הכלים שמעלים שווי של נכס.',
-				'tools'           => array(
-					array(
-						'h' => 'הוספת יחידות דיור',
-						'p' => 'מיצוי זכויות לבניית יחידה חדשה על הנכס הקיים — הצעד עם ההשפעה הגדולה ביותר על השווי.',
-					),
-					array(
-						'h' => 'פיצול דירה',
-						'p' => 'הפיכת דירה אחת לשתי יחידות עם כניסה נפרדת — שתי הכנסות שכירות במקום אחת.',
-					),
-					array(
-						'h' => 'מרפסות',
-						'p' => 'תוספת מרפסת או הרחבה — שטח מבוקש שמקבל תמורה מלאה בשוק.',
-					),
-					array(
-						'h' => 'ממ״ד ותוספות בנייה',
-						'p' => 'ממ״ד, תוספת חדר או הרחבת שטח — שיפור שגם משנה את איכות החיים וגם את המחיר.',
-					),
-					array(
-						'h' => 'רישוי ושינוי ייעוד',
-						'p' => 'טיפול מול הוועדה המקומית, בקשות והקלות, ושינוי ייעוד כשהוא אפשרי ומשתלם.',
-					),
-					array(
-						'h' => 'הסדרת חריגות',
-						'p' => 'חריגת בנייה או תוספת לא מוסדרת חוסמת מכירה ומשכנתא. אנחנו מסדירים אותה בדרך.',
-					),
-				),
-
-				's3_kicker'       => 'התהליך',
-				's3_title'        => 'שבעה שלבים. כולם אצלנו.',
-				's3_intro'        => 'מרגע שנכנסנו לנכס ועד שהכסף אצלך — אתה מקבל דיווח, לא משימות.',
-				'steps'           => array(
-					array(
-						'n' => '01',
-						't' => 'בדיקת פוטנציאל וזכויות בנייה',
-						'b' => 'מוציאים מידע תכנוני, קוראים את התוכניות החלות על הנכס ומשווים למה שבנוי בפועל. בסוף השלב אתה יודע מה מותר, מה כדאי ומה זה שווה.',
-					),
-					array(
-						'n' => '02',
-						't' => 'אסטרטגיה ותוכנית עבודה',
-						'b' => 'בוחרים את המסלול שמחזיר את המקסימום ביחס לעלות ולזמן, וקובעים תקציב, שלבים ולוח זמנים. אחרי השלב הזה יש תוכנית כתובה, לא רעיון.',
-					),
-					array(
-						'n' => '03',
-						't' => 'ליווי תכנוני — אדריכל ויועצים',
-						'b' => 'אדריכל, מודד, יועץ קרקע ושאר הבעלי מקצוע שנדרשים — עובדים תחת הניהול שלנו ולפי התוכנית. אתה לא רץ בין ספקים ולא מתמחר אף אחד לבד.',
-					),
-					array(
-						'n' => '04',
-						't' => 'החתמת שכנים והסכמות',
-						'b' => 'החלק שתוקע את רוב התהליכים. אנחנו מנהלים את השיחות, מסבירים לשכנים מה הם מקבלים ומביאים את החתימות — במקומך.',
-					),
-					array(
-						'n' => '05',
-						't' => 'הוצאת היתר בנייה',
-						'b' => 'הגשה לוועדה המקומית, מעקב אחרי הדרישות, תיקונים והשלמות עד ההיתר בפועל. אנחנו רודפים אחרי התיק — לא אתה.',
-					),
-					array(
-						'n' => '06',
-						't' => 'ניהול ביצוע ופיקוח על הקבלנים',
-						'b' => 'תמחור והשוואת קבלנים, חוזים, לוח זמנים ופיקוח בשטח על האיכות ועל התקציב. אנחנו עומדים מול הקבלן לאורך כל הביצוע.',
-					),
-					array(
-						'n' => '07',
-						't' => 'שיווק ומכירה בשווי החדש',
-						'b' => 'כאן ההשבחה הופכת לכסף. אנחנו מתמחרים את הנכס אחרי השינוי, משווקים אותו ומנהלים את המכירה — התיווך הוא הבית שלנו ממילא.',
-					),
-				),
-
-				's4_kicker'       => 'השוואה',
-				's4_title'        => 'להשביח לבד, או איתנו.',
-				's4_caption'      => 'השוואה בין ניהול השבחה עצמאי לבין ליווי של דירומקס, לפי שלבי התהליך.',
-				's4_col_stage'    => 'השלב',
-				's4_col_alone'    => 'להשביח לבד',
-				's4_col_us'       => 'עם דירומקס',
-				'compare'         => array(
-					array(
-						's' => 'זכויות בנייה',
-						'a' => 'להזמין מידע תכנוני ולנסות לפענח לבד מה מותר',
-						'u' => 'אנחנו מוציאים, מפענחים ומציגים לך מה מותר ומה זה שווה',
-					),
-					array(
-						's' => 'תכנון ואדריכלות',
-						'a' => 'לחפש אדריכל, להשוות הצעות ולנהל אותו בעצמך',
-						'u' => 'צוות תכנון שאנחנו עובדים איתו, בניהול ובאחריות שלנו',
-					),
-					array(
-						's' => 'מול הוועדה',
-						'a' => 'בירוקרטיה, דרישות והשלמות שחוזרות שוב ושוב',
-						'u' => 'אנחנו מגישים, מתקנים ורודפים אחרי ההיתר עד שהוא ביד',
-					),
-					array(
-						's' => 'שכנים והסכמות',
-						'a' => 'שיחות רגישות מול השכנים שלך, שיכולות לעצור הכל',
-						'u' => 'אנחנו מנהלים את המשא ומתן ומביאים את החתימות',
-					),
-					array(
-						's' => 'קבלן וביצוע',
-						'a' => 'אתה מול הקבלן, בלי כלים לבדוק תמחור ואיכות',
-						'u' => 'תמחור, בחירה, חוזה ופיקוח בשטח לאורך כל הביצוע',
-					),
-					array(
-						's' => 'תקציב וזמנים',
-						'a' => 'קל לחרוג — בכסף ובחודשים — בלי לשים לב',
-						'u' => 'תוכנית, בקרה ודיווח שוטף על מה שקורה בפועל',
-					),
-					array(
-						's' => 'המכירה',
-						'a' => 'למכור נכס שהשתנה בלי לדעת לתמחר את השינוי',
-						'u' => 'שיווק ומכירה בשווי החדש — התיווך הוא המקצוע שלנו',
-					),
-					array(
-						's' => 'מחירי ספקים',
-						'a' => 'פוגש כל ספק פעם אחת, בלי יכולת אמיתית להשוות מחירים',
-						'u' => 'מכירים את השוק ומוציאים כמה הצעות על אותה עבודה בדיוק',
-					),
-					array(
-						's' => 'העלות שלנו',
-						'a' => 'בלי שכר ניהול — אבל עם תמחור גבוה יותר כמעט בכל שלב',
-						'u' => 'שכר ניהול שנכנס לתקציב ויורד מהרווח — ולרוב קטן מהחיסכון',
-					),
-					array(
-						's' => 'מה זה דורש ממך',
-						'a' => 'זמן, ידע מקצועי והרבה עצבים',
-						'u' => 'החלטות. את השאר אנחנו עושים',
-					),
-				),
-
-				's5_kicker'       => 'העלות מול החיסכון',
-				's5_title'        => 'הליווי שלנו לא מוסיף לעלות. הוא מקטין אותה.',
-				's5_intro'        => 'זו השאלה שכל בעל נכס שואל: למה לשלם על ניהול. התשובה נמצאת בפער בין המחיר שאתה מקבל מספק — לבין המחיר שאנחנו מקבלים מאותו ספק.',
-				'cost_cards'      => array(
-					array(
-						'rule' => 'grey',
-						'h'    => 'בלי ניסיון — משלמים יותר',
-						'p'    => 'בעל נכס שמנהל תהליך כזה לבד פוגש כל ספק פעם אחת בחיים. הוא לא יודע מה מחיר נכון, מה מיותר ואיפה מנפחים לו את ההצעה — ואין לו מול מה להשוות.',
-					),
-					array(
-						'rule' => 'teal',
-						'h'    => 'אנחנו בשוק הזה כל יום',
-						'p'    => 'מכירים את הקבלנים והספקים, יודעים מה עולה מה, ומוציאים כמה הצעות מחיר על אותה עבודה בדיוק. רק הפער בתמחור לרוב גדול יותר מעלות הליווי.',
-					),
-					array(
-						'rule' => 'orange',
-						'h'    => 'התשלום שלנו הוא חלק מהוצאות הפרויקט',
-						'p'    => 'אתה לא מוציא כסף מהכיס בנוסף לכל השאר. שכר הניהול נכנס לתקציב הפרויקט ויורד מהרווח בסוף — כמו כל הוצאה אחרת, ואתה רואה אותו בתקציב מהיום הראשון.',
-					),
-				),
-				'callout'         => 'בשורה התחתונה: מה שאנחנו חוסכים לך בתמחור, בניהול ובטעויות — לרוב גדול ממה שאנחנו עולים.',
-				'box_eyebrow'     => 'מסלול לבעלי נכס בלי תקציב',
-				'box_title'       => 'אין לך תקציב להשבחה? זה לא סוף הדרך.',
-				'box_intro'       => 'לא כל בעל נכס יכול להוציא כסף מהבית על תכנון ועל ביצוע, וזה לגיטימי לחלוטין. במקרים כאלה אנחנו לא סוגרים את הדלת — אנחנו בונים מסלול שמתאים למצב שלך, כך שההשבחה תמומן מתוך הפרויקט ולא מהכיס.',
-				'tracks'          => array(
-					array(
-						'h' => 'מימון מתוך הפרויקט',
-						'p' => 'בונים תוכנית שבה עלויות ההשבחה נפרעות מהתמורה בסוף התהליך, ולא נדרשות ממך מראש.',
-					),
-					array(
-						'h' => 'מסלול מדורג',
-						'p' => 'מפצלים את התהליך לשלבים לפי היכולת שלך — קודם הזכויות וההיתר, הביצוע כשנוח לך.',
-					),
-					array(
-						'h' => 'צירוף גורם משביח',
-						'p' => 'כשזה מתאים, מצרפים גורם שנושא את העלות וחולק ברווח — עדיף על נכס שנשאר כמו שהוא.',
-					),
-				),
-				'box_rule'        => 'הכלל אצלנו פשוט: חוסר תקציב לא צריך להיות הסיבה שהנכס שלך נשאר בלי מיצוי.',
-
-				'diff_eyebrow'    => 'הבידול שלנו',
-				'diff_title'      => "אנחנו לא מייעצים ונעלמים.\nאנחנו לוקחים את הנכס עד הסוף.",
-				'differentiators' => array(
-					array(
-						'l' => 'A',
-						'h' => 'אסטרטגיה, לא ניחוש',
-						'p' => 'קודם בודקים זכויות ומחשבים כלכלית. אם ההשבחה לא משתלמת — נגיד לך את זה מראש.',
-					),
-					array(
-						'l' => 'B',
-						'h' => 'כל התהליך במקום אחד',
-						'p' => 'תכנון, רישוי, שכנים, היתר, ביצוע ומכירה — גוף אחד שאחראי על הכל ואיש קשר אחד שלך.',
-					),
-					array(
-						'l' => 'C',
-						'h' => 'שקט מוחלט',
-						'p' => 'אתה לא מתווכח עם קבלן, לא רץ לוועדה ולא מחתים שכנים. אתה מקבל עדכונים והחלטות לאישור.',
-					),
-				),
-
-				's6_kicker'       => 'למי זה מתאים',
-				's6_title'        => 'אם אתה מחזיק אחד מאלה — יש על מה לדבר.',
-				'audience'        => array(
-					array(
-						'h' => 'בעלי דירות ובתים ישנים',
-						'p' => 'נכס שנבנה לפני עשרות שנים כמעט תמיד לא מנצל את הזכויות שיש לו היום.',
-					),
-					array(
-						'h' => 'יורשים ובעלי נכס במשותף',
-						'p' => 'נכס שהתקבל בירושה, לרוב בלי טיפול ובלי מיצוי — ולפעמים גם עם חריגות שצריך להסדיר לפני מכירה.',
-					),
-					array(
-						'h' => 'מי שמתכוון למכור בקרוב',
-						'p' => 'לפני שמפרסמים מודעה שווה לבדוק אם צעד תכנוני אחד יכול להעלות את המחיר — במקום למכור את הפוטנציאל למישהו אחר.',
-					),
-					array(
-						'h' => 'נכסים לא מנוצלים',
-						'p' => 'גג, מחסן, קרקע, חצר או שטח שעומד ריק ולא מייצר שקל. שם נמצא הפוטנציאל הכי גדול.',
-					),
-				),
-
-				's7_kicker'       => 'פרויקטים',
-				's7_title'        => 'לפני ואחרי.',
-				'project_title'   => 'שם הפרויקט · אזור',
-				'project_desc'    => 'מה נעשה בנכס ומה השתנה בשווי — להשלמה עם פרטי פרויקט אמיתי.',
-
-				's8_kicker'       => 'שאלות נפוצות',
-				's8_title'        => 'מה שבעלי נכסים שואלים אותנו קודם.',
-				's8_btn'          => 'לכל השאלות והתשובות',
-				'faq'             => array(
-					array(
-						'q' => 'כמה זמן לוקח תהליך השבחה?',
-						'a' => 'זה תלוי במסלול ובוועדה המקומית. תוספת ממוקדת היא תהליך קצר יחסית; הוספת יחידה או פיצול לוקחים יותר, כי יש שלב רישוי מלא. בסוף שלב הבדיקה תקבל לוח זמנים מוערך לפי הנכס שלך — ולא הבטחה כללית.',
-					),
-					array(
-						'q' => 'הבדיקה הראשונית עולה כסף?',
-						'a' => 'לא. השיחה הראשונה ובדיקת הפוטנציאל הראשונית הן ללא עלות וללא התחייבות. אם נראה שאין כאן השבחה משתלמת — נגיד לך, וזה יסתיים שם.',
-					),
-					array(
-						'q' => 'אני חייב למכור בסוף?',
-						'a' => 'לא. יש בעלי נכסים שמשביחים כדי למכור, ויש כאלה שמשביחים כדי להשכיר או להשאיר לילדים. אנחנו נבנה את התוכנית לפי המטרה שלך.',
-					),
-					array(
-						'q' => 'מה אם השכנים מתנגדים?',
-						'a' => 'זה חלק מהעבודה שלנו ולא הבעיה שלך. אנחנו יושבים עם השכנים, מסבירים מה משתנה ומה הם מקבלים, ומנהלים את ההחתמה. במקרים מסוימים יש מסלולים חלופיים שלא דורשים את כולם.',
-					),
-				),
-
-				'cta_title'       => "נתחיל מבדיקה אחת:\nמה מותר לבנות אצלך.",
-				'cta_intro'       => 'השאר פרטים ונחזור אליך עם תמונת מצב ראשונית על הנכס — בלי עלות ובלי התחייבות.',
-				'cta_phone'       => 'טלפון',
-				'cta_wa'          => 'וואטסאפ',
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'broker':
-			$data = array(
-				'eyebrow'   => 'תיווך נכסים',
-				'title'     => 'מתווך שיודע מה הנכס יכול להיות שווה.',
-				'lead'      => 'אנחנו מוכרים וקונים נכסים כל יום — אבל בודקים אותם בעין של יזם. לפני שמפרסמים מודעה, אנחנו שואלים אם יש כאן צעד קטן שיכול להעלות את המחיר.',
-				'services'  => array(
-					array(
-						'n' => '01',
-						'h' => 'מכירת נכס',
-						'p' => 'תמחור לפי נתוני שוק אמיתיים, שיווק ממוקד וניהול המשא ומתן עד החתימה. בלי מספרים שנועדו רק לחתום על בלעדיות.',
-					),
-					array(
-						'n' => '02',
-						'h' => 'איתור נכס לקנייה',
-						'p' => 'מחפשים לפי מה שאתה צריך, כולל נכסים עם פוטנציאל השבחה שאחרים מפספסים. אנחנו נדע להראות לך מה אפשר לעשות בהם.',
-					),
-					array(
-						'n' => '03',
-						'h' => 'השבחה לפני מכירה',
-						'p' => 'השילוב שאנחנו מביאים: קודם משביחים את הנכס, ואז מוכרים אותו בשווי החדש. אותו גוף מטפל בשני החלקים.',
-					),
-				),
-				'strip'     => 'לפני שאתה מוכן למכור — תן לנו לבדוק אם כדאי קודם להשביח.',
-				'strip_btn' => 'לעמוד השבחת נכסים',
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'faq':
-			$data = array(
-				'eyebrow' => 'שאלות ותשובות',
-				'title'   => 'כל מה שבעל נכס צריך לדעת לפני שמתחילים.',
-				'btn'     => 'יש לי שאלה אחרת — דברו איתי',
-				'items'   => array(
-					array(
-						'q' => 'מה זו בעצם השבחת נכס?',
-						'a' => 'כל פעולה תכנונית או בנייתית שמעלה את השווי של הנכס: מיצוי זכויות בנייה, הוספת יחידת דיור, פיצול, תוספת מרפסת או ממ״ד, הסדרת חריגות ולפעמים שינוי ייעוד. זה לא שיפוץ אסתטי — זה שינוי במה שהנכס הוא מבחינה תכנונית.',
-					),
-					array(
-						'q' => 'איך אני יודע שיש לנכס שלי פוטנציאל?',
-						'a' => 'אי אפשר לדעת בלי לבדוק את המידע התכנוני. אנחנו מוציאים את התוכניות שחלות על הנכס, בודקים מה מותר מול מה שבנוי בפועל, ואז אומרים לך אם יש פער שאפשר לנצל. הבדיקה הראשונית ללא עלות.',
-					),
-					array(
-						'q' => 'כמה זמן לוקח תהליך השבחה?',
-						'a' => 'תלוי במסלול ובוועדה המקומית. תוספת ממוקדת מתקדמת מהר יחסית; הוספת יחידה או פיצול דורשים רישוי מלא ולכן ארוכים יותר. בסוף שלב הבדיקה תקבל לוח זמנים מוערך לנכס שלך, ולא מספר כללי.',
-					),
-					array(
-						'q' => 'מי משלם על התכנון ועל הביצוע?',
-						'a' => 'בשלב האסטרטגיה נציג לך תקציב מלא: אגרות והיטלים, יועצים, תכנון וביצוע — מול השווי הצפוי אחרי ההשבחה. הכל על השולחן לפני שמתחייבים, כדי שההחלטה תהיה כלכלית ולא רגשית.',
-					),
-					array(
-						'q' => 'מה אם השכנים מתנגדים?',
-						'a' => 'זה החלק שתוקע את רוב האנשים שמנסים לבד, ולכן הוא באחריותנו. אנחנו יושבים עם השכנים, מסבירים מה משתנה ומה הם מקבלים, ומנהלים את ההחתמה. לפעמים יש מסלול חלופי שדורש פחות הסכמות.',
-					),
-					array(
-						'q' => 'יש לי חריגת בנייה. זו בעיה?',
-						'a' => 'חריגה לא מוסדרת פוגעת במכירה, במשכנתא ובמחיר. במקרים רבים אפשר להסדיר אותה כחלק מהתהליך — ולפעמים ההסדרה לבדה מחזירה שווי משמעותי לנכס.',
-					),
-					array(
-						'q' => 'אני צריך להתפנות מהנכס?',
-						'a' => 'בחלק מהמסלולים לא, ובחלק יש תקופת עבודות שדורשת פינוי חלקי או מלא. זה נכנס לתוכנית העבודה מראש, כולל לוחות זמנים, כדי שתדעו למה להיערך.',
-					),
-					array(
-						'q' => 'אני חייב למכור בסוף התהליך?',
-						'a' => 'לא. אפשר להשביח כדי למכור, כדי להשכיר ולהגדיל תשואה, או כדי להשאיר נכס טוב יותר למשפחה. המטרה שלך קובעת את התוכנית.',
-					),
-					array(
-						'q' => 'מה בדיוק אנחנו עושים ומה נשאר לי?',
-						'a' => 'אנחנו: בדיקת זכויות, אסטרטגיה, אדריכל ויועצים, החתמת שכנים, הגשה והיתר, בחירת קבלן ופיקוח על הביצוע, ואם רוצים — גם השיווק והמכירה. אתה: מאשר החלטות ותקציב.',
-					),
-					array(
-						'q' => 'אין לי תקציב להשבחה — אפשר בכל זאת?',
-						'a' => 'כן, וזה מצב נפוץ. יש לנו מסלול לבעלי נכס שאין להם תקציב פנוי: מימון העלויות מתוך הפרויקט ופירעון מהתמורה בסוף, מסלול מדורג שמתקדם בקצב שלך, או צירוף גורם שנושא את העלות וחולק ברווח. נבחר את המסלול לפי הנכס ולפי מה שנוח לך — חוסר תקציב לא צריך להשאיר את הנכס בלי מיצוי.',
-					),
-					array(
-						'q' => 'איך מתחילים?',
-						'a' => 'משאירים פרטים או מתקשרים. שיחה קצרה על הנכס, ואם נראה שיש כאן משהו — אנחנו מוציאים את המידע התכנוני וחוזרים אליך עם תמונת מצב. עד כאן, בלי עלות ובלי התחייבות.',
-					),
-				),
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'articles':
-			$data = array(
-				'eyebrow'     => 'מאמרים',
-				'title'       => 'איך חושבים על נכס שיש לו עוד מה לתת.',
-				'empty'       => 'עדיין אין מאמרים. אפשר להוסיף אותם מלוח הניהול, תחת "פוסטים".',
-				'none'        => 'לא נמצאו מאמרים.',
-				'search'      => 'תוצאות חיפוש: %s',
-				'default_cat' => 'מאמר',
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		case 'contact':
-			$data = array(
-				'eyebrow'    => 'צור קשר',
-				'title'      => 'נתחיל בשיחה על הנכס שלך.',
-				'intro'      => 'ספר לנו איפה הנכס ומה מצבו. נבדוק את המידע התכנוני ונחזור אליך עם תמונת מצב ראשונית — ללא עלות וללא התחייבות.',
-				'row_phone'  => 'טלפון',
-				'row_wa'     => 'וואטסאפ',
-				'row_mail'   => 'דוא״ל',
-				'row_area'   => 'אזור פעילות',
-				'next_title' => 'מה קורה אחרי שמשאירים פרטים',
-				'steps'      => array(
-					array(
-						'n' => '01',
-						't' => 'שיחה קצרה — מה הנכס, מה מצבו ומה המטרה שלך.',
-					),
-					array(
-						'n' => '02',
-						't' => 'בדיקת מידע תכנוני והצלבה עם מה שבנוי בפועל.',
-					),
-					array(
-						'n' => '03',
-						't' => 'תמונת מצב: מה אפשר לעשות, מה זה דורש ומה זה שווה.',
-					),
-				),
-			);
-			break;
-
-		/* ------------------------------------------------------------- */
-		default:
-			$data = array();
-			break;
+	foreach ( $schema[ $group ]['sections'] ?? array() as $section ) {
+		foreach ( $section['fields'] as $key => $field ) {
+			$data[ $key ] = $field[2] ?? '';
+		}
 	}
 
 	/**
-	 * Filter the default copy for a group, before the client's overrides.
+	 * Filters the default texts of a group, before the client's own.
 	 *
-	 * @param array  $data  Defaults.
-	 * @param string $group Group key.
+	 * @param array<string, mixed> $data  Field => default.
+	 * @param string               $group Group key.
 	 */
-	$cache[ $group ] = apply_filters( 'dx_content_defaults', $data, $group );
+	$cache[ $group ] = (array) apply_filters( 'dx_content_defaults', $data, $group );
 
 	return $cache[ $group ];
 }
 
 /**
- * The client's overrides. Read once per request.
+ * The client's texts, group => field => value.
  *
- * @return array<string,mixed>
+ * Kept in a non-persistent cache group for the request, so the stored option
+ * is unserialized once and not once per text.
+ *
+ * @return array<string, array<string, mixed>>
  */
 function dx_content_overrides() {
-	static $overrides = null;
+	$found  = false;
+	$stored = wp_cache_get( 'overrides', DX_CONTENT_CACHE, false, $found );
 
-	if ( null === $overrides ) {
-		$stored    = get_option( DX_CONTENT_OPTION, array() );
-		$overrides = is_array( $stored ) ? $stored : array();
+	if ( ! $found || ! is_array( $stored ) ) {
+		$stored = get_option( DX_CONTENT_OPTION, array() );
+		$stored = is_array( $stored ) ? $stored : array();
+		wp_cache_set( 'overrides', $stored, DX_CONTENT_CACHE );
 	}
 
-	return $overrides;
+	return $stored;
 }
 
 /**
- * Resolve one content value: the client's version if there is one, else the default.
+ * Keep the request cache out of a persistent object cache (Redis, Memcached):
+ * the option itself is already cached there.
  *
- * @param string $key Key in "group.field" form.
- * @return mixed String, array of rows, or '' when the key is unknown.
+ * @return void
+ */
+function dx_content_cache_group() {
+	wp_cache_add_non_persistent_groups( array( DX_CONTENT_CACHE ) );
+}
+add_action( 'init', 'dx_content_cache_group', 1 );
+
+/**
+ * Drop the request cache whenever the option changes.
+ *
+ * @return void
+ */
+function dx_content_flush() {
+	wp_cache_delete( 'overrides', DX_CONTENT_CACHE );
+}
+add_action( 'add_option_' . DX_CONTENT_OPTION, 'dx_content_flush' );
+add_action( 'update_option_' . DX_CONTENT_OPTION, 'dx_content_flush' );
+add_action( 'delete_option_' . DX_CONTENT_OPTION, 'dx_content_flush' );
+
+/**
+ * One text: the client's version when there is one, else the default.
+ *
+ * @param string $key "group.field".
+ * @return mixed A string, a list or rows; '' for an unknown key.
  */
 function dx_content( $key ) {
 	$parts = explode( '.', $key, 2 );
@@ -585,245 +124,82 @@ function dx_content( $key ) {
 	}
 
 	/**
-	 * Filter a resolved content value.
+	 * Filters one resolved text.
 	 *
-	 * @param mixed  $value Resolved value.
-	 * @param string $key   Content key.
+	 * @param mixed  $value The text.
+	 * @param string $key   "group.field".
 	 */
 	return apply_filters( 'dx_content', $value, $key );
 }
 
 /**
- * Echo a content value as escaped text.
+ * A text as a string ('' when the value is not one).
  *
- * @param string $key Content key.
- * @return void
+ * @param string $key "group.field".
+ * @return string
  */
-function dx_the_text( $key ) {
-	echo esc_html( (string) dx_content( $key ) );
+function dx_content_text( $key ) {
+	$value = dx_content( $key );
+
+	return is_string( $value ) ? $value : '';
 }
 
 /**
- * Echo a content value, turning the line breaks the editor typed into <br>.
+ * Echo a text, escaped for HTML content.
  *
- * @param string $key Content key.
+ * @param string $key "group.field".
  * @return void
  */
-function dx_the_lines( $key ) {
-	$value = esc_html( (string) dx_content( $key ) );
-
-	echo str_replace( array( "\r\n", "\n" ), '<br>', $value ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above; only <br> is reintroduced.
+function dx_text( $key ) {
+	echo esc_html( dx_content_text( $key ) );
 }
 
 /**
- * Repeater rows for a key, always an array.
+ * Echo a text, escaped for an HTML attribute (alt, aria-label, placeholder).
  *
- * @param string $key Content key.
- * @return array<int,array<string,string>>
+ * @param string $key "group.field".
+ * @return void
+ */
+function dx_attr( $key ) {
+	echo esc_attr( dx_content_text( $key ) );
+}
+
+/**
+ * A list of single-line items, such as the options of a select.
+ *
+ * @param string $key "group.field".
+ * @return array<int, string>
+ */
+function dx_content_list( $key ) {
+	$value = dx_content( $key );
+
+	return is_array( $value ) ? array_values( array_map( 'strval', array_filter( $value, 'is_scalar' ) ) ) : array();
+}
+
+/**
+ * Repeating rows, such as questions and answers.
+ *
+ * @param string $key "group.field".
+ * @return array<int, array<string, string>>
  */
 function dx_rows( $key ) {
 	$value = dx_content( $key );
+	$rows  = array();
 
-	return is_array( $value ) ? $value : array();
-}
+	foreach ( is_array( $value ) ? $value : array() as $row ) {
+		if ( is_array( $row ) ) {
+			$rows[] = array_map( 'strval', array_filter( $row, 'is_scalar' ) );
+		}
+	}
 
-/*
- * Named accessors kept for templates and for the schema output in inc/seo.php.
- * Each stays filterable so content can move to ACF or a CPT later.
- */
-
-/**
- * Hero facts.
- *
- * @return array<int,array{t:string,s:string}>
- */
-function dx_hero_facts() {
-	return apply_filters( 'dx_hero_facts', dx_rows( 'improve.facts' ) );
+	return $rows;
 }
 
 /**
- * Unknowns.
+ * Questions and answers of the FAQ page, for the page and its structured data.
  *
- * @return array<int,array{h:string,p:string}>
+ * @return array<int, array<string, string>>
  */
-function dx_unknowns() {
-	return apply_filters( 'dx_unknowns', dx_rows( 'improve.unknowns' ) );
-}
-
-/**
- * Tools.
- *
- * @return array<int,array{h:string,p:string}>
- */
-function dx_tools() {
-	return apply_filters( 'dx_tools', dx_rows( 'improve.tools' ) );
-}
-
-/**
- * Process steps.
- *
- * @return array<int,array{n:string,t:string,b:string}>
- */
-function dx_process_steps() {
-	return apply_filters( 'dx_process_steps', dx_rows( 'improve.steps' ) );
-}
-
-/**
- * Compare rows.
- *
- * @return array<int,array{s:string,a:string,u:string}>
- */
-function dx_compare_rows() {
-	return apply_filters( 'dx_compare_rows', dx_rows( 'improve.compare' ) );
-}
-
-/**
- * Cost cards.
- *
- * @return array<int,array{rule:string,h:string,p:string}>
- */
-function dx_cost_cards() {
-	return apply_filters( 'dx_cost_cards', dx_rows( 'improve.cost_cards' ) );
-}
-
-/**
- * Budget tracks.
- *
- * @return array<int,array{h:string,p:string}>
- */
-function dx_budget_tracks() {
-	return apply_filters( 'dx_budget_tracks', dx_rows( 'improve.tracks' ) );
-}
-
-/**
- * Differentiators.
- *
- * @return array<int,array{l:string,h:string,p:string}>
- */
-function dx_differentiators() {
-	return apply_filters( 'dx_differentiators', dx_rows( 'improve.differentiators' ) );
-}
-
-/**
- * Audience.
- *
- * @return array<int,array{h:string,p:string}>
- */
-function dx_audience() {
-	return apply_filters( 'dx_audience', dx_rows( 'improve.audience' ) );
-}
-
-/**
- * Faq home.
- *
- * @return array<int,array{q:string,a:string}>
- */
-function dx_faq_home() {
-	return apply_filters( 'dx_faq_home', dx_rows( 'improve.faq' ) );
-}
-
-/**
- * Faq all.
- *
- * @return array<int,array{q:string,a:string}>
- */
-function dx_faq_all() {
-	return apply_filters( 'dx_faq_all', dx_rows( 'faq.items' ) );
-}
-
-/**
- * Broker services.
- *
- * @return array<int,array{n:string,h:string,p:string}>
- */
-function dx_broker_services() {
-	return apply_filters( 'dx_broker_services', dx_rows( 'broker.services' ) );
-}
-
-/**
- * Contact steps.
- *
- * @return array<int,array{n:string,t:string}>
- */
-function dx_contact_steps() {
-	return apply_filters( 'dx_contact_steps', dx_rows( 'contact.steps' ) );
-}
-
-/**
- * Property types.
- *
- * @return string[]
- */
-function dx_property_types() {
-	return apply_filters( 'dx_property_types', dx_rows( 'form.types' ) );
-}
-
-/**
- * Contact subjects.
- *
- * @return string[]
- */
-function dx_contact_subjects() {
-	return apply_filters( 'dx_contact_subjects', dx_rows( 'form.subjects' ) );
-}
-
-/**
- * Accessibility statement, in the structure Israeli regulation expects:
- * commitment, standard applied, what was done, known limits, and a named
- * contact route for reporting a barrier.
- *
- * Contact details are injected at render time from the Customizer, so the
- * statement can never drift from the real ones.
- *
- * @return array<int,array{h:string,p?:string[],l?:string[]}>
- */
-function dx_a11y_statement() {
-	return apply_filters(
-		'dx_a11y_statement',
-		array(
-			array(
-				'h' => 'המחויבות שלנו',
-				'p' => array(
-					'דירומקס רואה בנגישות האתר חלק מהשירות עצמו, ולא תוספת. אנחנו פועלים כדי שכל אדם — לרבות אנשים עם מוגבלות — יוכל לקרוא את התוכן, להבין מה אנחנו מציעים וליצור איתנו קשר, באופן עצמאי ובנוחות.',
-					'האתר נבנה כך שהנגישות מוטמעת בקוד מהיסוד: מבנה סמנטי, ניווט מלא במקלדת ותמיכה בקוראי מסך — ולא שכבה שהולבשה בדיעבד.',
-				),
-			),
-			array(
-				'h' => 'התקן שלפיו הונגש האתר',
-				'p' => array(
-					'האתר הונגש בהתאם לתקן הישראלי ת"י 5568 ולהנחיות הבינלאומיות WCAG 2.2 ברמה AA, בהתאם לתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע"ג-2013.',
-				),
-			),
-			array(
-				'h' => 'מה הונגש באתר',
-				'l' => array(
-					'מבנה HTML סמנטי עם היררכיית כותרות תקינה וכותרת ראשית אחת בכל עמוד.',
-					'ניווט מלא באמצעות מקלדת בכל רכיבי האתר, כולל קישור "דלג לתוכן" בתחילת כל עמוד.',
-					'סימון ברור וגלוי של מוקד המיקוד (Focus) בכל אלמנט אינטראקטיבי.',
-					'תמיכה בקוראי מסך נפוצים: NVDA, JAWS, VoiceOver ו-TalkBack.',
-					'טקסט חלופי לכל תמונה בעלת משמעות; תמונות דקורטיביות מוסתרות מקוראי מסך.',
-					'תוויות מקושרות לכל שדה טופס, הודעות שגיאה מקושרות תכנותית והכרזה על שינויים באמצעות אזורי ARIA חיים.',
-					'יחסי ניגודיות העומדים בדרישות התקן: 4.5:1 לטקסט רגיל ו-3:1 לטקסט גדול.',
-					'טקסט הניתן להגדלה עד 200% בלי שהתוכן ייחתך או שהפריסה תישבר.',
-					'כיבוד העדפת המערכת להפחתת תנועה (prefers-reduced-motion) — ללא אנימציות מהבהבות בשום מקום באתר.',
-					'סרגל כלי נגישות קבוע: הגדלה והקטנה של הטקסט, ניגודיות גבוהה, היפוך צבעים, גווני אפור, גופן קריא, ריווח מוגדל, הדגשת קישורים וכותרות, קו תחתון לקישורים, עצירת אנימציות, סרגל קריאה וסימון מוגבר לניווט במקלדת.',
-					'ההעדפות שנבחרות בסרגל נשמרות במכשיר שלך ונטענות אוטומטית בביקור הבא.',
-					'תמיכה מלאה בכיווניות ימין־לשמאל (RTL) ובהתאמה למסכי מחשב, טאבלט ונייד.',
-				),
-			),
-			array(
-				'h' => 'מגבלות ידועות',
-				'p' => array(
-					'ייתכן שיימצאו באתר עמודים או רכיבים שטרם הונגשו במלואם, בעיקר בתכנים חדשים שנוספו לאחרונה או בתוכן צד שלישי שאינו בשליטתנו. אנחנו ממשיכים לבדוק ולתקן באופן שוטף.',
-					'אם נתקלת ברכיב שאינו נגיש — נשמח שתדווח לנו. כל פנייה נבדקת, ואנחנו מטפלים בליקוי בהקדם האפשרי.',
-				),
-			),
-			array(
-				'h' => 'הסדרי נגישות בשירות עצמו',
-				'p' => array(
-					'מעבר לאתר, אנחנו זמינים בטלפון, בוואטסאפ ובדוא״ל. אם נוח לך לקבל את המידע בערוץ אחר — בשיחה, בכתב או בפגישה — אפשר לבקש ואנחנו נתאים את עצמנו.',
-				),
-			),
-		)
-	);
+function dx_faq_items() {
+	return (array) apply_filters( 'dx_faq_items', dx_rows( 'faq.items' ) );
 }

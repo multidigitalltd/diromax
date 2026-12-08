@@ -159,11 +159,7 @@ function dx_process_lead() {
 	$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
 
 	if ( ! wp_verify_nonce( $nonce, 'dx_lead' ) ) {
-		return new WP_Error(
-			'dx_nonce',
-			__( 'פג תוקף הטופס. רענן את העמוד ונסה שוב.', 'diromax' ),
-			array( 'status' => 400 )
-		);
+		return dx_lead_error( 'dx_nonce', 400 );
 	}
 
 	// Honeypot: bots fill hidden fields, people do not. Answer as if it worked.
@@ -172,32 +168,19 @@ function dx_process_lead() {
 	}
 
 	if ( dx_turnstile_enabled() && ! dx_turnstile_verify( isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '', 'dx_lead' ) ) {
-		return new WP_Error(
-			'dx_captcha',
-			__( 'לא הצלחנו לאמת שהפנייה נשלחה מדפדפן. אפשר לנסות שוב או להתקשר אלינו.', 'diromax' ),
-			array( 'status' => 400 )
-		);
+		return dx_lead_error( 'dx_captcha', 400 );
 	}
 
 	if ( dx_lead_rate_exceeded() ) {
-		return new WP_Error(
-			'dx_rate',
-			__( 'נשלחו כבר כמה פניות מהמכשיר הזה. נסה שוב מאוחר יותר או התקשר אלינו.', 'diromax' ),
-			array( 'status' => 429 )
-		);
+		return dx_lead_error( 'dx_rate', 429 );
 	}
 
-	$name  = sanitize_text_field( wp_unslash( $_POST['dx_name'] ?? '' ) );
-	$phone = sanitize_text_field( wp_unslash( $_POST['dx_phone'] ?? '' ) );
-	$name  = trim( $name );
-	$phone = trim( $phone );
+	$form  = dx_lead_choice( $_POST['dx_form'] ?? '', dx_lead_forms() );
+	$name  = trim( sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ) );
+	$phone = trim( sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) ) );
 
 	if ( '' === $name || '' === $phone ) {
-		return new WP_Error(
-			'dx_required',
-			__( 'צריך שם וטלפון כדי שנוכל לחזור אליך.', 'diromax' ),
-			array( 'status' => 422 )
-		);
+		return dx_lead_error( 'dx_required', 422 );
 	}
 
 	if ( mb_strlen( $name ) > 80 ) {
@@ -206,20 +189,18 @@ function dx_process_lead() {
 
 	$digits = dx_phone_digits( $phone, false );
 	if ( strlen( $digits ) < 9 || strlen( $digits ) > 15 ) {
-		return new WP_Error(
-			'dx_phone',
-			__( 'מספר הטלפון לא נראה תקין. אפשר לבדוק אותו שוב?', 'diromax' ),
-			array( 'status' => 422 )
-		);
+		return dx_lead_error( 'dx_phone', 422 );
 	}
 
+	// Meta keys stay as before (dx_type, dx_subject…), so older leads and the portal read the same.
 	$fields = array(
 		'name'    => array( __( 'שם', 'diromax' ), $name ),
 		'phone'   => array( __( 'טלפון', 'diromax' ), $phone ),
-		'address' => array( __( 'כתובת הנכס', 'diromax' ), sanitize_text_field( wp_unslash( $_POST['dx_address'] ?? '' ) ) ),
-		'type'    => array( __( 'סוג הנכס', 'diromax' ), dx_lead_choice( $_POST['dx_type'] ?? '', dx_property_types() ) ),
-		'subject' => array( __( 'נושא', 'diromax' ), dx_lead_choice( $_POST['dx_subject'] ?? '', dx_contact_subjects() ) ),
-		'message' => array( __( 'פרטים', 'diromax' ), sanitize_textarea_field( wp_unslash( $_POST['dx_message'] ?? '' ) ) ),
+		'address' => array( __( 'כתובת הנכס', 'diromax' ), mb_substr( sanitize_text_field( wp_unslash( $_POST['address'] ?? '' ) ), 0, 200 ) ),
+		'type'    => array( __( 'סוג הנכס', 'diromax' ), dx_lead_choice( $_POST['property_type'] ?? '', dx_property_types() ) ),
+		'subject' => array( __( 'נושא', 'diromax' ), dx_lead_choice( $_POST['topic'] ?? '', dx_contact_subjects() ) ),
+		'message' => array( __( 'פרטים', 'diromax' ), sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) ) ),
+		'form'    => array( __( 'טופס', 'diromax' ), 'contact' === $form ? __( 'צור קשר', 'diromax' ) : __( 'בדיקת פוטנציאל (עמוד הבית)', 'diromax' ) ),
 		'source'  => array( __( 'מאיזה עמוד', 'diromax' ), dx_lead_source( $_POST['dx_source'] ?? '' ) ),
 	);
 
@@ -246,11 +227,7 @@ function dx_process_lead() {
 	);
 
 	if ( is_wp_error( $post_id ) ) {
-		return new WP_Error(
-			'dx_store',
-			__( 'לא הצלחנו לשמור את הפנייה. אפשר להתקשר אלינו ישירות.', 'diromax' ),
-			array( 'status' => 500 )
-		);
+		return dx_lead_error( 'dx_store', 500 );
 	}
 
 	foreach ( $fields as $key => $field ) {
@@ -329,61 +306,110 @@ add_action( 'wp_ajax_dx_lead', 'dx_handle_lead_ajax' );
 add_action( 'wp_ajax_nopriv_dx_lead', 'dx_handle_lead_ajax' );
 
 /**
- * No-JavaScript path: a normal POST that redirects back to the form.
+ * No-JavaScript path: a normal POST that redirects back to the same form,
+ * which then shows its thank-you panel or the error line.
  *
  * @return void
  */
 function dx_handle_lead_post() {
 	$result = dx_process_lead();
-	$back   = dx_lead_source( $_POST['dx_source'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- dx_process_lead() checked the nonce; this only picks the same-site page to return to.
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- dx_process_lead() checked the nonce; these only pick where to return.
+	$back = dx_lead_source( $_POST['dx_source'] ?? '' );
+	$form = dx_lead_choice( $_POST['dx_form'] ?? '', dx_lead_forms() );
+	// phpcs:enable
 
 	if ( '' === $back ) {
 		$back = home_url( '/' );
 	}
 
-	if ( is_wp_error( $result ) ) {
-		$back = add_query_arg( 'dx_lead', rawurlencode( (string) $result->get_error_code() ), $back );
-	} else {
-		$back = add_query_arg( 'dx_lead', 'sent', $back );
+	if ( '' === $form ) {
+		$form = 'lead';
 	}
 
-	wp_safe_redirect( $back . '#dx-form' );
+	$back = add_query_arg(
+		array(
+			'dx_lead' => is_wp_error( $result ) ? rawurlencode( (string) $result->get_error_code() ) : 'sent',
+			'dx_form' => $form,
+		),
+		remove_query_arg( array( 'dx_lead', 'dx_form' ), $back )
+	);
+
+	wp_safe_redirect( $back . ( is_wp_error( $result ) ? '#dx-form-' : '#dx-sent-' ) . $form );
 	exit;
 }
 add_action( 'admin_post_nopriv_dx_lead', 'dx_handle_lead_post' );
 add_action( 'admin_post_dx_lead', 'dx_handle_lead_post' );
 
 /**
- * Message to show after a no-JavaScript round trip, if any.
+ * The two forms of the design.
  *
- * @return array{status:string,message:string}|null
+ * @return string[]
  */
-function dx_lead_notice() {
-	// Read-only display flag from a redirect this site issued; nothing is mutated here.
-	$flag = isset( $_GET['dx_lead'] ) ? sanitize_key( wp_unslash( $_GET['dx_lead'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+function dx_lead_forms() {
+	return array( 'lead', 'contact' );
+}
 
-	if ( '' === $flag ) {
-		return null;
-	}
-
-	$messages = array(
-		'sent'        => array( 'success', __( 'קיבלנו. נחזור אליך.', 'diromax' ) ),
-		'dx_nonce'    => array( 'error', __( 'פג תוקף הטופס. רענן את העמוד ונסה שוב.', 'diromax' ) ),
-		'dx_rate'     => array( 'error', __( 'נשלחו כבר כמה פניות מהמכשיר הזה. נסה שוב מאוחר יותר או התקשר אלינו.', 'diromax' ) ),
-		'dx_required' => array( 'error', __( 'צריך שם וטלפון כדי שנוכל לחזור אליך.', 'diromax' ) ),
-		'dx_phone'    => array( 'error', __( 'מספר הטלפון לא נראה תקין. אפשר לבדוק אותו שוב?', 'diromax' ) ),
-		'dx_store'    => array( 'error', __( 'לא הצלחנו לשמור את הפנייה. אפשר להתקשר אלינו ישירות.', 'diromax' ) ),
-		'dx_captcha'  => array( 'error', __( 'לא הצלחנו לאמת שהפנייה נשלחה מדפדפן. אפשר לנסות שוב או להתקשר אלינו.', 'diromax' ) ),
+/**
+ * Options of "סוג הנכס" (home page form), exactly as in the design.
+ *
+ * @return string[]
+ */
+function dx_property_types() {
+	return (array) apply_filters(
+		'dx_property_types',
+		dx_content_list( 'home.form_types' )
 	);
+}
 
-	if ( ! isset( $messages[ $flag ] ) ) {
-		return null;
-	}
+/**
+ * Options of "במה נוכל לעזור" (contact page form), exactly as in the design.
+ *
+ * @return string[]
+ */
+function dx_contact_subjects() {
+	return (array) apply_filters(
+		'dx_contact_subjects',
+		dx_content_list( 'contact.subjects' )
+	);
+}
 
+/**
+ * What the visitor reads when a submission fails, by error code.
+ *
+ * @return array<string,string>
+ */
+function dx_lead_error_messages() {
 	return array(
-		'status'  => $messages[ $flag ][0],
-		'message' => $messages[ $flag ][1],
+		'dx_nonce'    => __( 'פג תוקף הטופס. רענן את העמוד ונסה שוב.', 'diromax' ),
+		'dx_captcha'  => __( 'לא הצלחנו לאמת שהפנייה נשלחה מדפדפן. אפשר לנסות שוב או להתקשר אלינו.', 'diromax' ),
+		'dx_rate'     => __( 'נשלחו כבר כמה פניות מהמכשיר הזה. נסה שוב מאוחר יותר או התקשר אלינו.', 'diromax' ),
+		'dx_required' => __( 'צריך שם וטלפון כדי שנוכל לחזור אליך.', 'diromax' ),
+		'dx_phone'    => __( 'מספר הטלפון לא נראה תקין. אפשר לבדוק אותו שוב?', 'diromax' ),
+		'dx_store'    => __( 'לא הצלחנו לשמור את הפנייה. אפשר להתקשר אלינו ישירות.', 'diromax' ),
 	);
+}
+
+/**
+ * The message for an error code, or an empty string for an unknown code.
+ *
+ * @param string $code Error code.
+ * @return string
+ */
+function dx_lead_error_message( $code ) {
+	$messages = dx_lead_error_messages();
+
+	return $messages[ $code ] ?? '';
+}
+
+/**
+ * A failed submission, with the message the visitor reads.
+ *
+ * @param string $code   Error code, a key of dx_lead_error_messages().
+ * @param int    $status HTTP status for the fetch path.
+ * @return WP_Error
+ */
+function dx_lead_error( $code, $status ) {
+	return new WP_Error( $code, dx_lead_error_message( $code ), array( 'status' => $status ) );
 }
 
 /**

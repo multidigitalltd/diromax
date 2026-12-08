@@ -1,0 +1,5 @@
+# Anomalia and Ploni Round are commercial fonts (AAA), licensed to the client.
+# They must never be committed to this public repository: keep them only in
+# the working copy, and bin/build-zip.sh packs them into the theme zip.
+anomalia-*-aaa.woff
+ploni-round-*-aaa.woff2

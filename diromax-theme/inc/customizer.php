@@ -23,7 +23,7 @@ function dx_customize_register( $wp_customize ) {
 		'dx_contact',
 		array(
 			'title'       => __( 'דירומקס — פרטי קשר', 'diromax' ),
-			'description' => __( 'הפרטים האלה מופיעים בפוטר, בעמוד צור קשר, בסרגל התחתון ובסימון הסכמה (Schema).', 'diromax' ),
+			'description' => __( 'הפרטים האלה מופיעים בתפריט, בפוטר, בעמוד הבית, בעמוד צור קשר, בסרגל התחתון, בכפתור הוואטסאפ ובסימון למנועי חיפוש (Schema).', 'diromax' ),
 			'priority'    => 20,
 		)
 	);
@@ -31,22 +31,22 @@ function dx_customize_register( $wp_customize ) {
 	$text_fields = array(
 		'dx_phone'    => array(
 			'label'    => __( 'טלפון להצגה', 'diromax' ),
-			'default'  => '054-000-0000',
+			'default'  => '03-5008802',
 			'sanitize' => 'sanitize_text_field',
 		),
 		'dx_whatsapp' => array(
 			'label'    => __( 'וואטסאפ (פורמט בינלאומי, לדוגמה 972541234567)', 'diromax' ),
-			'default'  => '972540000000',
+			'default'  => '97235008802',
 			'sanitize' => 'sanitize_text_field',
 		),
 		'dx_email'    => array(
 			'label'    => __( 'דוא״ל', 'diromax' ),
-			'default'  => 'info@diromax.co.il',
+			'default'  => 'ddiromax@gmail.com',
 			'sanitize' => 'sanitize_email',
 		),
 		'dx_area'     => array(
-			'label'    => __( 'אזור פעילות', 'diromax' ),
-			'default'  => 'להשלמה',
+			'label'    => __( 'אזור פעילות (ריק = הכרטיס לא מוצג בעמוד צור קשר)', 'diromax' ),
+			'default'  => '',
 			'sanitize' => 'sanitize_text_field',
 		),
 		'dx_lead_to'  => array(
@@ -76,103 +76,6 @@ function dx_customize_register( $wp_customize ) {
 	}
 
 	/*
-	 * Display
-	 */
-	$wp_customize->add_section(
-		'dx_layout',
-		array(
-			'title'    => __( 'דירומקס — תצוגה', 'diromax' ),
-			'priority' => 21,
-		)
-	);
-
-	$wp_customize->add_setting( 'dx_hero_image', array( 'sanitize_callback' => 'absint' ) );
-	$wp_customize->add_control(
-		new WP_Customize_Media_Control(
-			$wp_customize,
-			'dx_hero_image',
-			array(
-				'label'       => __( 'תמונת הירו (עמוד השבחה)', 'diromax' ),
-				'description' => __( 'פורטרט, יחס 3:4. מוצגת בשחור־לבן.', 'diromax' ),
-				'section'     => 'dx_layout',
-				'mime_type'   => 'image',
-			)
-		)
-	);
-
-	$wp_customize->add_setting( 'dx_default_thumb', array( 'sanitize_callback' => 'absint' ) );
-	$wp_customize->add_control(
-		new WP_Customize_Media_Control(
-			$wp_customize,
-			'dx_default_thumb',
-			array(
-				'label'       => __( 'תמונת ברירת מחדל למאמרים', 'diromax' ),
-				'description' => __( 'מוצגת בכרטיס ובראש המאמר כשלפוסט אין תמונה ראשית. יחס רוחב-גובה 8:5.', 'diromax' ),
-				'section'     => 'dx_layout',
-				'mime_type'   => 'image',
-			)
-		)
-	);
-
-	$wp_customize->add_setting(
-		'dx_default_thumb_alt',
-		array(
-			'default'           => '',
-			'sanitize_callback' => 'sanitize_text_field',
-		)
-	);
-	$wp_customize->add_control(
-		'dx_default_thumb_alt',
-		array(
-			'label'       => __( 'תיאור תמונת ברירת המחדל', 'diromax' ),
-			'description' => __( 'רק אם התמונה נושאת מידע. אם היא דקורטיבית — להשאיר ריק.', 'diromax' ),
-			'section'     => 'dx_layout',
-			'type'        => 'text',
-		)
-	);
-
-	$wp_customize->add_setting(
-		'dx_hero_alt',
-		array(
-			'default'           => '',
-			'sanitize_callback' => 'sanitize_text_field',
-		)
-	);
-	$wp_customize->add_control(
-		'dx_hero_alt',
-		array(
-			'label'       => __( 'תיאור תמונת ההירו (טקסט חלופי)', 'diromax' ),
-			'description' => __( 'תיאור קצר של מה שרואים בתמונה — נדרש לנגישות.', 'diromax' ),
-			'section'     => 'dx_layout',
-			'type'        => 'text',
-		)
-	);
-
-	// Setting => [label, default]. The before/after section is off by default (theme 2.2.4).
-	$toggles = array(
-		'dx_sticky_bar'    => array( __( 'סרגל קשר קבוע בתחתית המסך', 'diromax' ), '1' ),
-		'dx_show_projects' => array( __( 'הצגת מקטע "לפני ואחרי" בדף הבית', 'diromax' ), '' ),
-	);
-
-	foreach ( $toggles as $id => list( $label, $default ) ) {
-		$wp_customize->add_setting(
-			$id,
-			array(
-				'default'           => $default,
-				'sanitize_callback' => 'dx_sanitize_bool',
-			)
-		);
-		$wp_customize->add_control(
-			$id,
-			array(
-				'label'   => $label,
-				'section' => 'dx_layout',
-				'type'    => 'checkbox',
-			)
-		);
-	}
-
-	/*
 	 * Accessibility
 	 */
 	$wp_customize->add_section(
@@ -194,9 +97,10 @@ function dx_customize_register( $wp_customize ) {
 	$wp_customize->add_control(
 		'dx_a11y_toolbar',
 		array(
-			'label'   => __( 'הצגת סרגל כלי הנגישות', 'diromax' ),
-			'section' => 'dx_a11y',
-			'type'    => 'checkbox',
+			'label'       => __( 'סרגל נגישות באתר', 'diromax' ),
+			'description' => __( 'ברירת המחדל באתרי Multi Digital. כיבוי רק עם חריגה מאושרת.', 'diromax' ),
+			'section'     => 'dx_a11y',
+			'type'        => 'checkbox',
 		)
 	);
 

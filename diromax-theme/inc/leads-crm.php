@@ -634,13 +634,26 @@ function dx_lead_notify( $lead_id ) {
 	$to = is_email( $to ) ? $to : get_option( 'admin_email' );
 
 	$name  = (string) get_post_meta( $lead_id, 'dx_name', true );
-	$lines = array(
-		__( 'שם', 'diromax' ) . ': ' . $name,
-		__( 'טלפון', 'diromax' ) . ': ' . (string) get_post_meta( $lead_id, 'dx_phone', true ),
-		__( 'נושא', 'diromax' ) . ': ' . (string) get_post_meta( $lead_id, 'dx_subject', true ),
-		'',
-		__( 'כל הפרטים בלוח הניהול:', 'diromax' ) . ' ' . admin_url( 'post.php?post=' . (int) $lead_id . '&action=edit' ),
-	);
+	$lines = array();
+
+	foreach (
+		array(
+			'name'    => __( 'שם', 'diromax' ),
+			'phone'   => __( 'טלפון', 'diromax' ),
+			'form'    => __( 'טופס', 'diromax' ),
+			'subject' => __( 'נושא', 'diromax' ),
+			'type'    => __( 'סוג הנכס', 'diromax' ),
+		) as $key => $label
+	) {
+		$value = (string) get_post_meta( $lead_id, 'dx_' . $key, true );
+
+		if ( '' !== $value ) {
+			$lines[] = $label . ': ' . $value;
+		}
+	}
+
+	$lines[] = '';
+	$lines[] = __( 'כל הפרטים בלוח הניהול:', 'diromax' ) . ' ' . admin_url( 'post.php?post=' . (int) $lead_id . '&action=edit' );
 
 	$sent = wp_mail(
 		$to,

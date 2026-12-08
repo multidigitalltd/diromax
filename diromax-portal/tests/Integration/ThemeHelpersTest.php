@@ -26,7 +26,11 @@ final class ThemeHelpersTest extends PortalTestCase {
 	}
 
 	public function test_the_whatsapp_link_has_digits_only(): void {
+		$this->assertSame( 'https://wa.me/97235008802', dx_wa_url(), 'The business number by default.' );
+
+		set_theme_mod( 'dx_whatsapp', '+972 54-000-0000' );
 		$this->assertSame( 'https://wa.me/972540000000', dx_wa_url() );
+		remove_theme_mod( 'dx_whatsapp' );
 	}
 
 	public function test_an_excerpt_that_is_not_valid_utf8_falls_back_to_the_view_text(): void {
@@ -71,12 +75,12 @@ final class ThemeHelpersTest extends PortalTestCase {
 		$this->go_to( (string) get_permalink( $middle ) );
 		$links = dx_adjacent_posts();
 
-		$this->assertSame( array( 'general.post_prev', 'general.post_next' ), array_column( $links, 'label' ) );
+		$this->assertSame( array( 'המאמר הקודם', 'המאמר הבא' ), array_column( $links, 'label' ) );
 		$this->assertSame( array( 'ראשון', 'אחרון' ), array_column( $links, 'title' ) );
 		$this->assertSame( array( get_permalink( $first ), get_permalink( $last ) ), array_column( $links, 'url' ) );
 
 		$this->go_to( (string) get_permalink( $first ) );
-		$this->assertSame( array( 'general.post_next' ), array_column( dx_adjacent_posts(), 'label' ), 'The oldest post has no previous one.' );
+		$this->assertSame( array( 'המאמר הבא' ), array_column( dx_adjacent_posts(), 'label' ), 'The oldest post has no previous one.' );
 	}
 
 	public function test_a_term_archive_points_at_the_term(): void {

@@ -18,7 +18,22 @@ use WP_Error;
 
 final class ManageAppTest extends PortalTestCase {
 
+	/**
+	 * A temporary theme directory made by theme_fonts(), removed after the test.
+	 *
+	 * @var string
+	 */
+	private string $theme_dir = '';
+
 	public function tear_down(): void {
+		if ( '' !== $this->theme_dir ) {
+			array_map( 'unlink', (array) glob( $this->theme_dir . '/assets/fonts/*' ) );
+			rmdir( $this->theme_dir . '/assets/fonts' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test fixture.
+			rmdir( $this->theme_dir . '/assets' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test fixture.
+			rmdir( $this->theme_dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test fixture.
+			$this->theme_dir = '';
+		}
+
 		Admin::use_front( false );
 		delete_option( DocumentStore::FINGERPRINT_OPTION );
 		update_option( 'permalink_structure', '/%postname%/' );
@@ -235,10 +250,40 @@ final class ManageAppTest extends PortalTestCase {
 	 * connection the text swapped fonts late and reflowed (layout shift).
 	 */
 	public function test_the_app_preloads_the_fonts_that_paint_first(): void {
+		$this->theme_fonts( array( 'heebo-hebrew.woff2', 'anomalia-bold-aaa.woff' ) );
 		$html = Admin::font_preloads();
 
 		$this->assertSame( 2, substr_count( $html, '<link rel="preload"' ) );
 		$this->assertStringContainsString( 'heebo-hebrew.woff2" as="font" type="font/woff2" crossorigin>', $html );
 		$this->assertStringContainsString( 'anomalia-bold-aaa.woff" as="font" type="font/woff" crossorigin>', $html );
+	}
+
+	/**
+	 * Regression: the licensed heading font is not in the repository, and a
+	 * theme built without it must not preload a file that is not there.
+	 */
+	public function test_a_missing_font_is_not_preloaded(): void {
+		$this->theme_fonts( array( 'heebo-hebrew.woff2' ) );
+		$html = Admin::font_preloads();
+
+		$this->assertSame( 1, substr_count( $html, '<link rel="preload"' ) );
+		$this->assertStringNotContainsString( 'anomalia', $html );
+	}
+
+	/**
+	 * Points the theme directory at a temporary one holding only these font
+	 * files, so the test does not depend on which fonts the checkout has.
+	 *
+	 * @param array<int, string> $files Font file names.
+	 */
+	private function theme_fonts( array $files ): void {
+		$this->theme_dir = sys_get_temp_dir() . '/dxt-theme-' . wp_generate_password( 8, false );
+		wp_mkdir_p( $this->theme_dir . '/assets/fonts' );
+
+		foreach ( $files as $file ) {
+			file_put_contents( $this->theme_dir . '/assets/fonts/' . $file, 'font' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		}
+
+		add_filter( 'template_directory', fn (): string => $this->theme_dir );
 	}
 }

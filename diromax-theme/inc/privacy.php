@@ -65,14 +65,18 @@ function dx_legal_links() {
 
 	$known = array_map( static fn( $link ) => untrailingslashit( $link['url'] ), $links );
 
-	if ( has_nav_menu( 'footer' ) ) {
-		foreach ( dx_nav_links( 'footer' ) as $link ) {
-			if ( ! in_array( untrailingslashit( $link['url'] ), $known, true ) ) {
-				$links[] = array(
-					'url'   => $link['url'],
-					'label' => $link['label'],
-				);
-			}
+	$locations = get_nav_menu_locations();
+	$menu_id   = empty( $locations['footer'] ) ? 0 : (int) $locations['footer'];
+	$items     = $menu_id ? wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) ) : array();
+
+	foreach ( (array) $items as $item ) {
+		$url = (string) $item->url;
+
+		if ( '' !== $url && ! in_array( untrailingslashit( $url ), $known, true ) ) {
+			$links[] = array(
+				'url'   => $url,
+				'label' => (string) $item->title,
+			);
 		}
 	}
 
@@ -90,16 +94,49 @@ function dx_show_credit() {
 }
 
 /**
- * The privacy notice script, small and deferred, on every front-end page.
+ * The footer's bottom line, after the design's two notes: the legal links,
+ * the button that reopens the privacy notice, and the Multi Digital credit.
+ * The design has no place for them (OPEN-ITEMS #13), so they sit on a line of
+ * their own in the same small type.
+ *
+ * @return void
+ */
+function dx_footer_legal() {
+	$links = dx_legal_links();
+
+	echo '<span class="dx-legal">';
+	echo '<span class="dx-legal__links">';
+
+	foreach ( $links as $link ) {
+		printf( '<a href="%1$s">%2$s</a>', esc_url( $link['url'] ), esc_html( $link['label'] ) );
+	}
+
+	printf( '<button type="button" data-dx-privacy-open hidden>%s</button>', esc_html__( 'הגדרות פרטיות', 'diromax' ) );
+	echo '</span>';
+
+	if ( dx_show_credit() ) {
+		printf(
+			'<a class="dx-legal__credit" href="https://m-d.co.il" target="_blank" rel="noopener">%1$s<span class="dx-sr-only"> %2$s</span></a>',
+			esc_html__( 'עיצוב ופיתוח: Multi Digital', 'diromax' ),
+			esc_html__( '(נפתח בחלון חדש)', 'diromax' )
+		);
+	}
+
+	echo '</span>';
+}
+
+/**
+ * The site script (privacy notice, focus in the mobile menu), small and
+ * deferred, on every front-end page.
  *
  * @return void
  */
 function dx_privacy_script() {
 	wp_enqueue_script(
-		'dx-privacy',
-		dx_asset_url( 'assets/js/privacy.min.js', 'assets/js/privacy.js' ),
+		'dx-site',
+		dx_asset_url( 'assets/js/site.min.js', 'assets/js/site.js' ),
 		array(),
-		dx_asset_version( 'assets/js/privacy.min.js', 'assets/js/privacy.js' ),
+		dx_asset_version( 'assets/js/site.min.js', 'assets/js/site.js' ),
 		array(
 			'in_footer' => true,
 			'strategy'  => 'defer',

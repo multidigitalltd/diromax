@@ -66,11 +66,12 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 
 	public function test_a_submitted_lead_gets_status_consent_campaign_and_a_lean_email(): void {
 		$_POST = array(
-			'nonce'      => wp_create_nonce( 'dx_lead' ),
-			'dx_name'    => 'רונית כהן',
-			'dx_phone'   => '050-1234567',
-			'dx_message' => 'פרטים אישיים שלא צריכים להיות במייל',
-			'dx_utm'     => 'google / cpc / roof<script>',
+			'nonce'   => wp_create_nonce( 'dx_lead' ),
+			'dx_form' => 'contact',
+			'name'    => 'רונית כהן',
+			'phone'   => '050-1234567',
+			'message' => 'פרטים אישיים שלא צריכים להיות במייל',
+			'dx_utm'  => 'google / cpc / roof<script>',
 		);
 
 		$this->assertTrue( dx_process_lead() );
@@ -246,15 +247,15 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 		update_option( 'wp_page_for_privacy_policy', $privacy );
 		set_theme_mod( 'dx_terms_page', $terms );
 
-		$footer = $this->render( 'template-parts/site-footer' );
+		$footer = $this->footer_legal();
 
-		$this->assertMatchesRegularExpression( '#<a class="dx-footer__credit" href="https://m-d.co.il" target="_blank" rel="noopener">#', $footer );
+		$this->assertMatchesRegularExpression( '#<a class="dx-legal__credit" href="https://m-d.co.il" target="_blank" rel="noopener">#', $footer );
 		$this->assertStringContainsString( (string) get_permalink( $privacy ), $footer );
 		$this->assertStringContainsString( (string) get_permalink( $terms ), $footer );
 		$this->assertStringContainsString( 'data-dx-privacy-open hidden', $footer );
 
 		set_theme_mod( 'dx_credit', false );
-		$this->assertStringNotContainsString( 'm-d.co.il', $this->render( 'template-parts/site-footer' ) );
+		$this->assertStringNotContainsString( 'm-d.co.il', $this->footer_legal() );
 
 		remove_theme_mod( 'dx_credit' );
 		remove_theme_mod( 'dx_terms_page' );
@@ -287,6 +288,166 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 		$this->assertStringContainsString( (string) get_privacy_policy_url(), $notice );
 
 		delete_option( 'wp_page_for_privacy_policy' );
+	}
+
+	/**
+	 * Regression (PR review): theme 3.0.0 dropped the accessibility toolbar,
+	 * which standard 8.9.2-3 makes a default. Every control the standard
+	 * lists is there, the launcher waits for the script, the panel is a
+	 * labelled dialog, and the statement is linked.
+	 */
+	public function test_the_accessibility_toolbar_has_every_control_the_standard_lists(): void {
+		$statement = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $statement, '_wp_page_template', 'page-templates/template-accessibility.php' );
+		delete_transient( 'dx_a11y_url' );
+
+		$html = $this->toolbar();
+
+		$this->assertStringContainsString( 'data-dx-a11y-launch hidden>', $html, 'No dead button without JavaScript.' );
+		$this->assertStringContainsString( 'role="dialog" aria-modal="true" aria-labelledby="dx-a11y-title" hidden', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-dx-a11y-step=' ), 'Larger and smaller text.' );
+		foreach ( array( 'contrast', 'invert', 'grayscale', 'underline', 'readable', 'nomotion', 'headings', 'links', 'guide', 'kbd' ) as $control ) {
+			$this->assertStringContainsString( 'aria-pressed="false" data-dx-a11y-toggle="' . $control . '"', $html, $control );
+		}
+		$this->assertStringContainsString( (string) get_permalink( $statement ), $html );
+
+		ob_start();
+		dx_a11y_boot_script();
+		$boot = (string) ob_get_clean();
+		$this->assertStringContainsString( 'localStorage.getItem("dxA11y")', $boot, 'Saved choices apply before the first paint.' );
+		$this->assertStringContainsString( wp_json_encode( array_keys( dx_a11y_toggles() ) ), $boot, 'Only known classes are applied.' );
+
+		$this->assertStringContainsString( 'סרגל נגישות בכל עמוד', (string) wp_json_encode( dx_a11y_statement(), JSON_UNESCAPED_UNICODE ), 'The statement lists the toolbar.' );
+
+		delete_transient( 'dx_a11y_url' );
+	}
+
+	public function test_the_toolbar_can_be_switched_off_completely(): void {
+		set_theme_mod( 'dx_a11y_toolbar', false );
+
+		ob_start();
+		dx_a11y_boot_script();
+		$boot = (string) ob_get_clean();
+
+		$this->assertSame( '', $this->toolbar() );
+		$this->assertSame( '', $boot );
+		dx_a11y_script();
+		$this->assertFalse( wp_script_is( 'dx-a11y', 'enqueued' ) );
+
+		remove_theme_mod( 'dx_a11y_toolbar' );
+		dx_a11y_script();
+		$this->assertTrue( wp_script_is( 'dx-a11y', 'enqueued' ), 'On by default.' );
+		wp_dequeue_script( 'dx-a11y' );
+	}
+
+	/**
+	 * Regression (theme 3.0.0): the designed forms name their fields name,
+	 * phone, address, property_type, topic and message. Every field the
+	 * forms print reaches the stored lead under the meta keys the dashboard
+	 * and the portal read.
+	 */
+	public function test_both_designed_forms_store_every_field(): void {
+		$home = $this->render( 'template-parts/home/12-cta' );
+		$page = $this->render( 'template-parts/pages/contact' );
+
+		foreach ( array( 'name', 'phone', 'address', 'property_type' ) as $field ) {
+			$this->assertStringContainsString( 'name="' . $field . '"', $home, 'Home form: ' . $field );
+		}
+		foreach ( array( 'name', 'phone', 'address', 'topic', 'message' ) as $field ) {
+			$this->assertStringContainsString( 'name="' . $field . '"', $page, 'Contact form: ' . $field );
+		}
+		$this->assertStringContainsString( 'name="dx_form" value="lead"', $home );
+		$this->assertStringContainsString( 'name="dx_form" value="contact"', $page );
+
+		$_POST = array(
+			'nonce'         => wp_create_nonce( 'dx_lead' ),
+			'dx_form'       => 'lead',
+			'name'          => 'דנה לוי',
+			'phone'         => '052-7654321',
+			'address'       => 'חיפה, הנביאים 3',
+			'property_type' => dx_property_types()[1],
+		);
+		$this->assertTrue( dx_process_lead() );
+
+		$_POST = array(
+			'nonce'   => wp_create_nonce( 'dx_lead' ),
+			'dx_form' => 'contact',
+			'name'    => 'משה כהן',
+			'phone'   => '053-1112222',
+			'topic'   => dx_contact_subjects()[4],
+			'message' => 'שאלה על הנכס',
+		);
+		$this->assertTrue( dx_process_lead() );
+
+		$leads = get_posts(
+			array(
+				'post_type'   => 'dx_lead',
+				'post_status' => 'any',
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+			)
+		);
+		$this->assertCount( 2, $leads );
+
+		$this->assertSame( 'דנה לוי', get_post_meta( $leads[0]->ID, 'dx_name', true ) );
+		$this->assertSame( 'חיפה, הנביאים 3', get_post_meta( $leads[0]->ID, 'dx_address', true ) );
+		$this->assertSame( dx_property_types()[1], get_post_meta( $leads[0]->ID, 'dx_type', true ) );
+		$this->assertSame( 'בדיקת פוטנציאל (עמוד הבית)', get_post_meta( $leads[0]->ID, 'dx_form', true ) );
+
+		$this->assertSame( '053-1112222', get_post_meta( $leads[1]->ID, 'dx_phone', true ) );
+		$this->assertSame( dx_contact_subjects()[4], get_post_meta( $leads[1]->ID, 'dx_subject', true ) );
+		$this->assertSame( 'שאלה על הנכס', get_post_meta( $leads[1]->ID, 'dx_message', true ) );
+		$this->assertSame( 'צור קשר', get_post_meta( $leads[1]->ID, 'dx_form', true ) );
+	}
+
+	/**
+	 * A choice the form did not offer is dropped, and a bad phone is refused
+	 * with the error code the page shows.
+	 */
+	public function test_a_lead_rejects_what_the_form_did_not_offer(): void {
+		$_POST = array(
+			'nonce'         => wp_create_nonce( 'dx_lead' ),
+			'name'          => 'בודק',
+			'phone'         => '12',
+			'property_type' => 'וילה<script>',
+		);
+		$error = dx_process_lead();
+		$this->assertWPError( $error );
+		$this->assertSame( 'dx_phone', $error->get_error_code() );
+
+		$_POST['phone'] = '0501234567';
+		$this->assertTrue( dx_process_lead() );
+		$lead = get_posts(
+			array(
+				'post_type'   => 'dx_lead',
+				'post_status' => 'any',
+			)
+		)[0];
+		$this->assertSame( '', get_post_meta( $lead->ID, 'dx_type', true ) );
+	}
+
+	/**
+	 * The footer's legal line, as printed.
+	 *
+	 * @return string
+	 */
+	private function toolbar(): string {
+		ob_start();
+		dx_a11y_toolbar();
+
+		return (string) ob_get_clean();
+	}
+
+	private function footer_legal(): string {
+		ob_start();
+		dx_footer_legal();
+
+		return (string) ob_get_clean();
 	}
 
 	/**

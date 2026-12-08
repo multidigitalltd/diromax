@@ -1,6 +1,7 @@
 <?php
 /**
- * Generic page (privacy, terms, anything the client adds).
+ * A text page (privacy policy, terms and the like): the design's opening
+ * block, then the page content at a readable width.
  *
  * @package Diromax
  */
@@ -13,21 +14,15 @@ get_header();
 
 while ( have_posts() ) :
 	the_post();
+	get_template_part( 'template-parts/page-head', null, array( 'title' => get_the_title() ) );
 	?>
-	<section class="dx-section">
-		<div class="dx-wrap dx-wrap--narrow dx-pad-sm">
-			<h1 class="dx-h1--page dx-mb-24"><?php the_title(); ?></h1>
-			<div class="dx-post"><?php the_content(); ?></div>
-			<?php
-			wp_link_pages(
-				array(
-					'before' => '<nav class="dx-pagination" aria-label="' . esc_attr__( 'ניווט בתוך העמוד', 'diromax' ) . '">',
-					'after'  => '</nav>',
-				)
-			);
-			?>
-		</div>
-	</section>
+		<section class="sec" style="padding-top:0">
+			<div class="wrap">
+				<div class="dx-text">
+					<?php the_content(); ?>
+				</div>
+			</div>
+		</section>
 	<?php
 endwhile;
 

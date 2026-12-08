@@ -2,9 +2,9 @@
 /**
  * Template Name: דירומקס — הצהרת נגישות
  *
- * The statement text lives in inc/content.php; contact details are injected
- * from the Customizer at render time so the page can never quote a number the
- * office no longer uses.
+ * The statement text lives in inc/accessibility.php; contact details are
+ * read from the Customizer at render time, so the page never quotes a number
+ * the office no longer uses.
  *
  * @package Diromax
  */
@@ -12,8 +12,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
-get_header();
 
 $dx_a11y_name  = dx_opt( 'a11y_name', '' );
 $dx_a11y_phone = dx_opt( 'a11y_phone', '' );
@@ -27,79 +25,68 @@ if ( '' === $dx_a11y_phone ) {
 if ( ! is_email( $dx_a11y_mail ) ) {
 	$dx_a11y_mail = dx_email();
 }
-?>
 
-<section class="dx-section" aria-labelledby="dx-a11y-page-title">
-	<div class="dx-wrap dx-wrap--narrow dx-pad-sm">
-		<?php dx_eyebrow( __( 'נגישות', 'diromax' ), 'teal', 'dx-eyebrow--page' ); ?>
-		<h1 class="dx-h1--page dx-mw-24" id="dx-a11y-page-title"><?php the_title(); ?></h1>
-	</div>
-</section>
+get_header();
 
-<section class="dx-section">
-	<div class="dx-wrap dx-wrap--narrow dx-pad-xs">
-		<div class="dx-post">
-			<?php foreach ( dx_a11y_statement() as $dx_block ) : ?>
-				<h2><?php echo esc_html( $dx_block['h'] ); ?></h2>
+while ( have_posts() ) :
+	the_post();
+	get_template_part( 'template-parts/page-head', null, array( 'title' => get_the_title() ) );
+	?>
+		<section class="sec" style="padding-top:0">
+			<div class="wrap">
+				<div class="dx-text">
+					<?php foreach ( dx_a11y_statement() as $dx_block ) : ?>
+						<h2><?php echo esc_html( $dx_block['h'] ); ?></h2>
 
-				<?php if ( ! empty( $dx_block['p'] ) ) : ?>
-					<?php foreach ( $dx_block['p'] as $dx_paragraph ) : ?>
-						<p><?php echo esc_html( $dx_paragraph ); ?></p>
-					<?php endforeach; ?>
-				<?php endif; ?>
-
-				<?php if ( ! empty( $dx_block['l'] ) ) : ?>
-					<ul>
-						<?php foreach ( $dx_block['l'] as $dx_line ) : ?>
-							<li><?php echo esc_html( $dx_line ); ?></li>
+						<?php foreach ( $dx_block['p'] ?? array() as $dx_paragraph ) : ?>
+							<p><?php echo esc_html( $dx_paragraph ); ?></p>
 						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
-			<?php endforeach; ?>
 
-			<h2><?php esc_html_e( 'פניות בנושא נגישות', 'diromax' ); ?></h2>
-			<p><?php esc_html_e( 'נתקלת בבעיית נגישות באתר? נשמח לשמוע, ונטפל בה. אפשר לפנות אלינו בכל אחת מהדרכים הבאות:', 'diromax' ); ?></p>
+						<?php if ( ! empty( $dx_block['l'] ) ) : ?>
+							<ul>
+								<?php foreach ( $dx_block['l'] as $dx_line ) : ?>
+									<li><?php echo esc_html( $dx_line ); ?></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+					<?php endforeach; ?>
 
-			<dl class="dx-rows dx-rows--flat">
-				<?php if ( '' !== $dx_a11y_name ) : ?>
-					<div class="dx-row">
-						<dt class="dx-row__k"><?php esc_html_e( 'רכז/ת נגישות', 'diromax' ); ?></dt>
-						<dd><span class="dx-row__v dx-row__v--text"><?php echo esc_html( $dx_a11y_name ); ?></span></dd>
-					</div>
-				<?php endif; ?>
-				<div class="dx-row">
-					<dt class="dx-row__k"><?php esc_html_e( 'טלפון', 'diromax' ); ?></dt>
-					<dd><a class="dx-row__v" href="tel:<?php echo esc_attr( dx_phone_digits( $dx_a11y_phone ) ); ?>"><?php echo esc_html( $dx_a11y_phone ); ?></a></dd>
-				</div>
-				<div class="dx-row">
-					<dt class="dx-row__k"><?php esc_html_e( 'דוא״ל', 'diromax' ); ?></dt>
-					<dd><a class="dx-row__v dx-row__v--mail" href="mailto:<?php echo esc_attr( $dx_a11y_mail ); ?>"><?php echo esc_html( $dx_a11y_mail ); ?></a></dd>
-				</div>
-			</dl>
+					<h2><?php esc_html_e( 'פניות בנושא נגישות', 'diromax' ); ?></h2>
+					<p><?php esc_html_e( 'נתקלת בבעיית נגישות באתר? נשמח לשמוע, ונטפל בה. אפשר לפנות אלינו בכל אחת מהדרכים הבאות:', 'diromax' ); ?></p>
 
-			<p><?php esc_html_e( 'נשתדל להשיב לכל פנייה בהקדם ולתקן את הליקוי במהירות האפשרית.', 'diromax' ); ?></p>
+					<dl>
+						<?php if ( '' !== $dx_a11y_name ) : ?>
+							<dt><?php esc_html_e( 'רכז/ת נגישות', 'diromax' ); ?></dt>
+							<dd><?php echo esc_html( $dx_a11y_name ); ?></dd>
+						<?php endif; ?>
+						<dt><?php esc_html_e( 'טלפון', 'diromax' ); ?></dt>
+						<dd><a href="<?php echo esc_url( 'tel:' . dx_phone_digits( $dx_a11y_phone ) ); ?>"><?php echo esc_html( $dx_a11y_phone ); ?></a></dd>
+						<dt><?php esc_html_e( 'דוא״ל', 'diromax' ); ?></dt>
+						<dd><a href="<?php echo esc_url( 'mailto:' . $dx_a11y_mail ); ?>"><?php echo esc_html( $dx_a11y_mail ); ?></a></dd>
+					</dl>
 
-			<?php if ( is_string( $dx_updated ) ) : ?>
-				<p class="dx-meta">
+					<p><?php esc_html_e( 'נשתדל להשיב לכל פנייה בהקדם ולתקן את הליקוי במהירות האפשרית.', 'diromax' ); ?></p>
+
+					<?php if ( is_string( $dx_updated ) ) : ?>
+						<p class="dx-meta">
+							<?php
+							printf(
+								/* translators: %s: statement update date. */
+								esc_html__( 'תאריך עדכון ההצהרה: %s', 'diromax' ),
+								esc_html( $dx_updated )
+							);
+							?>
+						</p>
+					<?php endif; ?>
+
 					<?php
-					printf(
-						/* translators: %s: statement update date. */
-						esc_html__( 'תאריך עדכון ההצהרה: %s', 'diromax' ),
-						esc_html( $dx_updated )
-					);
+					// Anything the client writes into the page itself is appended here.
+					the_content();
 					?>
-				</p>
-			<?php endif; ?>
+				</div>
+			</div>
+		</section>
+	<?php
+endwhile;
 
-			<?php
-			// Anything the client writes into the page itself is appended here.
-			while ( have_posts() ) :
-				the_post();
-				the_content();
-			endwhile;
-			?>
-		</div>
-	</div>
-</section>
-
-<?php get_footer(); ?>
+get_footer();

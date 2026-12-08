@@ -1,239 +1,145 @@
 /**
- * Diromax — lead form enhancement.
+ * Diromax: sends the two forms of the design without a reload.
  *
- * Progressive: without this file the form is a normal POST that redirects back
- * with a message. With it, the form validates in place, submits over AJAX and
- * swaps in the confirmation panel without a reload.
+ * Without this file each form is a normal POST that comes back to the same
+ * page with its thank-you panel or its error line. With it, the form is sent
+ * with fetch and, on success, swapped for its thank-you panel through
+ * window.Diromax.formDone() (diromax.js), with focus moved to the panel's
+ * heading so a screen reader reads it (docs/design-v4/build-notes.md §7).
  *
  * The nonce is fetched at submit time rather than read from the markup, so a
- * page served from a full-page cache can never submit a stale one.
+ * page served from a full-page cache never submits a stale one.
  *
- * Expects window.dxForms = { submit, nonce, strings }.
+ * Expects window.dxForms = { submit, nonce, error }.
  */
 (function () {
 	'use strict';
 
 	var cfg = window.dxForms;
-	if (!cfg) {
+	if (!cfg || !window.fetch || !window.FormData) {
 		return;
 	}
 
-	var nonce = null;
 	var nonceRequest = null;
 
 	/**
-	 * Fetch a nonce once per page, reusing the in-flight promise.
+	 * A fresh nonce, fetched once per page.
 	 *
 	 * @return {Promise<string>}
 	 */
 	function getNonce() {
-		if (nonce) {
-			return Promise.resolve(nonce);
-		}
 		if (!nonceRequest) {
 			nonceRequest = fetch(cfg.nonce, { credentials: 'same-origin' })
-				.then(function (r) { return r.json(); })
-				.then(function (data) {
-					nonce = (data && data.nonce) || '';
-					return nonce;
-				})
+				.then(function (r) { return r.ok ? r.json() : {}; })
+				.then(function (data) { return (data && data.nonce) || ''; })
 				.catch(function () { return ''; });
 		}
 		return nonceRequest;
 	}
 
 	/**
-	 * Attach or clear a field-level message, keeping aria-describedby intact.
+	 * Show the error line above the button, or hide it.
 	 *
-	 * @param {HTMLElement} field   The input.
-	 * @param {string}      message Empty string clears the error.
+	 * @param {HTMLFormElement} form    The form.
+	 * @param {string}          message Text; empty hides the line.
 	 */
-	function setFieldError(field, message) {
-		var id = field.id + '-err';
-		var node = document.getElementById(id);
-		var described = (field.getAttribute('aria-describedby') || '')
-			.split(' ')
-			.filter(function (token) { return token && token !== id; });
-
-		if (!message) {
-			if (node) {
-				node.remove();
-			}
-			field.removeAttribute('aria-invalid');
-			if (described.length) {
-				field.setAttribute('aria-describedby', described.join(' '));
-			} else {
-				field.removeAttribute('aria-describedby');
-			}
+	function setError(form, message) {
+		var line = form.querySelector('[data-dx-form-error]');
+		if (!line) {
 			return;
 		}
-
-		if (!node) {
-			node = document.createElement('span');
-			node.className = 'dx-field-error';
-			node.id = id;
-			field.parentNode.appendChild(node);
-		}
-		node.textContent = message;
-		field.setAttribute('aria-invalid', 'true');
-		described.push(id);
-		field.setAttribute('aria-describedby', described.join(' '));
+		// Shown first and filled after, so the alert is announced.
+		line.hidden = !message;
+		line.textContent = message || '';
 	}
 
 	/**
-	 * Client-side mirror of the server rules. The server still decides.
+	 * Disable the button while the form is on its way.
 	 *
-	 * @param {HTMLFormElement} form Form element.
-	 * @return {HTMLElement|null} First invalid field, if any.
+	 * @param {HTMLFormElement} form The form.
+	 * @param {boolean}         busy Sending.
 	 */
-	function validate(form) {
-		var first = null;
-		var name = form.querySelector('[name="dx_name"]');
-		var phone = form.querySelector('[name="dx_phone"]');
-
-		if (name) {
-			if (!name.value.trim()) {
-				setFieldError(name, 'צריך למלא שם מלא.');
-				first = first || name;
-			} else {
-				setFieldError(name, '');
-			}
-		}
-
-		if (phone) {
-			var digits = phone.value.replace(/[^0-9]/g, '');
-			if (!digits) {
-				setFieldError(phone, 'צריך למלא מספר טלפון.');
-				first = first || phone;
-			} else if (digits.length < 9 || digits.length > 15) {
-				setFieldError(phone, 'מספר הטלפון לא נראה תקין.');
-				first = first || phone;
-			} else {
-				setFieldError(phone, '');
-			}
-		}
-
-		return first;
-	}
-
-	/**
-	 * Build the confirmation panel that replaces the form.
-	 *
-	 * @param {boolean} blue Blue card variant.
-	 * @return {HTMLElement}
-	 */
-	function successPanel(blue) {
-		var wrap = document.createElement('div');
-		var heading = document.createElement(blue ? 'h2' : 'h3');
-		var text = document.createElement('p');
-		var rule = document.createElement('div');
-
-		rule.className = 'dx-rule';
-		rule.setAttribute('aria-hidden', 'true');
-		heading.textContent = blue ? cfg.strings.thanksTtl2 : cfg.strings.thanksTtl;
-		text.textContent = blue ? cfg.strings.thanksTxt2 : cfg.strings.thanksTxt;
-
-		wrap.className = 'dx-sent';
-		wrap.setAttribute('role', 'status');
-		wrap.setAttribute('tabindex', '-1');
-		wrap.appendChild(rule);
-		wrap.appendChild(heading);
-		wrap.appendChild(text);
-
-		return wrap;
-	}
-
-	/**
-	 * Show a form-level message and move focus to it.
-	 *
-	 * @param {HTMLFormElement} form    Form element.
-	 * @param {string}          message Message text.
-	 */
-	function showAlert(form, message) {
-		var alert = form.querySelector('[data-dx-alert]');
-		if (!alert) {
-			return;
-		}
-		alert.textContent = message || cfg.strings.error;
-		alert.focus();
-	}
-
-	// Warm the nonce as soon as someone engages with a form — never on page load.
-	document.addEventListener(
-		'focusin',
-		function (e) {
-			if (e.target.closest && e.target.closest('.dx-lead-form')) {
-				getNonce();
-			}
-		},
-		{ once: true }
-	);
-
-	document.addEventListener('submit', function (e) {
-		var form = e.target.closest ? e.target.closest('.dx-lead-form') : null;
-		if (!form) {
-			return;
-		}
-
-		e.preventDefault();
-
-		var invalid = validate(form);
-		if (invalid) {
-			showAlert(form, 'יש שדה אחד שצריך תיקון לפני השליחה.');
-			invalid.focus();
-			return;
-		}
-
-		var button = form.querySelector('button[type=submit]');
-		var label = button ? button.textContent : '';
+	function setBusy(form, busy) {
+		var button = form.querySelector('button[type="submit"]');
+		form.setAttribute('aria-busy', busy ? 'true' : 'false');
 		if (button) {
-			button.disabled = true;
-			button.textContent = cfg.strings.sending;
+			button.disabled = busy;
 		}
+	}
 
-		getNonce().then(function (token) {
-			var body = new FormData(form);
-			body.set('action', 'dx_lead');
-			body.set('nonce', token || body.get('nonce') || '');
+	/**
+	 * Swap in the thank-you panel and move focus to its heading.
+	 *
+	 * @param {HTMLFormElement} form The form.
+	 */
+	function done(form) {
+		if (!window.Diromax || !window.Diromax.formDone(form)) {
+			return;
+		}
+		var panel = form.parentElement.querySelector('[data-dx-success]');
+		var heading = panel ? panel.querySelector('h2, h3') : null;
+		if (heading) {
+			heading.setAttribute('tabindex', '-1');
+			heading.focus();
+		}
+	}
 
-			return fetch(cfg.submit, {
-				method: 'POST',
-				credentials: 'same-origin',
-				body: body
-			})
-				.then(function (r) { return r.json(); })
-				.then(function (res) {
-					if (res && res.success) {
-						var card = form.closest('.dx-form-card');
-						var panel = successPanel(!!(card && card.classList.contains('dx-form-card--blue')));
-						form.replaceWith(panel);
-						panel.focus();
-						return;
-					}
-
-					if (button) {
-						button.disabled = false;
-						button.textContent = label;
-					}
-					resetCaptcha(form);
-					showAlert(form, res && res.data && res.data.message);
-				});
-		}).catch(function () {
-			if (button) {
-				button.disabled = false;
-				button.textContent = label;
-			}
-			showAlert(form, cfg.strings.error);
-		});
-	});
-
-	// A Turnstile token is single-use: a resubmission needs a fresh one (standard 15.3.4).
+	// A Turnstile token is single-use: a second try needs a fresh one (standard 15.3.4).
 	function resetCaptcha(form) {
 		var widget = form.querySelector('.cf-turnstile');
 		if (widget && window.turnstile && window.turnstile.reset) {
 			window.turnstile.reset(widget);
 		}
 	}
+
+	function send(form) {
+		setError(form, '');
+		setBusy(form, true);
+
+		getNonce()
+			.then(function (token) {
+				var body = new FormData(form);
+				if (token) {
+					body.set('nonce', token);
+				}
+				return fetch(cfg.submit, { method: 'POST', credentials: 'same-origin', body: body });
+			})
+			.then(function (r) {
+				return r.json().catch(function () { return null; });
+			})
+			.then(function (res) {
+				setBusy(form, false);
+				if (res && res.success) {
+					done(form);
+					return;
+				}
+				resetCaptcha(form);
+				setError(form, (res && res.data && res.data.message) || cfg.error);
+			})
+			.catch(function () {
+				setBusy(form, false);
+				resetCaptcha(form);
+				setError(form, cfg.error);
+			});
+	}
+
+	// Warm the nonce once someone starts filling a form, never on page load.
+	document.addEventListener('focusin', function (e) {
+		if (e.target.closest && e.target.closest('form[data-dx-form]')) {
+			getNonce();
+		}
+	});
+
+	document.addEventListener('submit', function (e) {
+		var form = e.target.closest ? e.target.closest('form[data-dx-form]') : null;
+		if (!form || form.getAttribute('action') === '#') {
+			return;
+		}
+		e.preventDefault();
+		if (form.getAttribute('aria-busy') !== 'true') {
+			send(form);
+		}
+	});
 
 	// Campaign source (standard 15.2.2): utm_* of the landing page, kept for the session.
 	(function utm() {
@@ -249,19 +155,11 @@
 			} else {
 				value = window.sessionStorage.getItem('dx_utm') || '';
 			}
-		} catch (e) {
+		} catch (err) {
 			value = '';
 		}
 		Array.prototype.forEach.call(document.querySelectorAll('[data-dx-utm]'), function (field) {
 			field.value = value;
 		});
 	})();
-
-	// Clear a field error as soon as the visitor starts fixing it.
-	document.addEventListener('input', function (e) {
-		var field = e.target;
-		if (field.matches && field.matches('.dx-lead-form .dx-input[aria-invalid]')) {
-			setFieldError(field, '');
-		}
-	});
 })();
