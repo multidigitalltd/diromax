@@ -51,7 +51,7 @@ form[data-dx-form] button[type="submit"]:disabled { opacity: 0.6; cursor: progre
 /* Footer: legal links and credit on a line of their own (OPEN-ITEMS #13). */
 .dx-legal { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
 .dx-legal__links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.dx-legal a, .dx-legal button { padding: 0; border: none; background: none; color: var(--mut); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dx-legal a, .dx-legal button { display: inline-flex; align-items: center; min-height: 24px; padding: 0; border: none; background: none; color: var(--mut); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dx-legal a:hover, .dx-legal button:hover { color: var(--hi); }
 .dx-legal button[hidden] { display: none; }
 
