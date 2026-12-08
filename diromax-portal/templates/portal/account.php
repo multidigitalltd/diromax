@@ -18,10 +18,12 @@ $notice = $view['notice'] ?? null;
 ?>
 <section class="dxp-head" aria-labelledby="dxp-account-title">
 	<div class="dxp-wrap">
-		<p class="dxp-eyebrow"><span class="dxp-dot" aria-hidden="true"></span><?php esc_html_e( 'אזור אישי', 'diromax-portal' ); ?></p>
-		<h1 id="dxp-account-title"><?php esc_html_e( 'החשבון שלי', 'diromax-portal' ); ?></h1>
-		<?php require __DIR__ . '/parts/account.php'; ?>
-		<p><a href="<?php echo esc_url( Router::portal_url() ); ?>"><?php esc_html_e( 'חזרה לתיקים', 'diromax-portal' ); ?></a></p>
+		<div class="dxp-hero dxp-hero--page">
+			<p class="dxp-eyebrow"><span class="dxp-dot" aria-hidden="true"></span><?php esc_html_e( 'אזור אישי', 'diromax-portal' ); ?></p>
+			<h1 id="dxp-account-title"><?php esc_html_e( 'החשבון שלי', 'diromax-portal' ); ?></h1>
+			<?php require __DIR__ . '/parts/account.php'; ?>
+			<p><a href="<?php echo esc_url( Router::portal_url() ); ?>"><?php esc_html_e( 'חזרה לתיקים', 'diromax-portal' ); ?></a></p>
+		</div>
 	</div>
 </section>
 

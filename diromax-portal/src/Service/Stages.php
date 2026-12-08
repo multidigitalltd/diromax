@@ -42,6 +42,25 @@ final class Stages {
 	}
 
 	/**
+	 * What happens in a stage, in one sentence: the text the site's home
+	 * page gives each step of the process.
+	 *
+	 * @param int $number Stage, 1–7.
+	 * @return string
+	 */
+	public static function about( int $number ): string {
+		return array(
+			1 => __( 'בודקים מה התוכניות מתירות מול מה שבנוי — ואתה יודע מה מותר ומה זה שווה.', 'diromax-portal' ),
+			2 => __( 'בוחרים את המסלול המשתלם ביותר וקובעים תקציב, שלבים ולוח זמנים.', 'diromax-portal' ),
+			3 => __( 'אדריכל, מודד ויועצים עובדים תחת הניהול שלנו. אתה לא רץ בין ספקים.', 'diromax-portal' ),
+			4 => __( 'החלק שתוקע את רוב התהליכים. אנחנו מביאים את החתימות — במקומך.', 'diromax-portal' ),
+			5 => __( 'הגשה לוועדה, תיקונים והשלמות עד ההיתר. אנחנו רודפים אחרי התיק — לא אתה.', 'diromax-portal' ),
+			6 => __( 'השוואת קבלנים, חוזים ופיקוח בשטח. אנחנו עומדים מול הקבלן לאורך כל הביצוע.', 'diromax-portal' ),
+			7 => __( 'כאן ההשבחה הופכת לכסף: מתמחרים מחדש, משווקים ומנהלים את המכירה.', 'diromax-portal' ),
+		)[ $number ] ?? '';
+	}
+
+	/**
 	 * Stage number as shown: 01–07.
 	 *
 	 * @param int $number Stage.

@@ -158,6 +158,20 @@ final class StageProgress {
 	}
 
 	/**
+	 * How far the case has come: stages done out of the stages that count.
+	 * A stage marked not relevant counts in neither.
+	 *
+	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States.
+	 * @return array{done:int, total:int}
+	 */
+	public static function tally( array $stages ): array {
+		return array(
+			'done'  => count( self::with( $stages, StageStatus::Done ) ),
+			'total' => self::COUNT - count( self::with( $stages, StageStatus::Skipped ) ),
+		);
+	}
+
+	/**
 	 * Whole days a stage has been in progress, or null when it is not.
 	 *
 	 * @param array{status:string, started:string|null, done:string|null, due:string|null} $state One stage.

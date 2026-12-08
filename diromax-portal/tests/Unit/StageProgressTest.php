@@ -116,6 +116,16 @@ final class StageProgressTest extends TestCase {
 		$this->assertSame( 1, StageProgress::lead( self::stages( 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped' ) ) );
 	}
 
+	public function test_tally_counts_done_stages_out_of_those_that_count(): void {
+		$tally = static fn( array $stages ): array => array_values( StageProgress::tally( $stages ) );
+
+		$this->assertSame( array( 0, 7 ), $tally( array() ), 'A new case: nothing done, all seven count.' );
+		$this->assertSame( array( 2, 7 ), $tally( self::stages( 'done', 'done', 'active', 'pending', 'pending', 'pending', 'pending' ) ) );
+		$this->assertSame( array( 5, 6 ), $tally( self::stages( 'done', 'done', 'done', 'done', 'skipped', 'done', 'active' ) ), 'A stage that is not relevant counts in neither.' );
+		$this->assertSame( array( 0, 0 ), $tally( self::stages( 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped' ) ) );
+		$this->assertSame( array( 'done', 'total' ), array_keys( StageProgress::tally( array() ) ) );
+	}
+
 	public function test_finished(): void {
 		$this->assertTrue( StageProgress::finished( self::stages( 'done', 'done', 'skipped', 'done', 'done', 'done', 'done' ) ) );
 		$this->assertFalse( StageProgress::finished( self::stages( 'done', 'done', 'done', 'done', 'done', 'done', 'active' ) ) );

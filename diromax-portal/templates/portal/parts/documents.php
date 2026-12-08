@@ -63,7 +63,7 @@ $sign_block = static function ( int $document_id, string $title ) use ( $signing
 	);
 	?>
 	<details class="dxp-sign" id="sign-<?php echo esc_attr( (string) $document_id ); ?>">
-		<summary class="dxp-btn dxp-btn--ink">
+		<summary class="dxp-btn dxp-btn--orange">
 			<?php esc_html_e( 'חתימה על המסמך', 'diromax-portal' ); ?>
 			<span class="dxp-sr"><?php echo esc_html( ': ' . $title ); ?></span>
 		</summary>
