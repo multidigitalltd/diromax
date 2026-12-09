@@ -28,18 +28,18 @@ defined( 'ABSPATH' ) || exit;
 	<meta name="robots" content="noindex, nofollow">
 	<title><?php echo esc_html( sprintf( /* translators: %s: what was signed. */ __( 'אישור חתימה · %s', 'diromax-portal' ), $title ) ); ?></title>
 	<style>
-		body { margin: 0; padding: 24px; background: #fff; color: #15171c; font: 15px/1.55 'Heebo', system-ui, sans-serif; }
+		body { margin: 0; padding: 24px; background: #fff; color: #0c1330; font: 15px/1.55 'Heebo', system-ui, sans-serif; }
 		main { max-width: 860px; margin: 0 auto; }
 		h1 { margin: 0 0 4px; font-size: 26px; }
-		.meta { margin: 0 0 20px; color: #55585f; }
-		.sig { margin: 0 0 18px; padding: 14px 16px; border: 2px solid #15171c; break-inside: avoid; }
+		.meta { margin: 0 0 20px; color: #5b6688; }
+		.sig { margin: 0 0 18px; padding: 14px 16px; border: 1.5px solid #0c1330; border-radius: 14px; break-inside: avoid; }
 		.sig.is-old { border-style: dashed; }
 		.sig h2 { margin: 0 0 8px; font-size: 18px; }
 		dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
 		dt { font-weight: 700; }
 		dd { margin: 0; overflow-wrap: anywhere; }
 		.hash { font-family: ui-monospace, monospace; font-size: 13px; direction: ltr; text-align: left; }
-		img { display: block; max-width: 320px; height: auto; margin-top: 8px; border-bottom: 1px solid #cfcdc8; }
+		img { display: block; max-width: 320px; height: auto; margin-top: 8px; border-bottom: 1px solid #d3d9e8; }
 		.warn { color: #a1510c; font-weight: 700; }
 		.tools { margin: 0 0 20px; }
 		@media print { .tools { display: none; } body { padding: 0; } }

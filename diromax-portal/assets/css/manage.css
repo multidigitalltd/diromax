@@ -3,7 +3,7 @@
  * The base that wp-admin's own stylesheets give the admin screens; the
  * design itself comes from admin.css, shared with wp-admin.
  */
-html { background: #fff; }
+html { background: #f4f7fd; }
 body.dxa-front { margin: 0; min-height: 100vh; font-family: var(--a-font); font-size: 14px; line-height: 1.55; color: var(--a-body); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dxa-front *, .dxa-front *::before, .dxa-front *::after { box-sizing: border-box; }
 .dxa-front h1, .dxa-front h2, .dxa-front h3 { margin: 1em 0 .5em; line-height: 1.25; }
