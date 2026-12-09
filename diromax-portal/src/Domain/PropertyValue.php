@@ -28,6 +28,9 @@ final class PropertyValue {
 	public const MAX_SOURCE = 120;
 	public const MAX_NOTE   = 300;
 
+	/** Estimates a case holds: the page lists them all, so there is a ceiling. */
+	public const MAX_ESTIMATES = 100;
+
 	/** Ticks on the value axis, about. */
 	private const TICKS = 4;
 

@@ -57,6 +57,11 @@ final class ValueService {
 			return Errors::invalid( $checked['errors'] );
 		}
 
+		// The page lists every estimate; past the ceiling, newer ones would drop out of it.
+		if ( $this->app->valuations->count_for_case( $client_case->id ) >= PropertyValue::MAX_ESTIMATES ) {
+			return Errors::invalid( array( 'valued_on' => 'too_many' ) );
+		}
+
 		$id = $this->app->valuations->insert( $client_case->id, $checked['fields'], $actor, $this->app->clock->mysql() );
 
 		if ( 0 === $id ) {

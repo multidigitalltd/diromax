@@ -9,6 +9,8 @@ declare( strict_types = 1 );
 
 namespace Diromax\Portal\Data;
 
+use Diromax\Portal\Domain\PropertyValue;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -92,15 +94,28 @@ final class ValueRepository {
 	public function for_case( int $case_id, bool $visible_only ): array {
 		$rows = $this->db->get_results(
 			$this->db->prepare(
-				'SELECT ' . self::COLUMNS . ' FROM %i WHERE case_id = %d AND visible >= %d ORDER BY valued_on ASC, id ASC LIMIT 100',
+				'SELECT ' . self::COLUMNS . ' FROM %i WHERE case_id = %d AND visible >= %d ORDER BY valued_on ASC, id ASC LIMIT %d',
 				Schema::table( 'valuations' ),
 				$case_id,
-				$visible_only ? 1 : 0
+				$visible_only ? 1 : 0,
+				PropertyValue::MAX_ESTIMATES
 			),
 			ARRAY_A
 		);
 
 		return array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Number of estimates in a case, hidden ones included.
+	 *
+	 * @param int $case_id Case.
+	 * @return int
+	 */
+	public function count_for_case( int $case_id ): int {
+		return (int) $this->db->get_var(
+			$this->db->prepare( 'SELECT COUNT(*) FROM %i WHERE case_id = %d', Schema::table( 'valuations' ), $case_id )
+		);
 	}
 
 	/**

@@ -14,6 +14,7 @@ use Diromax\Portal\Admin\Pages;
 use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\Schema;
 use Diromax\Portal\Domain\MemberRole;
+use Diromax\Portal\Domain\PropertyValue;
 use Diromax\Portal\Portal\CaseView;
 use Diromax\Portal\Service\MailItems;
 use Diromax\Portal\Service\ValueService;
@@ -181,6 +182,38 @@ final class PropertyValueFlowTest extends PortalTestCase {
 		$this->assertSame( array( 'valued_on' => 'date' ), self::fields( $service->add( $case, self::form( '2026-02-30', '100' ), $manager ) ) );
 		$this->assertSame( array( 'amount' => 'invalid' ), self::fields( $service->add( $case, self::form( '2026-02-03', '12abc' ), $manager ) ) );
 		$this->assertSame( array(), $service->for_staff( $case )['rows'] );
+	}
+
+	/**
+	 * Regression: past the listing's limit, newer estimates dropped out of the
+	 * page, and the client saw an old one as the value of today.
+	 */
+	public function test_a_case_holds_no_more_estimates_than_the_page_lists(): void {
+		[ $case, $manager, $client ] = $this->family();
+		$service                     = new ValueService( $this->app );
+		$start                       = new \DateTimeImmutable( '2018-01-01' );
+
+		for ( $n = 0; $n < PropertyValue::MAX_ESTIMATES; $n++ ) {
+			$fields = array(
+				'valued_on' => $start->modify( '+' . $n . ' weeks' )->format( 'Y-m-d' ),
+				'amount'    => 100000000 + $n * 100000,
+				'source'    => '',
+				'note'      => '',
+				'visible'   => true,
+			);
+			$this->assertGreaterThan( 0, $this->app->valuations->insert( $case->id, $fields, $manager, '2026-06-01 10:00:00' ) );
+		}
+
+		$this->assertSame( array( 'valued_on' => 'too_many' ), self::fields( $service->add( $case, self::form( '2026-06-01', '3,000,000' ), $manager ) ) );
+
+		$rows = $service->for_staff( $case )['rows'];
+		$this->assertCount( PropertyValue::MAX_ESTIMATES, $rows );
+		$this->assertSame( 100000000 + ( PropertyValue::MAX_ESTIMATES - 1 ) * 100000, end( $rows )['amount'] );
+
+		// After one is deleted, a new one fits again and becomes the value of today.
+		$this->assertTrue( $service->delete( $case, $rows[0]['id'], $manager ) );
+		$this->assertIsInt( $service->add( $case, self::form( '2026-06-01', '3,000,000' ), $manager ) );
+		$this->assertStringContainsString( '3,000,000 ₪', $this->page( $case, $client ) );
 	}
 
 	public function test_a_closed_case_keeps_its_estimates_as_they_are(): void {
