@@ -19,6 +19,7 @@ use Diromax\Portal\Domain\EntryStatus;
 use Diromax\Portal\Domain\EntryType;
 use Diromax\Portal\Domain\LedgerEntry;
 use Diromax\Portal\Domain\Money;
+use Diromax\Portal\Domain\Motivation;
 use Diromax\Portal\Domain\StageProgress;
 use Diromax\Portal\Domain\StageStatus;
 use Diromax\Portal\Plugin;
@@ -112,6 +113,8 @@ final class CaseView {
 			'manager'    => Contact::manager( $client_case->manager_id ),
 			'stages'     => self::stages( $client_case ),
 			'journey'    => self::journey( $client_case ),
+			'title_line' => self::title_parts( $client_case->title ),
+			'spirit'     => self::spirit( $client_case, $this->app->clock->today() ),
 			'request'    => $this->request( $rows, $summary ),
 			'kpis'       => self::kpis( $summary ),
 			'entries'    => $entries,
@@ -236,6 +239,47 @@ final class CaseView {
 			'done'    => $tally['done'],
 			'total'   => $tally['total'],
 			'percent' => $tally['total'] > 0 ? intdiv( 100 * $tally['done'], $tally['total'] ) : 0,
+		);
+	}
+
+	/**
+	 * The case title in two parts, for a head whose last part is in orange:
+	 * split at the last comma ("רח׳ הזית 14," and "קריית אונו"). A title
+	 * without one stays whole.
+	 *
+	 * @param string $title Case title.
+	 * @return array{lead:string, tail:string}
+	 */
+	public static function title_parts( string $title ): array {
+		$at = mb_strrpos( $title, ',' );
+
+		if ( false === $at || '' === trim( mb_substr( $title, 0, $at ) ) || '' === trim( mb_substr( $title, $at + 1 ) ) ) {
+			return array(
+				'lead' => $title,
+				'tail' => '',
+			);
+		}
+
+		return array(
+			'lead' => trim( mb_substr( $title, 0, $at + 1 ) ),
+			'tail' => trim( mb_substr( $title, $at + 1 ) ),
+		);
+	}
+
+	/**
+	 * The bottom of the case page (spec 35): the office's vision, a line at a
+	 * time, and the line of the day for this case.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param string     $today       Date, Y-m-d.
+	 * @return array{vision:array<int, string>, note:string}
+	 */
+	public static function spirit( CaseRecord $client_case, string $today ): array {
+		$settings = Settings::all();
+
+		return array(
+			'vision' => '' === $settings['vision'] ? array() : explode( "\n", $settings['vision'] ),
+			'note'   => Motivation::of_the_day( $settings['motivation'], $today, $client_case->public_id ),
 		);
 	}
 

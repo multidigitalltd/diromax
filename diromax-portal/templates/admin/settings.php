@@ -234,6 +234,34 @@ $header   = array(
 			</tr>
 		</table>
 
+		<h2 id="dxa-spirit"><?php esc_html_e( 'חזון ומשפט היום באזור האישי', 'diromax-portal' ); ?></h2>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><label for="dxa-vision"><?php esc_html_e( 'החזון', 'diromax-portal' ); ?></label></th>
+				<td>
+					<textarea id="dxa-vision" name="settings[vision]" rows="3" class="large-text" dir="rtl" aria-describedby="dxa-vision-help"><?php echo esc_textarea( $settings['vision'] ); ?></textarea>
+					<p class="description" id="dxa-vision-help">
+						<?php
+						/* translators: %d: most lines. */
+						echo esc_html( sprintf( __( 'בתחתית התיק אצל הלקוח. עד %d שורות; השורה האחרונה בכתום. ריק: לא מוצג.', 'diromax-portal' ), \Diromax\Portal\Settings::VISION_LINES ) );
+						?>
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="dxa-motivation"><?php esc_html_e( 'משפטי מוטיבציה', 'diromax-portal' ); ?></label></th>
+				<td>
+					<textarea id="dxa-motivation" name="settings[motivation]" rows="6" class="large-text" dir="rtl" aria-describedby="dxa-motivation-help"><?php echo esc_textarea( implode( "\n", $settings['motivation'] ) ); ?></textarea>
+					<p class="description" id="dxa-motivation-help">
+						<?php
+						/* translators: %d: most lines. */
+						echo esc_html( sprintf( __( 'משפט בכל שורה, עד %d. הלקוח רואה משפט אחד ביום, בפתק בכתב יד ליד החזון. ריק: לא מוצג.', 'diromax-portal' ), \Diromax\Portal\Settings::MOTIVATION_LINES ) );
+						?>
+					</p>
+				</td>
+			</tr>
+		</table>
+
 		<h2><?php esc_html_e( 'לוח בקרה', 'diromax-portal' ); ?></h2>
 		<table class="form-table" role="presentation">
 			<tr>

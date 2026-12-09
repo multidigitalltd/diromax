@@ -138,19 +138,24 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 		<?php if ( $view['is_manager'] ) : ?>
 			<p class="dxp-preview" role="note"><?php esc_html_e( 'תצוגה כפי שהלקוח רואה את התיק. פריטים שסומנו "לא גלוי" והערות פנימיות לא מוצגים כאן.', 'diromax-portal' ); ?></p>
 		<?php endif; ?>
-		<div class="dxp-hero">
+		<div class="dxp-hero dxp-hero--case dxp-hero--<?php echo esc_attr( (string) $dx_journey['kind'] ); ?>">
 			<div class="dxp-hero__top">
 				<p class="dxp-hello"><?php echo esc_html( (string) ( $view['hello'] ?? '' ) ); ?></p>
 				<?php require __DIR__ . '/parts/account.php'; ?>
 			</div>
 			<div class="dxp-hero__grid">
 				<div class="dxp-hero__id">
-					<h1 id="dxp-case-title"><?php echo esc_html( (string) $case['title'] ); ?></h1>
+					<?php if ( '' !== $case['scope'] ) : ?>
+						<p class="dxp-scope"><i aria-hidden="true"></i><?php echo esc_html( (string) $case['scope'] ); ?></p>
+					<?php endif; ?>
+					<h1 id="dxp-case-title">
+						<?php echo esc_html( (string) $view['title_line']['lead'] ); ?>
+						<?php if ( '' !== $view['title_line']['tail'] ) : ?>
+							<span class="dxp-go"><?php echo esc_html( (string) $view['title_line']['tail'] ); ?></span>
+						<?php endif; ?>
+					</h1>
 					<ul class="dxp-tags">
 						<li class="dxp-tag dxp-tag--num"><?php esc_html_e( 'תיק', 'diromax-portal' ); ?> <span class="dxp-num"><?php echo esc_html( (string) $case['number'] ); ?></span></li>
-						<?php if ( '' !== $case['scope'] ) : ?>
-							<li class="dxp-tag"><?php echo esc_html( (string) $case['scope'] ); ?></li>
-						<?php endif; ?>
 						<?php if ( '' !== $case['track'] ) : ?>
 							<li class="dxp-tag">
 								<?php
@@ -163,6 +168,74 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 					<?php if ( $case['closed'] ) : ?>
 						<p class="dxp-ok"><?php esc_html_e( 'התיק סגור. הנתונים נשמרים כאן לעיון.', 'diromax-portal' ); ?></p>
 					<?php endif; ?>
+
+					<div class="dxp-now dxp-now--<?php echo esc_attr( (string) $dx_journey['kind'] ); ?>">
+						<p class="dxp-now__k">
+							<?php
+							if ( 'finished' === $dx_journey['kind'] ) {
+								esc_html_e( 'הדרך הושלמה', 'diromax-portal' );
+							} elseif ( 'next' === $dx_journey['kind'] ) {
+								esc_html_e( 'השלב הבא', 'diromax-portal' );
+							} elseif ( count( $dx_journey['stages'] ) > 1 ) {
+								esc_html_e( 'אנחנו עכשיו בשלבים', 'diromax-portal' );
+							} else {
+								esc_html_e( 'אנחנו עכשיו בשלב', 'diromax-portal' );
+							}
+							?>
+						</p>
+						<?php if ( 'finished' === $dx_journey['kind'] ) : ?>
+							<h2 class="dxp-now__t"><?php esc_html_e( 'כל השלבים הושלמו', 'diromax-portal' ); ?></h2>
+						<?php endif; ?>
+						<?php foreach ( $dx_journey['stages'] as $dx_now ) : ?>
+							<div class="dxp-now__stage">
+								<p class="dxp-now__n">
+									<?php
+									echo wp_kses(
+										sprintf(
+											/* translators: 1: stage number, 2: number of stages. */
+											__( 'שלב %1$s מתוך %2$s', 'diromax-portal' ),
+											'<span class="dxp-num">' . esc_html( (string) $dx_now['number'] ) . '</span>',
+											'<span class="dxp-num">' . esc_html( Stages::number( Stages::COUNT ) ) . '</span>'
+										),
+										array( 'span' => array( 'class' => true ) )
+									);
+									?>
+								</p>
+								<h2 class="dxp-now__t"><?php echo esc_html( (string) $dx_now['name'] ); ?></h2>
+								<?php if ( 1 === count( $dx_journey['stages'] ) ) : ?>
+									<p class="dxp-now__d"><?php echo esc_html( (string) $dx_now['about'] ); ?></p>
+								<?php endif; ?>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				</div>
+
+				<div class="dxp-hero__bld">
+					<ol class="dxp-stages" aria-label="<?php esc_attr_e( 'שלבי התהליך', 'diromax-portal' ); ?>">
+						<?php foreach ( $view['stages'] as $stage ) : ?>
+							<?php
+							$dx_status = (string) $stage['status'];
+							$dx_when   = (string) ( $stage['when'] ?? '' );
+							?>
+							<li class="dxp-stage dxp-stage--<?php echo esc_attr( $dx_status ); ?>"<?php echo ! empty( $stage['current'] ) ? ' aria-current="step"' : ''; ?>>
+								<span class="dxp-stage__n" aria-hidden="true"><?php echo 'done' === $dx_status ? '✓' : esc_html( (string) $stage['number'] ); ?></span>
+								<span class="dxp-stage__body">
+									<span class="dxp-stage__t"><?php echo esc_html( (string) $stage['name'] ); ?></span>
+									<?php if ( 'pending' === $dx_status ) : ?>
+										<span class="dxp-sr"><?php echo esc_html( (string) $stage['label'] ); ?></span>
+									<?php elseif ( 'done' === $dx_status && '' !== $dx_when ) : ?>
+										<span class="dxp-stage__d"><?php echo esc_html( $dx_when ); ?></span>
+									<?php else : ?>
+										<span class="dxp-stage__s"><?php echo esc_html( (string) $stage['label'] ); ?></span>
+										<?php if ( '' !== $dx_when ) : ?>
+											<span class="dxp-stage__d"><?php echo esc_html( $dx_when ); ?></span>
+										<?php endif; ?>
+									<?php endif; ?>
+								</span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+
 					<div class="dxp-progress">
 						<p class="dxp-progress__t">
 							<span class="dxp-progress__k"><?php esc_html_e( 'התקדמות', 'diromax-portal' ); ?></span>
@@ -182,89 +255,26 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 						</p>
 						<span class="dxp-progress__bar" aria-hidden="true"><i style="width:<?php echo esc_attr( (string) $dx_journey['percent'] ); ?>%"></i></span>
 					</div>
-				</div>
 
-				<div class="dxp-now dxp-now--<?php echo esc_attr( (string) $dx_journey['kind'] ); ?>">
-					<p class="dxp-now__k">
-						<?php
-						if ( 'finished' === $dx_journey['kind'] ) {
-							esc_html_e( 'הדרך הושלמה', 'diromax-portal' );
-						} elseif ( 'next' === $dx_journey['kind'] ) {
-							esc_html_e( 'השלב הבא', 'diromax-portal' );
-						} elseif ( count( $dx_journey['stages'] ) > 1 ) {
-							esc_html_e( 'אנחנו עכשיו בשלבים', 'diromax-portal' );
-						} else {
-							esc_html_e( 'אנחנו עכשיו בשלב', 'diromax-portal' );
-						}
-						?>
-					</p>
-					<?php if ( 'finished' === $dx_journey['kind'] ) : ?>
-						<h2 class="dxp-now__t"><?php esc_html_e( 'כל השלבים הושלמו', 'diromax-portal' ); ?></h2>
-					<?php endif; ?>
-					<?php foreach ( $dx_journey['stages'] as $dx_now ) : ?>
-						<div class="dxp-now__stage">
-							<p class="dxp-now__n">
-								<?php
-								echo wp_kses(
-									sprintf(
-										/* translators: 1: stage number, 2: number of stages. */
-										__( 'שלב %1$s מתוך %2$s', 'diromax-portal' ),
-										'<span class="dxp-num">' . esc_html( (string) $dx_now['number'] ) . '</span>',
-										'<span class="dxp-num">' . esc_html( Stages::number( Stages::COUNT ) ) . '</span>'
-									),
-									array( 'span' => array( 'class' => true ) )
-								);
-								?>
-							</p>
-							<h2 class="dxp-now__t"><?php echo esc_html( (string) $dx_now['name'] ); ?></h2>
-							<p class="dxp-now__d"><?php echo esc_html( (string) $dx_now['about'] ); ?></p>
-						</div>
-					<?php endforeach; ?>
+					<details class="dxp-about">
+						<summary><?php esc_html_e( 'מה קורה בכל שלב?', 'diromax-portal' ); ?></summary>
+						<ol class="dxp-about__list">
+							<?php foreach ( $view['stages'] as $stage ) : ?>
+								<li class="dxp-about__item dxp-about__item--<?php echo esc_attr( (string) $stage['status'] ); ?>">
+									<span class="dxp-about__n dxp-num" aria-hidden="true"><?php echo esc_html( (string) $stage['number'] ); ?></span>
+									<span class="dxp-about__body">
+										<span class="dxp-about__h">
+											<b><?php echo esc_html( (string) $stage['name'] ); ?></b>
+											<span class="dxp-about__s"><?php echo esc_html( (string) $stage['label'] ); ?></span>
+										</span>
+										<span class="dxp-about__d"><?php echo esc_html( (string) $stage['about'] ); ?></span>
+									</span>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</details>
 				</div>
 			</div>
-
-			<ol class="dxp-stages" aria-label="<?php esc_attr_e( 'שלבי התהליך', 'diromax-portal' ); ?>">
-				<?php foreach ( $view['stages'] as $stage ) : ?>
-					<?php
-					$dx_status = (string) $stage['status'];
-					$dx_when   = (string) ( $stage['when'] ?? '' );
-					?>
-					<li class="dxp-stage dxp-stage--<?php echo esc_attr( $dx_status ); ?>"<?php echo ! empty( $stage['current'] ) ? ' aria-current="step"' : ''; ?>>
-						<span class="dxp-stage__n" aria-hidden="true"><?php echo 'done' === $dx_status ? '✓' : esc_html( (string) $stage['number'] ); ?></span>
-						<span class="dxp-stage__body">
-							<span class="dxp-stage__t"><?php echo esc_html( (string) $stage['name'] ); ?></span>
-							<?php if ( 'pending' === $dx_status ) : ?>
-								<span class="dxp-sr"><?php echo esc_html( (string) $stage['label'] ); ?></span>
-							<?php elseif ( 'done' === $dx_status && '' !== $dx_when ) : ?>
-								<span class="dxp-stage__d"><?php echo esc_html( $dx_when ); ?></span>
-							<?php else : ?>
-								<span class="dxp-stage__s"><?php echo esc_html( (string) $stage['label'] ); ?></span>
-								<?php if ( '' !== $dx_when ) : ?>
-									<span class="dxp-stage__d"><?php echo esc_html( $dx_when ); ?></span>
-								<?php endif; ?>
-							<?php endif; ?>
-						</span>
-					</li>
-				<?php endforeach; ?>
-			</ol>
-
-			<details class="dxp-about">
-				<summary><?php esc_html_e( 'מה קורה בכל שלב?', 'diromax-portal' ); ?></summary>
-				<ol class="dxp-about__list">
-					<?php foreach ( $view['stages'] as $stage ) : ?>
-						<li class="dxp-about__item dxp-about__item--<?php echo esc_attr( (string) $stage['status'] ); ?>">
-							<span class="dxp-about__n dxp-num" aria-hidden="true"><?php echo esc_html( (string) $stage['number'] ); ?></span>
-							<span class="dxp-about__body">
-								<span class="dxp-about__h">
-									<b><?php echo esc_html( (string) $stage['name'] ); ?></b>
-									<span class="dxp-about__s"><?php echo esc_html( (string) $stage['label'] ); ?></span>
-								</span>
-								<span class="dxp-about__d"><?php echo esc_html( (string) $stage['about'] ); ?></span>
-							</span>
-						</li>
-					<?php endforeach; ?>
-				</ol>
-			</details>
 		</div>
 	</div>
 </section>
@@ -464,6 +474,8 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 	require __DIR__ . '/parts/' . $panel . '.php';
 	?>
 </div>
+
+<?php require __DIR__ . '/parts/spirit.php'; ?>
 
 <?php
 // The chat button, on every tab but the chat itself. Staff previewing the portal chat as staff, as on their own screen.
