@@ -12,13 +12,15 @@ declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
 
+// Badges are soft pills, as in the portal: a tint of the tone behind its text (each pair 4.8:1 or more).
 $tones  = array(
-	'orange' => array( '#ee7c1a', '#15171c' ),
-	'blue'   => array( '#1d3a8f', '#ffffff' ),
-	'teal'   => array( '#17728c', '#ffffff' ),
-	'ink'    => array( '#15171c', '#ffffff' ),
-	'grey'   => array( '#55585f', '#ffffff' ),
+	'orange' => array( '#fdeedd', '#a1510c' ),
+	'blue'   => array( '#e8edf8', '#1d3a8f' ),
+	'teal'   => array( '#e4f3f7', '#17728c' ),
+	'ink'    => array( '#e9ebf2', '#0c1330' ),
+	'grey'   => array( '#eef0f5', '#5b6688' ),
 );
+$badge  = 'display:inline-block;font-size:12.5px;font-weight:800;padding:5px 12px;border-radius:999px;letter-spacing:0.2px;';
 $stages = is_array( $view['stages'] ?? null ) ? $view['stages'] : array();
 $items  = is_array( $view['items'] ?? null ) ? $view['items'] : array();
 $photo  = is_array( $view['photo'] ?? null ) ? $view['photo'] : null;
@@ -29,16 +31,16 @@ if ( null !== $photo ) :
 	$photo_alt = '' !== $photo['caption'] ? (string) $photo['caption'] : sprintf( /* translators: %s: date. */ __( 'צילום מהשטח, %s', 'diromax-portal' ), (string) $photo['date'] );
 	?>
 <tr><td class="dx-px" style="padding:24px 32px 0;">
-	<table role="presentation" class="dx-item" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#f4f4f2" style="background:#f4f4f2;border:2px solid #15171c;">
-		<tr><td align="center" bgcolor="#15171c" style="background:#15171c;font-size:0;line-height:0;">
-			<img src="<?php echo $photo_src; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above, by its kind. ?>" width="<?php echo esc_attr( (string) $photo['width'] ); ?>" height="<?php echo esc_attr( (string) $photo['height'] ); ?>" alt="<?php echo esc_attr( $photo_alt ); ?>" style="display:block;width:100%;max-width:<?php echo esc_attr( (string) $photo['width'] ); ?>px;height:auto;border:0;">
+	<table role="presentation" class="dx-item" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#f4f7fd" style="background:#f4f7fd;border:1px solid #e3e7f0;border-radius:18px;border-collapse:separate;">
+		<tr><td align="center" bgcolor="#0c1330" style="background:#0c1330;border-radius:17px 17px 0 0;font-size:0;line-height:0;">
+			<img src="<?php echo $photo_src; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above, by its kind. ?>" width="<?php echo esc_attr( (string) $photo['width'] ); ?>" height="<?php echo esc_attr( (string) $photo['height'] ); ?>" alt="<?php echo esc_attr( $photo_alt ); ?>" style="display:block;width:100%;max-width:<?php echo esc_attr( (string) $photo['width'] ); ?>px;height:auto;border:0;border-radius:17px 17px 0 0;">
 		</td></tr>
 		<tr><td style="padding:14px 20px 16px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;">
-			<span style="display:inline-block;background:#17728c;color:#ffffff;font-size:12.5px;font-weight:800;padding:4px 10px;letter-spacing:0.3px;"><?php esc_html_e( 'צילום השבוע', 'diromax-portal' ); ?></span>
+			<span style="<?php echo esc_attr( $badge . 'background:' . $tones['teal'][0] . ';color:' . $tones['teal'][1] . ';' ); ?>"><?php esc_html_e( 'צילום השבוע', 'diromax-portal' ); ?></span>
 			<?php if ( '' !== $photo['caption'] ) : ?>
-			<p class="dx-text" style="margin:10px 0 0;font-size:17px;line-height:1.4;font-weight:800;color:#15171c;"><?php echo esc_html( (string) $photo['caption'] ); ?></p>
+			<p class="dx-text" style="margin:10px 0 0;font-size:17px;line-height:1.4;font-weight:800;color:#0c1330;"><?php echo esc_html( (string) $photo['caption'] ); ?></p>
 			<?php endif; ?>
-			<p class="dx-muted" style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#55585f;"><?php echo esc_html( implode( ' · ', array_filter( array( (string) $photo['stage'], (string) $photo['date'] ) ) ) ); ?></p>
+			<p class="dx-muted" style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#5b6688;"><?php echo esc_html( implode( ' · ', array_filter( array( (string) $photo['stage'], (string) $photo['date'] ) ) ) ); ?></p>
 		</td></tr>
 	</table>
 </td></tr>
@@ -51,10 +53,10 @@ foreach ( $items as $index => $item ) :
 	$tone = $tones[ $item->tone ] ?? $tones['ink'];
 	?>
 <tr><td class="dx-px" style="padding:<?php echo 0 === $index ? '24' : '16'; ?>px 32px 0;">
-	<table role="presentation" class="dx-item" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#f4f4f2" style="background:#f4f4f2;border:2px solid #15171c;">
+	<table role="presentation" class="dx-item" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#f4f7fd" style="background:#f4f7fd;border:1px solid #e3e7f0;border-radius:18px;border-collapse:separate;">
 		<tr><td style="padding:20px 22px 6px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;">
-			<span style="display:inline-block;background:<?php echo esc_attr( $tone[0] ); ?>;color:<?php echo esc_attr( $tone[1] ); ?>;font-size:12.5px;font-weight:800;padding:4px 10px;letter-spacing:0.3px;"><?php echo esc_html( $item->badge ); ?></span>
-			<h2 class="dx-text" style="margin:12px 0 0;font-family:<?php echo esc_attr( $font ); ?>;font-size:19px;line-height:1.3;font-weight:800;color:#15171c;"><?php echo esc_html( $item->title ); ?></h2>
+			<span style="<?php echo esc_attr( $badge . 'background:' . $tone[0] . ';color:' . $tone[1] . ';' ); ?>"><?php echo esc_html( $item->badge ); ?></span>
+			<h2 class="dx-text" style="margin:12px 0 0;font-family:<?php echo esc_attr( $font ); ?>;font-size:19px;line-height:1.3;font-weight:800;color:#0c1330;"><?php echo esc_html( $item->title ); ?></h2>
 		</td></tr>
 
 		<?php if ( array() !== $item->rows || null !== $item->amount ) : ?>
@@ -62,14 +64,14 @@ foreach ( $items as $index => $item ) :
 			<table width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" style="font-family:<?php echo esc_attr( $font ); ?>;font-size:15px;">
 				<?php foreach ( $item->rows as $row ) : ?>
 				<tr>
-					<th scope="row" align="right" class="dx-muted dx-line" style="text-align:right;font-weight:500;color:#55585f;padding:9px 0;border-bottom:1px solid #cfcdc8;width:38%;"><?php echo esc_html( (string) $row[0] ); ?></th>
-					<td align="right" class="dx-text dx-line" style="text-align:right;color:#15171c;padding:9px 0;border-bottom:1px solid #cfcdc8;"><?php echo esc_html( (string) $row[1] ); ?></td>
+					<th scope="row" align="right" class="dx-muted dx-line" style="text-align:right;font-weight:500;color:#5b6688;padding:9px 0;border-bottom:1px solid #e3e7f0;width:38%;"><?php echo esc_html( (string) $row[0] ); ?></th>
+					<td align="right" class="dx-text dx-line" style="text-align:right;color:#0c1330;padding:9px 0;border-bottom:1px solid #e3e7f0;"><?php echo esc_html( (string) $row[1] ); ?></td>
 				</tr>
 				<?php endforeach; ?>
 				<?php if ( null !== $item->amount ) : ?>
 				<tr>
-					<th scope="row" align="right" class="dx-muted" style="text-align:right;font-weight:500;color:#55585f;padding:11px 0;"><?php esc_html_e( 'סכום, כולל מע״מ', 'diromax-portal' ); ?></th>
-					<td align="right" class="dx-text" style="text-align:right;color:#15171c;padding:11px 0;font-size:20px;font-weight:800;"><span dir="ltr"><?php echo esc_html( (string) $item->amount ); ?></span></td>
+					<th scope="row" align="right" class="dx-muted" style="text-align:right;font-weight:500;color:#5b6688;padding:11px 0;"><?php esc_html_e( 'סכום, כולל מע״מ', 'diromax-portal' ); ?></th>
+					<td align="right" class="dx-text" style="text-align:right;color:#0c1330;padding:11px 0;font-size:20px;font-weight:800;"><span dir="ltr"><?php echo esc_html( (string) $item->amount ); ?></span></td>
 				</tr>
 				<?php endif; ?>
 			</table>
@@ -77,7 +79,7 @@ foreach ( $items as $index => $item ) :
 		<?php endif; ?>
 
 		<?php if ( '' !== $item->note ) : ?>
-		<tr><td class="dx-body" style="padding:6px 22px 4px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;font-size:15.5px;line-height:1.6;color:#3a3d44;">
+		<tr><td class="dx-body" style="padding:6px 22px 4px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;font-size:15.5px;line-height:1.6;color:#46527a;">
 			<?php echo nl2br( esc_html( $item->note ) ); ?>
 		</td></tr>
 		<?php endif; ?>
@@ -91,9 +93,9 @@ foreach ( $items as $index => $item ) :
 				<?php for ( $n = 1; $n <= 7; $n++ ) : ?>
 					<?php
 					$step_status = $item->progress[ $n ] ?? ( $n < $current ? 'done' : ( $n === $current ? 'active' : 'pending' ) );
-					$color       = 'done' === $step_status ? '#1d3a8f' : ( 'active' === $step_status ? '#ee7c1a' : '#cfcdc8' );
+					$color       = 'done' === $step_status ? '#1d3a8f' : ( 'active' === $step_status ? '#ee7c1a' : '#d9deea' );
 					?>
-					<td width="13%" height="6" bgcolor="<?php echo esc_attr( $color ); ?>" style="height:6px;background:<?php echo esc_attr( $color ); ?>;font-size:0;line-height:0;">&nbsp;</td>
+					<td class="dx-step-<?php echo esc_attr( $step_status ); ?>" width="13%" height="6" bgcolor="<?php echo esc_attr( $color ); ?>" style="height:6px;background:<?php echo esc_attr( $color ); ?>;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>
 					<?php if ( $n < 7 ) : ?>
 						<td width="1%" style="font-size:0;line-height:0;">&nbsp;</td>
 					<?php endif; ?>
@@ -101,7 +103,7 @@ foreach ( $items as $index => $item ) :
 			</tr></table>
 		</td></tr>
 		<tr><td style="padding:4px 22px 4px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;font-size:14.5px;line-height:1.5;">
-			<span class="dx-text" style="color:#15171c;font-weight:800;">
+			<span class="dx-text" style="color:#0c1330;font-weight:800;">
 				<?php
 				/* translators: 1: stage number, 2: stage name. */
 				echo esc_html( sprintf( __( 'שלב %1$s מתוך 07: %2$s', 'diromax-portal' ), str_pad( (string) $current, 2, '0', STR_PAD_LEFT ), (string) ( $stages[ $current ] ?? '' ) ) );
@@ -126,7 +128,7 @@ if ( null !== $money ) :
 	$paid = max( 1, min( 99, (int) round( $money['share_bps'] / 100 ) ) );
 	?>
 <tr><td class="dx-px" style="padding:24px 32px 0;">
-	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#1d3a8f" style="background:#1d3a8f;">
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#1d3a8f" style="background:#1d3a8f;border-radius:18px;border-collapse:separate;">
 		<tr><td style="padding:22px 22px 4px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;">
 			<p style="margin:0;font-size:13px;font-weight:800;letter-spacing:0.5px;color:#9fd4e6;"><?php esc_html_e( 'המצב הכספי בתיק, אחרי העדכון', 'diromax-portal' ); ?></p>
 		</td></tr>
@@ -164,8 +166,8 @@ if ( null !== $money ) :
 		<?php if ( '' !== $money['budget'] ) : ?>
 		<tr><td style="padding:4px 22px 4px;font-size:0;line-height:0;">
 			<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl"><tr>
-				<td width="<?php echo esc_attr( (string) $paid ); ?>%" height="8" bgcolor="#9fd4e6" style="height:8px;background:#9fd4e6;font-size:0;line-height:0;">&nbsp;</td>
-				<td width="<?php echo esc_attr( (string) ( 100 - $paid ) ); ?>%" height="8" bgcolor="#3a57a8" style="height:8px;background:#3a57a8;font-size:0;line-height:0;">&nbsp;</td>
+				<td width="<?php echo esc_attr( (string) $paid ); ?>%" height="8" bgcolor="#9fd4e6" style="height:8px;background:#9fd4e6;border-radius:0 4px 4px 0;font-size:0;line-height:0;">&nbsp;</td>
+				<td width="<?php echo esc_attr( (string) ( 100 - $paid ) ); ?>%" height="8" bgcolor="#3a57a8" style="height:8px;background:#3a57a8;border-radius:4px 0 0 4px;font-size:0;line-height:0;">&nbsp;</td>
 			</tr></table>
 		</td></tr>
 		<?php endif; ?>
