@@ -211,6 +211,17 @@ async function axe(page, label) {
   await wpSignIn(admin, S, BASE, { user: 'daniel', pass: 'Manager-Dev-Pass-2026!', email: 'daniel@example.org' });
   await admin.waitForLoadState('networkidle');
 
+  // Signed in, a form is still accepted (regression, 3.1.1: it said "the form expired"). The hidden bot field is filled, so the server checks the nonce and stores nothing.
+  await admin.goto(BASE + '/contact/');
+  await admin.click('[data-dx-privacy-ok]').catch(() => {});
+  const signedContact = admin.locator('#dx-form-contact');
+  await signedContact.locator('input[name=name]').fill('מחובר ללוח הניהול');
+  await signedContact.locator('input[name=phone]').fill('050-1111111');
+  await signedContact.locator('input[name=dx_hp]').evaluate(el => { el.value = 'x'; });
+  const [signedSent] = await Promise.all([admin.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/admin-ajax.php')), signedContact.locator('button[type=submit]').click()]);
+  await admin.locator('#dx-sent-contact').waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+  check('signed in to the dashboard, the contact form is still accepted', signedSent.status() === 200 && await admin.locator('#dx-sent-contact').isVisible(), signedSent.status() + ' ' + (await signedSent.text()).slice(0, 120));
+
   await admin.goto(BASE + '/wp-admin/edit.php?post_type=dx_lead');
   const row = admin.locator('tr', { hasText: 'יעל לוי' });
   check('the project manager sees the lead, status "new", with "open case"', (await row.count()) === 1 && (await row.textContent()).includes('חדש') && (await row.locator('a:has-text("פתיחת תיק")').count()) === 1);

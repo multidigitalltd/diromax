@@ -111,6 +111,25 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 		$this->assertNotNull( get_post( $lead ), 'A failed email never loses the lead.' );
 	}
 
+	/**
+	 * Regression (theme 3.1.1): signed in to the dashboard, a form said "the
+	 * form expired". The nonce came from the REST API, which runs as a visitor
+	 * without a REST nonce, while the form handler runs as the person sending.
+	 */
+	public function test_the_forms_nonce_is_made_for_whoever_sends_the_form(): void {
+		$this->assertSame( 10, has_action( 'wp_ajax_dx_lead_nonce', 'dx_ajax_lead_nonce' ) );
+		$this->assertSame( 10, has_action( 'wp_ajax_nopriv_dx_lead_nonce', 'dx_ajax_lead_nonce' ) );
+		$this->assertSame( admin_url( 'admin-ajax.php?action=dx_lead_nonce' ), dx_lead_nonce_url(), 'The door the forms are sent through.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$signed_in = $this->ajax_nonce();
+		$this->assertNotFalse( wp_verify_nonce( $signed_in, 'dx_lead' ), 'Valid for the signed-in person who sends the form.' );
+
+		wp_set_current_user( 0 );
+		$this->assertFalse( wp_verify_nonce( $signed_in, 'dx_lead' ), 'A nonce belongs to one person.' );
+		$this->assertNotFalse( wp_verify_nonce( $this->ajax_nonce(), 'dx_lead' ), 'A visitor gets one of their own.' );
+	}
+
 	public function test_status_and_notes_need_the_nonce_and_the_capability(): void {
 		$lead  = $this->lead();
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
@@ -487,5 +506,32 @@ final class ThemeWebDefaultsTest extends PortalTestCase {
 		get_template_part( $slug );
 
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The nonce dx_ajax_lead_nonce() sends, as admin-ajax.php would.
+	 *
+	 * @return string
+	 */
+	private function ajax_nonce(): string {
+		$stop    = static function (): void {
+			throw new \WPAjaxDieContinueException( '' );
+		};
+		$handler = static fn(): callable => $stop;
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $handler );
+		ob_start();
+		try {
+			dx_ajax_lead_nonce();
+		} catch ( \WPAjaxDieContinueException $stop ) {
+			unset( $stop );
+		} finally {
+			$body = (string) ob_get_clean();
+			remove_filter( 'wp_doing_ajax', '__return_true' );
+			remove_filter( 'wp_die_ajax_handler', $handler );
+		}
+		$data = json_decode( $body, true );
+
+		return is_array( $data ) ? (string) ( $data['nonce'] ?? '' ) : '';
 	}
 }

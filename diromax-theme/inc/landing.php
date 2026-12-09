@@ -72,7 +72,7 @@ function dx_landing_enqueue() {
 		'window.dxLanding=' . wp_json_encode(
 			array(
 				'submit' => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-				'nonce'  => esc_url_raw( rest_url( 'diromax/v1/nonce' ) ),
+				'nonce'  => esc_url_raw( dx_lead_nonce_url() ),
 				'error'  => dx_landing_error_message( 'dx_failed' ),
 				'phone'  => dx_phone(),
 				'tel'    => 'tel:' . dx_phone_tel(),

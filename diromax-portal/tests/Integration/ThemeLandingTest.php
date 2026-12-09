@@ -343,7 +343,7 @@ final class ThemeLandingTest extends PortalTestCase {
 		$this->assertStringEndsWith( '/assets/css/diromax-landing.css', wp_styles()->registered['dx-landing']->src, 'Served as delivered.' );
 		$this->assertStringEndsWith( '/assets/js/diromax-landing.js', wp_scripts()->registered['dx-landing']->src, 'Served as delivered.' );
 		$config = implode( '', (array) wp_scripts()->get_data( 'dx-landing-form', 'before' ) );
-		$this->assertStringContainsString( wp_json_encode( esc_url_raw( rest_url( 'diromax/v1/nonce' ) ) ), $config, 'The nonce is fetched when the form is sent.' );
+		$this->assertStringContainsString( wp_json_encode( esc_url_raw( dx_lead_nonce_url() ) ), $config, 'The nonce is fetched when the form is sent, for whoever sends it.' );
 		$this->assertStringNotContainsString( wp_create_nonce( 'dx_lead' ), $config, 'No nonce in a page a full-page cache keeps.' );
 	}
 
