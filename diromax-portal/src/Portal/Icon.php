@@ -35,6 +35,10 @@ final class Icon {
 		'camera'   => '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8L10 3.5h4L15.7 6h1.8A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.5" r="3.5"/>',
 		'visit'    => '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 3h6v3H9zM8.5 13l2.5 2.5 4.5-4.5"/>',
 		'check'    => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+		'prev'     => '<path d="M9.5 6l6 6-6 6"/>',
+		'next'     => '<path d="M14.5 6l-6 6 6 6"/>',
+		'pause'    => '<path d="M9 6v12M15 6v12"/>',
+		'play'     => '<path d="M8.5 5.5v13l10-6.5z"/>',
 	);
 
 	/**
