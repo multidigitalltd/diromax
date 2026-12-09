@@ -297,6 +297,40 @@ final class PhotoService {
 	}
 
 	/**
+	 * Decrypt a photo's thumbnail to a private temporary file, to embed in an
+	 * email. The caller deletes it after sending.
+	 *
+	 * @param array $photo Photo the caller checked is visible to the recipients.
+	 * @return string Path, or '' when it cannot be read.
+	 * @phpstan-param PhotoRow $photo
+	 */
+	public function thumb_to_temp( array $photo ): string {
+		$path = TempFile::create( 'dx-portal-photo' );
+		$out  = '' === $path ? false : fopen( $path, 'wb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- A private temporary file.
+
+		if ( false === $out ) {
+			return '';
+		}
+
+		$ok = $this->app->store->read(
+			$photo['thumb_name'],
+			$photo['key_version'],
+			static function ( string $chunk ) use ( $out ): void {
+				fwrite( $out, $chunk ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Streaming the plaintext to the temporary file.
+			}
+		);
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing the temporary file.
+
+		if ( ! $ok ) {
+			wp_delete_file( $path );
+			Logger::error( 'photo.decrypt_failed', array( 'photo' => $photo['id'] ) );
+			return '';
+		}
+
+		return $path;
+	}
+
+	/**
 	 * The journal for a screen: stages that have photos, in order, each with
 	 * its photos by date.
 	 *
@@ -567,7 +601,7 @@ final class PhotoService {
 	 * @param string $mime Type.
 	 * @return string
 	 */
-	private static function extension( string $mime ): string {
+	public static function extension( string $mime ): string {
 		return match ( $mime ) {
 			'image/png'  => 'png',
 			'image/webp' => 'webp',

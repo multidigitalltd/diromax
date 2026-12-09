@@ -23,7 +23,9 @@ use Diromax\Portal\Service\PasswordService;
 use Diromax\Portal\Service\PhotoService;
 use Diromax\Portal\Service\QuoteService;
 use Diromax\Portal\Service\SignatureService;
+use Diromax\Portal\Service\WeeklySummary;
 use Diromax\Portal\Security\Turnstile;
+use Diromax\Portal\Settings;
 use Diromax\Portal\Support\Ids;
 use WP_Error;
 
@@ -358,6 +360,8 @@ final class Controller {
 			array(
 				'modes'        => $modes,
 				'labels'       => Labels::notify_modes(),
+				// The weekly email (spec 39): offered when the office sends it.
+				'weekly'       => Settings::all()['weekly_summary'] && array() !== $modes ? WeeklySummary::receives( $user ) : null,
 				'has_password' => PasswordService::has_password( $user ),
 				'recent'       => ( new PasswordService( $this->app ) )->recently_signed_in( $user, wp_get_session_token() ),
 				'min'          => PasswordService::MIN_LENGTH,
@@ -389,6 +393,11 @@ final class Controller {
 				if ( '' !== $mode && is_wp_error( $this->app->case_service->set_member_mode( $client_case, $user, $mode, $user ) ) ) {
 					return 'failed';
 				}
+			}
+
+			// The form shows the checkbox only when the office sends the weekly email; an unchecked box is not posted.
+			if ( isset( $_POST['weekly_shown'] ) ) {
+				WeeklySummary::set_receives( $user, isset( $_POST['weekly'] ) );
 			}
 
 			return 'saved';

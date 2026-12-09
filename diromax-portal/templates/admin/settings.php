@@ -209,6 +209,13 @@ $header   = array(
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><?php esc_html_e( 'מה התקדם השבוע', 'diromax-portal' ); ?></th>
+				<td>
+					<input type="checkbox" id="dxa-weekly" name="settings[weekly_summary]" value="1"<?php checked( $settings['weekly_summary'] ); ?>>
+					<label for="dxa-weekly"><?php esc_html_e( 'לשלוח בכל יום שישי ללקוחות מייל קצר על מה שהתקדם בתיק בשבוע שעבר, עם צילום אחד מהשטח. תיק בלי התקדמות לא מקבל מייל, ובשבת לא נשלח מייל.', 'diromax-portal' ); ?></label>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><?php esc_html_e( 'סיכום בוקר לצוות', 'diromax-portal' ); ?></th>
 				<td>
 					<input type="checkbox" id="dxa-morning" name="settings[morning_summary]" value="1"<?php checked( $settings['morning_summary'] ); ?>>

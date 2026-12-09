@@ -24,10 +24,10 @@ final class Mailer {
 	/**
 	 * Send an HTML email with a plain-text alternative.
 	 *
-	 * @param string                                                                                     $to      Recipient address.
-	 * @param MailMessage                                                                                $message Message.
-	 * @param \WP_User|null                                                                              $manager Project manager: sender name and Reply-To.
-	 * @param array{reply_to?:string, reply_name?:string, from_name?:string, attachments?:array<string>} $options Reply-To address and name instead of the manager's (replies into the case), sender name, files to attach.
+	 * @param string                                                                                                                                                                   $to      Recipient address.
+	 * @param MailMessage                                                                                                                                                              $message Message.
+	 * @param \WP_User|null                                                                                                                                                            $manager Project manager: sender name and Reply-To.
+	 * @param array{reply_to?:string, reply_name?:string, from_name?:string, attachments?:array<string>, inline?:array<int, array{cid:string, path:string, name:string, type:string}>} $options Reply-To address and name instead of the manager's (replies into the case), sender name, files to attach, images shown inside the message.
 	 * @return bool
 	 */
 	public static function send( string $to, MailMessage $message, ?\WP_User $manager, array $options = array() ): bool {
@@ -56,14 +56,20 @@ final class Mailer {
 			$headers[] = 'Reply-To: ' . str_replace( array( '"', '<', '>', ',' ), '', $name ) . ' <' . sanitize_email( $address ) . '>';
 		}
 
+		$inline   = $options['inline'] ?? array();
 		$set_name = static fn(): string => $from_name;
-		$set_alt  = static function ( $phpmailer ) use ( $message ): void {
+		$set_alt  = static function ( $phpmailer ) use ( $message, $inline ): void {
 			$phpmailer->AltBody = $message->text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+
+			foreach ( $inline as $image ) {
+				$phpmailer->addEmbeddedImage( $image['path'], $image['cid'], $image['name'], 'base64', $image['type'] );
+			}
 		};
 
 		add_filter( 'wp_mail_from_name', $set_name );
 		add_action( 'phpmailer_init', $set_alt );
-		MailTrace::$text = $message->text;
+		MailTrace::$text   = $message->text;
+		MailTrace::$inline = $inline;
 		MailTrace::reset();
 
 		try {
@@ -71,7 +77,8 @@ final class Mailer {
 		} finally {
 			remove_filter( 'wp_mail_from_name', $set_name );
 			remove_action( 'phpmailer_init', $set_alt );
-			MailTrace::$text = '';
+			MailTrace::$text   = '';
+			MailTrace::$inline = array();
 		}
 	}
 

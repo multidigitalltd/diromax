@@ -282,7 +282,7 @@ final class DigestService {
 	 * @param CaseRecord $client_case Case.
 	 * @return string
 	 */
-	private static function stage_title( CaseRecord $client_case ): string {
+	public static function stage_title( CaseRecord $client_case ): string {
 		$active = StageProgress::active( $client_case->stages );
 
 		return 1 === count( $active )

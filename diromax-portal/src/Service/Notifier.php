@@ -319,17 +319,18 @@ final class Notifier {
 	/**
 	 * Send a ready message to one member of a case and log it (digests, summaries).
 	 *
-	 * @param CaseRecord            $client_case Case.
-	 * @param int                   $user_id     Recipient.
-	 * @param string                $email       Address.
-	 * @param string                $template    Template code for the log.
-	 * @param MailMessage           $message     Message.
-	 * @param string                $batch_key   Key that makes the send unique per recipient.
-	 * @param array<string, string> $attachments Files to attach: name => path.
+	 * @param CaseRecord                                                           $client_case Case.
+	 * @param int                                                                  $user_id     Recipient.
+	 * @param string                                                               $email       Address.
+	 * @param string                                                               $template    Template code for the log.
+	 * @param MailMessage                                                          $message     Message.
+	 * @param string                                                               $batch_key   Key that makes the send unique per recipient.
+	 * @param array<string, string>                                                $attachments Files to attach: name => path.
+	 * @param array<int, array{cid:string, path:string, name:string, type:string}> $inline Images shown inside the message.
 	 * @return bool
 	 */
-	public function send_to_member( CaseRecord $client_case, int $user_id, string $email, string $template, MailMessage $message, string $batch_key, array $attachments = array() ): bool {
-		return $this->send_logged( $client_case->id, $user_id, $email, $template, $message, $client_case, $batch_key, $attachments );
+	public function send_to_member( CaseRecord $client_case, int $user_id, string $email, string $template, MailMessage $message, string $batch_key, array $attachments = array(), array $inline = array() ): bool {
+		return $this->send_logged( $client_case->id, $user_id, $email, $template, $message, $client_case, $batch_key, $attachments, $inline );
 	}
 
 	/**
@@ -473,19 +474,22 @@ final class Notifier {
 	/**
 	 * Send one message and log it.
 	 *
-	 * @param int|null              $case_id   Case.
-	 * @param int                   $user_id   Recipient user.
-	 * @param string                $email     Recipient address.
-	 * @param string                $template  Template code.
-	 * @param MailMessage           $message   Rendered message.
-	 * @param CaseRecord|null       $client_case      Case, for the reply-to manager.
-	 * @param string                $batch_key Batch key.
-	 * @param array<string, string> $attachments Files to attach: name => path.
+	 * @param int|null                                                             $case_id   Case.
+	 * @param int                                                                  $user_id   Recipient user.
+	 * @param string                                                               $email     Recipient address.
+	 * @param string                                                               $template  Template code.
+	 * @param MailMessage                                                          $message   Rendered message.
+	 * @param CaseRecord|null                                                      $client_case      Case, for the reply-to manager.
+	 * @param string                                                               $batch_key Batch key.
+	 * @param array<string, string>                                                $attachments Files to attach: name => path.
+	 * @param array<int, array{cid:string, path:string, name:string, type:string}> $inline Images shown inside the message.
 	 * @return bool
 	 */
-	private function send_logged( ?int $case_id, int $user_id, string $email, string $template, MailMessage $message, ?CaseRecord $client_case, string $batch_key = '', array $attachments = array() ): bool {
+	private function send_logged( ?int $case_id, int $user_id, string $email, string $template, MailMessage $message, ?CaseRecord $client_case, string $batch_key = '', array $attachments = array(), array $inline = array() ): bool {
 		$manager = null === $client_case ? null : get_userdata( $client_case->manager_id );
-		$options = self::reply_options( $client_case ) + ( array() === $attachments ? array() : array( 'attachments' => $attachments ) );
+		$options = self::reply_options( $client_case )
+			+ ( array() === $attachments ? array() : array( 'attachments' => $attachments ) )
+			+ ( array() === $inline ? array() : array( 'inline' => $inline ) );
 		$ok      = Mailer::send( $email, $message, $manager ? $manager : null, $options );
 
 		$this->app->mail_log->add(

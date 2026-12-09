@@ -13,8 +13,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The mail call carries one body (wp_mail). The plugin's mailer sets the plain-text
- * version here for the transport, and the transport leaves the provider's
- * message ID for the mail log, which uses it to match bounce reports.
+ * version and the images shown inside the message here for the transport, and
+ * the transport leaves the provider's message ID for the mail log, which uses
+ * it to match bounce reports.
  */
 final class MailTrace {
 
@@ -24,6 +25,14 @@ final class MailTrace {
 	 * @var string
 	 */
 	public static string $text = '';
+
+	/**
+	 * Images shown inside the message being sent: each with its content ID,
+	 * file, file name and type. The HTML refers to them as cid:<content ID>.
+	 *
+	 * @var array<int, array{cid:string, path:string, name:string, type:string}>
+	 */
+	public static array $inline = array();
 
 	/**
 	 * Provider message ID of the last message sent.

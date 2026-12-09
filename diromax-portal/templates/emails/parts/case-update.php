@@ -21,6 +21,29 @@ $tones  = array(
 );
 $stages = is_array( $view['stages'] ?? null ) ? $view['stages'] : array();
 $items  = is_array( $view['items'] ?? null ) ? $view['items'] : array();
+$photo  = is_array( $view['photo'] ?? null ) ? $view['photo'] : null;
+
+if ( null !== $photo ) :
+	// The image travels inside the email (cid:); the staff preview shows it from the portal.
+	$photo_src = str_starts_with( (string) $photo['src'], 'cid:' ) ? esc_attr( (string) $photo['src'] ) : esc_url( (string) $photo['src'] );
+	$photo_alt = '' !== $photo['caption'] ? (string) $photo['caption'] : sprintf( /* translators: %s: date. */ __( 'צילום מהשטח, %s', 'diromax-portal' ), (string) $photo['date'] );
+	?>
+<tr><td class="dx-px" style="padding:24px 32px 0;">
+	<table role="presentation" class="dx-item" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="#f4f4f2" style="background:#f4f4f2;border:2px solid #15171c;">
+		<tr><td align="center" bgcolor="#15171c" style="background:#15171c;font-size:0;line-height:0;">
+			<img src="<?php echo $photo_src; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above, by its kind. ?>" width="<?php echo esc_attr( (string) $photo['width'] ); ?>" height="<?php echo esc_attr( (string) $photo['height'] ); ?>" alt="<?php echo esc_attr( $photo_alt ); ?>" style="display:block;width:100%;max-width:<?php echo esc_attr( (string) $photo['width'] ); ?>px;height:auto;border:0;">
+		</td></tr>
+		<tr><td style="padding:14px 20px 16px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;">
+			<span style="display:inline-block;background:#17728c;color:#ffffff;font-size:12.5px;font-weight:800;padding:4px 10px;letter-spacing:0.3px;"><?php esc_html_e( 'צילום השבוע', 'diromax-portal' ); ?></span>
+			<?php if ( '' !== $photo['caption'] ) : ?>
+			<p class="dx-text" style="margin:10px 0 0;font-size:17px;line-height:1.4;font-weight:800;color:#15171c;"><?php echo esc_html( (string) $photo['caption'] ); ?></p>
+			<?php endif; ?>
+			<p class="dx-muted" style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#55585f;"><?php echo esc_html( implode( ' · ', array_filter( array( (string) $photo['stage'], (string) $photo['date'] ) ) ) ); ?></p>
+		</td></tr>
+	</table>
+</td></tr>
+	<?php
+endif;
 
 /** Cards. @var \Diromax\Portal\Service\MailCard[] $items */
 

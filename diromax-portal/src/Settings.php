@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
  * Every read goes through defaults and sanitize(), so a hand-edited option can
  * never feed an unexpected type or value to the rest of the plugin.
  *
- * @phpstan-type SettingsShape array{vat_rate:int, quiet_minutes:int, max_wait_minutes:int, hide_amounts:bool, payment_details:string, access_months:int, categories:array<string, string>, subcategories:array<string, array<string, string>>, plan_template:array<int, array{label:string, trigger_on:string, stage:int, trigger_date:null, kind:string, amount:int, percent:int, pay_to:string, payee:string, days:int}>, schedule_weeks:array<int, int>, daily_hour:int, remind_before_days:int, remind_overdue_every:int, remind_overdue_max:int, monthly_summary:bool, stale_days:int, morning_summary:bool, vision:string, motivation:array<int, string>}
+ * @phpstan-type SettingsShape array{vat_rate:int, quiet_minutes:int, max_wait_minutes:int, hide_amounts:bool, payment_details:string, access_months:int, categories:array<string, string>, subcategories:array<string, array<string, string>>, plan_template:array<int, array{label:string, trigger_on:string, stage:int, trigger_date:null, kind:string, amount:int, percent:int, pay_to:string, payee:string, days:int}>, schedule_weeks:array<int, int>, daily_hour:int, remind_before_days:int, remind_overdue_every:int, remind_overdue_max:int, monthly_summary:bool, weekly_summary:bool, stale_days:int, morning_summary:bool, vision:string, motivation:array<int, string>}
  */
 final class Settings {
 
@@ -171,6 +171,7 @@ final class Settings {
 			'remind_overdue_every' => 7,
 			'remind_overdue_max'   => 3,
 			'monthly_summary'      => true,
+			'weekly_summary'       => true,
 			'morning_summary'      => true,
 			'stale_days'           => 21,
 			// The bottom of the client's case page (spec 35, 36): the vision, its last line in orange, and the notes that take turns.
@@ -255,6 +256,7 @@ final class Settings {
 			'remind_overdue_every' => self::int_in( $input['remind_overdue_every'] ?? null, 0, 30, $defaults['remind_overdue_every'] ),
 			'remind_overdue_max'   => self::int_in( $input['remind_overdue_max'] ?? null, 0, 10, $defaults['remind_overdue_max'] ),
 			'monthly_summary'      => self::bool_of( $input['monthly_summary'] ?? null, $defaults['monthly_summary'] ),
+			'weekly_summary'       => self::bool_of( $input['weekly_summary'] ?? null, $defaults['weekly_summary'] ),
 			'morning_summary'      => self::bool_of( $input['morning_summary'] ?? null, $defaults['morning_summary'] ),
 			'stale_days'           => self::int_in( $input['stale_days'] ?? null, 3, 90, $defaults['stale_days'] ),
 			'vision'               => self::vision_from( $input, $defaults['vision'] ),
