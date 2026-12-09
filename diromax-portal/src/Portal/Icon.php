@@ -39,6 +39,8 @@ final class Icon {
 		'next'     => '<path d="M14.5 6l-6 6 6 6"/>',
 		'pause'    => '<path d="M9 6v12M15 6v12"/>',
 		'play'     => '<path d="M8.5 5.5v13l10-6.5z"/>',
+		'flag'     => '<path d="M6 21V4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6"/>',
+		'spark'    => '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M18.5 16v4M16.5 18h4"/>',
 	);
 
 	/**

@@ -113,6 +113,25 @@ function photo(name, width, height, rgb) {
   await mp.screenshot({ path: out('82-portal-photos-phone.png'), fullPage: true });
   await phone.close();
 
+  // ---------- 1.26.0: before and after on "our journey" (spec 37) ----------
+  await page.goto(caseUrl + '?tab=photos&add=1');
+  await page.setInputFiles('#dxa-photos-files', [photo('site-0.jpg', 1200, 900, '200,170,120')]);
+  await page.selectOption('#dxa-photos-stage', '1');
+  await page.fill('#dxa-photos-taken_on', '2026-07-15');
+  await page.uncheck('#dxa-photos-notify');
+  await page.click('#form-photos button[type=submit]');
+  await page.waitForLoadState('load');
+  check('an earlier photo is added to stage 1, with its date', (await page.textContent('.notice-success')).includes('הצילום נוסף ליומן'));
+  await client.goto(portalCase + '?tab=story');
+  check('our journey puts the first photo beside the latest, with the slider on', (await client.locator('[data-dxp-ba].is-on').count()) === 1 && (await client.textContent('.dxp-ba__side--before')).includes('15.07.2026') && (await loaded(client, '.dxp-ba img')) === 2);
+  await client.focus('.dxp-ba__range');
+  await client.keyboard.press('Home');
+  check('…the slider moves with the keyboard and says how much of "before" shows', (await client.getAttribute('.dxp-ba__range', 'aria-valuetext')) === '0% מהתמונה של לפני' && (await client.$eval('[data-dxp-ba]', e => e.style.getPropertyValue('--dxp-ba'))) === '0%');
+  check('…and the photos are counted', (await client.getAttribute('.dxp-count--photos [data-dxp-count]', 'data-dxp-count')) === '3');
+  await client.keyboard.press('End');
+  await client.screenshot({ path: out('83-portal-story.png'), fullPage: true });
+  await axe(client, 'portal our journey with photos');
+
   // ---------- 1.21.0: the chat. The client writes, with an emoji, without reloading ----------
   await client.goto(portalCase + '?tab=messages');
   check('the messages tab is a live chat, with the reply the client sent by email (phase 3) on their side', (await client.locator('[data-dxc="page"].is-live').count()) === 1 && (await client.textContent('[data-dxc="page"] .dxc-msg.is-ours')).includes('מתי מגיע הקבלן?') && await client.isHidden('[data-dxc="page"] .dxc-empty'));

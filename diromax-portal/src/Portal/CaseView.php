@@ -35,6 +35,7 @@ use Diromax\Portal\Service\ScheduleService;
 use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Stages;
+use Diromax\Portal\Service\StoryService;
 use Diromax\Portal\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -83,6 +84,19 @@ final class CaseView {
 	 * @return array<string, mixed>
 	 */
 	public function build( CaseRecord $client_case, int $viewer, string $tab ): array {
+		return $this->compose( $client_case, $viewer, $tab, true );
+	}
+
+	/**
+	 * The case page's data.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $viewer      Viewing user.
+	 * @param string     $tab         Requested tab.
+	 * @param bool       $celebrate   Show, and so use up, the celebration of a stage just done; the printable report does not.
+	 * @return array<string, mixed>
+	 */
+	private function compose( CaseRecord $client_case, int $viewer, string $tab, bool $celebrate ): array {
 		$rows       = $this->app->ledger->for_case( $client_case->id, true );
 		$summary    = $this->app->case_service->summary( $client_case, true );
 		$tree       = $this->app->budget->tree( $client_case->id );
@@ -101,6 +115,10 @@ final class CaseView {
 		// Only the finance tab shows the plan.
 		$plan = 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array();
 
+		$is_manager = $this->app->policy->can_manage_case( $viewer, $client_case );
+		$photos     = ( new PhotoService( $this->app ) )->journal( $client_case, true );
+		$story      = new StoryService( $this->app );
+
 		return array(
 			'case'       => array(
 				'title'  => $client_case->title,
@@ -109,7 +127,7 @@ final class CaseView {
 				'track'  => $client_case->track,
 				'closed' => 'closed' === $client_case->status->value,
 			),
-			'is_manager' => $this->app->policy->can_manage_case( $viewer, $client_case ),
+			'is_manager' => $is_manager,
 			'manager'    => Contact::manager( $client_case->manager_id ),
 			'stages'     => self::stages( $client_case ),
 			'journey'    => self::journey( $client_case ),
@@ -149,7 +167,11 @@ final class CaseView {
 			'case_id'    => $client_case->id,
 			'documents'  => $this->documents( $client_case ),
 			'updates'    => $this->updates( $client_case ),
-			'photos'     => ( new PhotoService( $this->app ) )->journal( $client_case, true ),
+			'photos'     => $photos,
+			// A finished stage is celebrated once for each client; staff previewing see it without using it up.
+			'cheer'      => $celebrate ? $story->cheer( $client_case, $viewer, ! $is_manager ) : null,
+			// The story loads only on its own tab; a client counts only their own meetings.
+			'story'      => 'story' === $active ? $story->for_client( $client_case, $photos, $is_manager ? 0 : $viewer ) : null,
 			// The conversation loads on its tab; the other tabs show the chat button.
 			'chat'       => 'messages' === $active ? $messages->conversations( $client_case, $viewer, false ) : null,
 			'chat_api'   => ChatApi::url( $client_case ),
@@ -658,7 +680,7 @@ final class CaseView {
 	 * @return array<string, mixed>
 	 */
 	public function report( CaseRecord $client_case, int $viewer ): array {
-		$view      = $this->build( $client_case, $viewer, 'finance' );
+		$view      = $this->compose( $client_case, $viewer, 'finance', false );
 		$visible   = array();
 		$decisions = array();
 		$signed    = array();

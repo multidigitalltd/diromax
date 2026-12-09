@@ -1,9 +1,10 @@
 /**
  * Diromax client portal — progressive enhancements only.
  * Everything works without this file; it adds the report's print button, a "copy payment details" button and the signature drawing pad (without it,
- * the "cannot draw" box signs with the typed name), and turns the notes at
- * the bottom of the case page. No innerHTML, no
- * dependencies.
+ * the "cannot draw" box signs with the typed name), turns the notes at
+ * the bottom of the case page, and adds the motion of "our journey": the
+ * confetti of a finished stage, the counters and the before/after handle.
+ * No innerHTML, no dependencies.
  */
 ( function () {
 	'use strict';
@@ -250,10 +251,157 @@
 		} );
 	}
 
+	function calmMotion() {
+		return !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
+	}
+
+	// A finished stage (spec 37.1): a short burst of confetti over the page,
+	// once, and a button that puts the card away. With less motion asked for
+	// there is no confetti; the card and the lit floor stay as they are.
+	function setupCheer() {
+		var card  = document.querySelector( '[data-dxp-cheer]' );
+		var close = card ? card.querySelector( '[data-dxp-cheer-close]' ) : null;
+
+		if ( ! card ) {
+			return;
+		}
+
+		if ( close ) {
+			close.hidden = false;
+			close.addEventListener( 'click', function () {
+				var next = document.getElementById( 'dxp-tabs' );
+
+				card.hidden = true;
+
+				if ( next ) {
+					next.setAttribute( 'tabindex', '-1' );
+					next.focus();
+				}
+			} );
+		}
+
+		if ( calmMotion() || ! document.body.animate ) {
+			return;
+		}
+
+		var layer  = document.createElement( 'div' );
+		var colors = [ '#ee7c1a', '#ffb469', '#1d3a8f', '#8fb0ff', '#ffe9a6', '#17728c', '#ffd0a8' ];
+		var height = window.innerHeight || document.documentElement.clientHeight;
+		var last   = 0;
+
+		layer.className = 'dxp-confetti';
+		layer.setAttribute( 'aria-hidden', 'true' );
+		document.body.appendChild( layer );
+
+		for ( var i = 0; i < 46; i++ ) {
+			var piece    = document.createElement( 'i' );
+			var duration = 2200 + Math.random() * 1600;
+			var delay    = Math.random() * 600;
+			var drift    = ( Math.random() - 0.5 ) * 220;
+			var turn     = ( Math.random() - 0.5 ) * 1080;
+
+			piece.style.left = ( Math.random() * 100 ) + '%';
+			piece.style.background = colors[ i % colors.length ];
+			piece.style.width = ( 6 + Math.random() * 6 ) + 'px';
+			piece.style.height = ( 10 + Math.random() * 8 ) + 'px';
+			layer.appendChild( piece );
+			piece.animate(
+				[
+					{ transform: 'translate3d(0, 0, 0) rotate(0deg)' },
+					{ transform: 'translate3d(' + drift + 'px, ' + ( height + 40 ) + 'px, 0) rotate(' + turn + 'deg)' }
+				],
+				{ duration: duration, delay: delay, easing: 'cubic-bezier(.25, .6, .35, 1)', fill: 'both' }
+			);
+			last = Math.max( last, duration + delay );
+		}
+
+		window.setTimeout( function () {
+			layer.parentNode.removeChild( layer );
+		}, last + 100 );
+	}
+
+	// "What we did together" (spec 37.2): each number counts up once, when it
+	// first comes into view. The page holds the real numbers; nothing counts
+	// with less motion asked for.
+	function setupCounts() {
+		var counters = Array.prototype.slice.call( document.querySelectorAll( '[data-dxp-count]' ) );
+
+		if ( ! counters.length || calmMotion() || ! ( 'IntersectionObserver' in window ) || ! window.requestAnimationFrame ) {
+			return;
+		}
+
+		function count( el ) {
+			var to    = parseInt( el.getAttribute( 'data-dxp-count' ), 10 ) || 0;
+			var shown = el.textContent;
+			var start = 0;
+
+			function frame( now ) {
+				var t;
+
+				if ( ! start ) {
+					start = now;
+				}
+
+				t = Math.min( 1, ( now - start ) / 900 );
+				el.textContent = Math.round( to * ( 1 - Math.pow( 1 - t, 3 ) ) ).toLocaleString( 'he-IL' );
+
+				if ( t < 1 ) {
+					window.requestAnimationFrame( frame );
+				} else {
+					el.textContent = shown;
+				}
+			}
+
+			window.requestAnimationFrame( frame );
+		}
+
+		var watch = new window.IntersectionObserver( function ( entries ) {
+			entries.forEach( function ( entry ) {
+				if ( entry.isIntersecting ) {
+					watch.unobserve( entry.target );
+					count( entry.target );
+				}
+			} );
+		}, { threshold: 0.6 } );
+
+		counters.forEach( function ( el ) {
+			watch.observe( el );
+		} );
+	}
+
+	// Before and after (spec 37.3): the two photos one over the other, with a
+	// line between them that the visitor moves, by pointer or with the arrow
+	// keys (a range input over the frame). Without this, they stand side by side.
+	function setupCompare() {
+		Array.prototype.slice.call( document.querySelectorAll( '[data-dxp-ba]' ) ).forEach( function ( frame ) {
+			var range = frame.querySelector( '.dxp-ba__range' );
+			var text  = range ? range.getAttribute( 'data-dxp-ba-text' ) || '' : '';
+
+			if ( ! range ) {
+				return;
+			}
+
+			function place() {
+				var value = Math.max( 0, Math.min( 100, parseInt( range.value, 10 ) || 0 ) );
+
+				frame.style.setProperty( '--dxp-ba', value + '%' );
+				range.setAttribute( 'aria-valuetext', text.replace( '%d', String( value ) ) );
+			}
+
+			range.hidden = false;
+			frame.classList.add( 'is-on' );
+			range.addEventListener( 'input', place );
+			place();
+		} );
+	}
+
 	setupPrint();
 	setupCopy();
 	setupReveal();
 	setupPads();
 	setupNotes();
+	setupCheer();
+	setupCounts();
+	setupCompare();
 	openLinked();
 }() );

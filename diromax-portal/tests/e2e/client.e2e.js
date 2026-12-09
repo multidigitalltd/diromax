@@ -72,6 +72,12 @@ async function dismissPrivacy(page) {
   await page.waitForLoadState('networkidle');
   check('single case → lands straight on the case', /\/portal\/case\/[a-f0-9]{24}\//.test(page.url()), page.url());
   const caseUrl = page.url().split('?')[0];
+  // "Our journey" (spec 37): the stage the seed finished today is celebrated, once.
+  const cheerText = await page.textContent('.dxp-cheer');
+  check('a stage just done is celebrated: the card, its floor lit in the building, a thank-you button', cheerText.includes('04') && cheerText.includes('הושלם!') && (await page.locator('.dxp-stage--cheer').count()) === 1 && cheerText.includes(await page.textContent('.dxp-stage--cheer .dxp-stage__t')) && await page.isVisible('[data-dxp-cheer-close]'));
+  await axe(page, 'case — the celebration');
+  await page.click('[data-dxp-cheer-close]');
+  check('…"thank you" puts it away and moves on to the sections', await page.isHidden('.dxp-cheer') && (await page.evaluate(() => document.activeElement.id)) === 'dxp-tabs');
 
   // 4. Link cannot be reused.
   const ctx2 = await browser.newContext();
@@ -86,6 +92,7 @@ async function dismissPrivacy(page) {
   check('case page is private, no-store', /private/.test(ch['cache-control']) && /no-store/.test(ch['cache-control']));
   const body = await page.textContent('main');
   check('case shows the spec numbers', ['480,000 ₪', '78,800 ₪', '45,000 ₪', '9,700 ₪', '24,000 ₪', '40,000 ₪'].every(v => body.includes(v)));
+  check('the celebration shows once', (await page.locator('.dxp-cheer').count()) === 0 && (await page.locator('.dxp-stage--cheer').count()) === 0);
   check('hidden entry and internal note are absent', !body.includes('פריט פנימי') && !body.includes('סעיף 6'));
   check('stage 05 is current', await page.getAttribute('.dxp-stage--active', 'aria-current') === 'step' && (await page.textContent('.dxp-stage--active')).includes('05'));
   check('the overview: the payment that waits, the money in one card, the stages as a line', (await page.textContent('.dxp-todo')).includes('דרישת תשלום') && (await page.textContent('.dxp-sum')).includes('עלות עד היום') && (await page.textContent('.dxp-sum')).includes('תקציב מאושר') && (await page.locator('.dxp-kpi').count()) === 0 && (await page.locator('.dxp-stage--done .dxp-stage__n').first().textContent()).includes('✓'));
@@ -129,6 +136,14 @@ async function dismissPrivacy(page) {
   await page.goto(caseUrl + '?tab=updates');
   await page.screenshot({ path: out('05-case-updates.png'), fullPage: true });
   await axe(page, 'case — updates');
+  await page.goto(caseUrl + '?tab=story');
+  const story = await page.textContent('.dxp-story');
+  check('our journey: what we did together, and the moments from the start to today', (await page.textContent('.dxp-count--days')).includes('ימים יחד') && (await page.getAttribute('.dxp-count--stages [data-dxp-count]', 'data-dxp-count')) === '4' && story.includes('יצאנו לדרך') && story.includes('הושלם: ') && (await page.locator('.dxp-moment--now').count()) === 1);
+  check('…no before and after without photos from two days', (await page.locator('[data-dxp-ba]').count()) === 0);
+  check('no horizontal scroll on our journey', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-dxp-count]')].every(e => e.textContent.replace(/\D/g, '') === e.getAttribute('data-dxp-count')));
+  await page.screenshot({ path: out('05b-case-story.png'), fullPage: true });
+  await axe(page, 'case — our journey');
 
   // 8. Negative paths.
   resp = await page.goto(BASE + '/portal/case/' + 'a'.repeat(24) + '/');

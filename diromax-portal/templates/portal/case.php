@@ -33,6 +33,7 @@ $tab_labels = array(
 	'documents' => __( 'הסכם ומסמכים', 'diromax-portal' ),
 	'updates'   => __( 'עדכונים', 'diromax-portal' ),
 	'photos'    => __( 'יומן צילומים', 'diromax-portal' ),
+	'story'     => __( 'הדרך שלנו', 'diromax-portal' ),
 	'messages'  => __( 'הודעות', 'diromax-portal' ),
 );
 $tab_icons  = array(
@@ -44,6 +45,7 @@ $tab_icons  = array(
 	'documents' => 'doc',
 	'updates'   => 'bell',
 	'photos'    => 'camera',
+	'story'     => 'flag',
 	'messages'  => 'chat',
 );
 $waiting    = count( array_filter( $view['decisions'], static fn( array $d ): bool => $d['pending'] ) );
@@ -79,6 +81,7 @@ $panel    = array(
 	'documents' => 'documents',
 	'updates'   => 'updates',
 	'photos'    => 'photos',
+	'story'     => 'story',
 	'messages'  => 'messages',
 )[ $current ] ?? 'finance';
 
@@ -132,6 +135,7 @@ if ( $choosing > 0 && $view['can_answer'] && ! $case['closed'] ) {
 $dx_money   = array_column( $view['kpis'], null, 'key' );
 $dx_journey = $view['journey'];
 $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! in_array( $tile['key'], array( 'budget', 'cost' ), true ) );
+$dx_cheer   = $view['cheer'];
 ?>
 <section class="dxp-head dxp-head--case" aria-labelledby="dxp-case-title">
 	<div class="dxp-wrap">
@@ -217,7 +221,7 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 							$dx_status = (string) $stage['status'];
 							$dx_when   = (string) ( $stage['when'] ?? '' );
 							?>
-							<li class="dxp-stage dxp-stage--<?php echo esc_attr( $dx_status ); ?>"<?php echo ! empty( $stage['current'] ) ? ' aria-current="step"' : ''; ?>>
+							<li class="dxp-stage dxp-stage--<?php echo esc_attr( $dx_status ); ?><?php echo null !== $dx_cheer && $dx_cheer['number'] === $stage['number'] ? ' dxp-stage--cheer' : ''; ?>"<?php echo ! empty( $stage['current'] ) ? ' aria-current="step"' : ''; ?>>
 								<span class="dxp-stage__n" aria-hidden="true"><?php echo 'done' === $dx_status ? '✓' : esc_html( (string) $stage['number'] ); ?></span>
 								<span class="dxp-stage__body">
 									<span class="dxp-stage__t"><?php echo esc_html( (string) $stage['name'] ); ?></span>
@@ -282,6 +286,36 @@ $dx_more    = array_filter( $view['kpis'], static fn( array $tile ): bool => ! i
 <div class="dxp-wrap dxp-dash">
 	<?php if ( null !== $notice ) : ?>
 		<p class="dxp-notice dxp-notice--<?php echo esc_attr( (string) $notice['type'] ); ?>" role="<?php echo 'error' === $notice['type'] ? 'alert' : 'status'; ?>"><?php echo esc_html( (string) $notice['text'] ); ?></p>
+	<?php endif; ?>
+
+	<?php if ( null !== $dx_cheer ) : ?>
+		<section class="dxp-cheer" aria-labelledby="dxp-cheer-title" data-dxp-cheer>
+			<span class="dxp-cheer__ico"><?php echo Icon::svg( 'spark', 28 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup. ?></span>
+			<div class="dxp-cheer__body">
+				<h2 class="dxp-cheer__t" id="dxp-cheer-title">
+					<?php
+					echo wp_kses(
+						sprintf(
+							/* translators: %s: stage number. */
+							__( 'שלב %s הושלם!', 'diromax-portal' ),
+							'<span class="dxp-num">' . esc_html( (string) $dx_cheer['number'] ) . '</span>'
+						),
+						array( 'span' => array( 'class' => true ) )
+					);
+					?>
+				</h2>
+				<p class="dxp-cheer__s">
+					<?php
+					/* translators: %s: stage name. */
+					echo esc_html( sprintf( __( '%s. עוד קומה בבניין, ועוד צעד גדול אל החלום.', 'diromax-portal' ), $dx_cheer['name'] ) );
+					?>
+				</p>
+				<p class="dxp-cheer__btns">
+					<a class="dxp-btn dxp-btn--sm dxp-btn--orange" href="<?php echo esc_url( add_query_arg( 'tab', 'story' ) . '#dxp-tabs' ); ?>"><?php esc_html_e( 'לכל הרגעים שלנו', 'diromax-portal' ); ?></a>
+					<button class="dxp-btn dxp-btn--sm" type="button" data-dxp-cheer-close hidden><?php esc_html_e( 'תודה!', 'diromax-portal' ); ?></button>
+				</p>
+			</div>
+		</section>
 	<?php endif; ?>
 
 	<div class="dxp-overview">
