@@ -23,12 +23,18 @@ defined( 'ABSPATH' ) || exit;
  * Every read goes through defaults and sanitize(), so a hand-edited option can
  * never feed an unexpected type or value to the rest of the plugin.
  *
- * @phpstan-type SettingsShape array{vat_rate:int, quiet_minutes:int, max_wait_minutes:int, hide_amounts:bool, payment_details:string, access_months:int, categories:array<string, string>, subcategories:array<string, array<string, string>>, plan_template:array<int, array{label:string, trigger_on:string, stage:int, trigger_date:null, kind:string, amount:int, percent:int, pay_to:string, payee:string, days:int}>, schedule_weeks:array<int, int>, daily_hour:int, remind_before_days:int, remind_overdue_every:int, remind_overdue_max:int, monthly_summary:bool, stale_days:int, morning_summary:bool}
+ * @phpstan-type SettingsShape array{vat_rate:int, quiet_minutes:int, max_wait_minutes:int, hide_amounts:bool, payment_details:string, access_months:int, categories:array<string, string>, subcategories:array<string, array<string, string>>, plan_template:array<int, array{label:string, trigger_on:string, stage:int, trigger_date:null, kind:string, amount:int, percent:int, pay_to:string, payee:string, days:int}>, schedule_weeks:array<int, int>, daily_hour:int, remind_before_days:int, remind_overdue_every:int, remind_overdue_max:int, monthly_summary:bool, stale_days:int, morning_summary:bool, vision:string, motivation:array<int, string>}
  */
 final class Settings {
 
 	/** Option name. */
 	public const OPTION = 'dx_portal_settings';
+
+	/** Most lines of the vision at the bottom of the case page. */
+	public const VISION_LINES = 3;
+
+	/** Most lines of the day the office can write. */
+	public const MOTIVATION_LINES = 12;
 
 	/**
 	 * Settings with defaults applied.
@@ -152,6 +158,15 @@ final class Settings {
 			'monthly_summary'      => true,
 			'morning_summary'      => true,
 			'stale_days'           => 21,
+			// The bottom of the client's case page (spec 35): the vision, its last line in orange, and a line of the day.
+			'vision'               => __( "אנחנו לא מייעצים ונעלמים.\nאנחנו לוקחים את הנכס עד הסוף.", 'diromax-portal' ),
+			'motivation'           => array(
+				__( 'מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.', 'diromax-portal' ),
+				__( 'כל שלב שנסגר מקרב את הנכס לשווי החדש שלו.', 'diromax-portal' ),
+				__( 'הבירוקרטיה, הספקים והחתימות עלינו. ההחלטות שלכם.', 'diromax-portal' ),
+				__( 'שווי לא נבנה ביום אחד. הוא נבנה שלב אחרי שלב.', 'diromax-portal' ),
+				__( 'נכס שמנוצל עד הסוף הוא נכס שעובד בשבילכם.', 'diromax-portal' ),
+			),
 			'categories'           => array(
 				'research'     => __( 'בדיקות ומידע תכנוני', 'diromax-portal' ),
 				'architecture' => __( 'אדריכלות ותכנון', 'diromax-portal' ),
@@ -220,7 +235,34 @@ final class Settings {
 			'monthly_summary'      => self::bool_of( $input['monthly_summary'] ?? null, $defaults['monthly_summary'] ),
 			'morning_summary'      => self::bool_of( $input['morning_summary'] ?? null, $defaults['morning_summary'] ),
 			'stale_days'           => self::int_in( $input['stale_days'] ?? null, 3, 90, $defaults['stale_days'] ),
+			'vision'               => array_key_exists( 'vision', $input ) ? implode( "\n", self::lines_from( $input['vision'], self::VISION_LINES, 120 ) ) : $defaults['vision'],
+			'motivation'           => array_key_exists( 'motivation', $input ) ? self::lines_from( $input['motivation'], self::MOTIVATION_LINES, 140 ) : $defaults['motivation'],
 		);
+	}
+
+	/**
+	 * Short lines of text, from a list or from text with a line each: empty
+	 * lines dropped, each line cut to a length, at most a number of lines.
+	 * Anything else is no lines, which hides that part of the page.
+	 *
+	 * @param mixed $value Raw value.
+	 * @param int   $count Most lines.
+	 * @param int   $chars Most characters in a line.
+	 * @return array<int, string>
+	 */
+	private static function lines_from( mixed $value, int $count, int $chars ): array {
+		$raw   = is_string( $value ) ? preg_split( '/\R/u', $value ) : ( is_array( $value ) ? $value : array() );
+		$lines = array();
+
+		foreach ( false === $raw ? array() : $raw as $line ) {
+			$line = is_string( $line ) ? mb_substr( Text::line( $line ), 0, $chars ) : '';
+
+			if ( '' !== $line ) {
+				$lines[] = $line;
+			}
+		}
+
+		return array_slice( $lines, 0, $count );
 	}
 
 	/**

@@ -15,6 +15,7 @@ use Diromax\Portal\Portal\CaseView;
 use Diromax\Portal\Service\DecisionService;
 use Diromax\Portal\Service\DocRequestService;
 use Diromax\Portal\Service\Stages;
+use Diromax\Portal\Settings;
 
 final class OverviewTest extends PortalTestCase {
 
@@ -278,5 +279,98 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertMatchesRegularExpression( '#<a class="dxc-fab" href="[^"]*wp-admin[^"]*tab=messages\#dxc"#', $html );
 
 		$this->assertStringNotContainsString( 'class="dxc-fab"', $this->page( $case, $manager, 'messages' ), 'Not over the chat itself.' );
+	}
+
+	public function test_the_head_shows_what_the_project_is_and_the_city_in_orange(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$html    = $this->page( $this->case_for( $manager, $owner ), $owner );
+
+		$this->assertStringContainsString( '<p class="dxp-scope"><i aria-hidden="true"></i>הוספת יחידת דיור על הגג</p>', $html );
+		$this->assertMatchesRegularExpression( '#<h1 id="dxp-case-title">\s*רח׳ הזית 14,\s*<span class="dxp-go">קריית אונו</span>\s*</h1>#u', $html );
+		$this->assertStringNotContainsString( '<li class="dxp-tag">הוספת יחידת דיור', $html, 'The project is said once, above the title.' );
+	}
+
+	public function test_the_vision_and_the_line_of_the_day_close_the_case_page(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$case    = $this->case_for( $manager, $owner );
+
+		Settings::save(
+			array(
+				'vision'     => "שורה ראשונה\nשורה שנייה",
+				'motivation' => 'המשפט של היום.',
+			)
+		);
+		$html   = $this->page( $case, $owner, 'overview' );
+		$spirit = self::part( $html, 'dxp-spirit', 'section' );
+
+		$this->assertStringContainsString( 'aria-labelledby="dxp-spirit-title"', $html );
+		$this->assertMatchesRegularExpression( '#<h2 class="dxp-spirit__t" id="dxp-spirit-title">\s*<span class="dxp-spirit__l">שורה ראשונה</span>\s*<span class="dxp-spirit__l dxp-go">שורה שנייה</span>\s*</h2>#u', $html, 'The last line in orange.' );
+		$this->assertMatchesRegularExpression( '#<blockquote class="dxp-memo__q"><p>המשפט של היום.</p></blockquote>\s*<figcaption class="dxp-memo__by">צוות דירומקס</figcaption>#u', $html );
+		$this->assertNotSame( '', $spirit );
+		$this->assertGreaterThan( (int) strpos( $html, '<nav class="dxp-tabs"' ), (int) strpos( $html, '<section class="dxp-spirit"' ), 'Lower down, under the sections.' );
+		$this->assertStringContainsString( '<section class="dxp-spirit"', $this->page( $case, $owner, 'finance' ), 'On every section of the case.' );
+	}
+
+	public function test_an_empty_vision_or_list_hides_that_part_and_both_empty_hide_the_section(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$case    = $this->case_for( $manager, $owner );
+
+		Settings::save(
+			array(
+				'vision'     => '',
+				'motivation' => 'רק משפט.',
+			)
+		);
+		$html = $this->page( $case, $owner );
+		$this->assertStringContainsString( '<section class="dxp-spirit" aria-label="משפט היום">', $html );
+		$this->assertStringNotContainsString( 'dxp-spirit__t', $html );
+
+		Settings::save(
+			array(
+				'vision'     => 'רק חזון.',
+				'motivation' => "\n  \n",
+			)
+		);
+		$html = $this->page( $case, $owner );
+		$this->assertStringContainsString( 'dxp-spirit__in dxp-spirit__in--solo', $html );
+		$this->assertStringNotContainsString( 'dxp-memo', $html );
+
+		Settings::save(
+			array(
+				'vision'     => '',
+				'motivation' => '',
+			)
+		);
+		$this->assertStringNotContainsString( 'dxp-spirit', $this->page( $case, $owner ), 'Negative: nothing to say, no section.' );
+	}
+
+	public function test_the_lines_are_cleaned_cut_and_counted_and_escaped_on_the_page(): void {
+		$saved = Settings::save(
+			array(
+				'vision'     => "  א  \n\nב\nג\nד",
+				'motivation' => implode( "\n", array_fill( 0, 20, str_repeat( 'מ', 200 ) ) ),
+			)
+		);
+
+		$this->assertSame( "א\nב\nג", $saved['vision'], 'Three lines at most, empty lines dropped.' );
+		$this->assertCount( Settings::MOTIVATION_LINES, $saved['motivation'] );
+		$this->assertSame( 140, mb_strlen( $saved['motivation'][0] ) );
+		$this->assertSame( Settings::defaults()['motivation'], Settings::sanitize( array() )['motivation'], 'Not sent at all: the defaults.' );
+		$this->assertSame( array(), Settings::sanitize( array( 'motivation' => array( 'x' => array( 'nested' ) ) ) )['motivation'], 'Negative: anything but lines is no lines.' );
+
+		$manager = $this->manager();
+		$owner   = $this->client();
+		Settings::save(
+			array(
+				'vision'     => '<b>חזון</b>',
+				'motivation' => '<script>alert(1)</script>',
+			)
+		);
+		$html = $this->page( $this->case_for( $manager, $owner ), $owner );
+		$this->assertStringNotContainsString( '<script>alert(1)</script>', $html, 'Negative: written as text.' );
+		$this->assertStringNotContainsString( '<b>חזון</b>', $html );
 	}
 }

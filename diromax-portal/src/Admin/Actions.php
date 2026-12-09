@@ -851,6 +851,9 @@ final class Actions {
 			'access_months'    => sanitize_text_field( (string) ( $raw['access_months'] ?? '' ) ),
 			'monthly_summary'  => isset( $raw['monthly_summary'] ) ? '1' : '0',
 			'morning_summary'  => isset( $raw['morning_summary'] ) ? '1' : '0',
+			// The bottom of the client's case page (spec 35); Settings keeps short lines only.
+			'vision'           => sanitize_textarea_field( (string) ( $raw['vision'] ?? '' ) ),
+			'motivation'       => sanitize_textarea_field( (string) ( $raw['motivation'] ?? '' ) ),
 		);
 
 		foreach ( array( 'daily_hour', 'remind_before_days', 'remind_overdue_every', 'remind_overdue_max', 'stale_days' ) as $number ) {
