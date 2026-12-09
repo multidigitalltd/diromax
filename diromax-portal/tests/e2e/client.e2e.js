@@ -98,6 +98,18 @@ async function dismissPrivacy(page) {
   await page.screenshot({ path: out('03-case-finance.png'), fullPage: true });
   await axe(page, 'case — finance');
 
+  // The notes at the bottom of the case page (spec 36).
+  const firstNote = await page.textContent('.dxp-memo.is-on');
+  check('the notes: the buttons come with the script, one note shows', !(await page.$eval('.dxp-notes__nav', e => e.hidden)) && (await page.$$eval('.dxp-memo', ns => ns.filter(n => getComputedStyle(n).visibility === 'visible').length)) === 1);
+  await page.click('[data-dxp-notes-play]');
+  check('…a button stops them turning', (await page.getAttribute('[data-dxp-notes-play]', 'aria-label')) === 'הפעלת החלפת הפתקים' && (await page.getAttribute('.dxp-notes__stack', 'aria-live')) === 'polite');
+  await page.click('[data-dxp-notes-next]');
+  check('…and "next" puts the next note on top', (await page.textContent('.dxp-memo.is-on')) !== firstNote && (await page.textContent('[data-dxp-notes-at]')) === '2');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  check('…with less motion asked for, they do not turn on their own', (await page.getAttribute('[data-dxp-notes-play]', 'aria-label')) === 'הפעלת החלפת הפתקים');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   // 6. Next payments, then payments made (1.20.0).
   const dueText = await page.textContent('.dxp-due');
   const paidText = await page.textContent('.dxp-paid');

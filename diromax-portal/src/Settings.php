@@ -33,8 +33,23 @@ final class Settings {
 	/** Most lines of the vision at the bottom of the case page. */
 	public const VISION_LINES = 3;
 
-	/** Most lines of the day the office can write. */
-	public const MOTIVATION_LINES = 12;
+	/** Most notes the office can write. */
+	public const MOTIVATION_LINES = 20;
+
+	/**
+	 * The texts of 1.24.0, while nobody changed them: saved as they were, they
+	 * follow today's defaults instead.
+	 */
+	private const FIRST_VISION = "אנחנו לא מייעצים ונעלמים.\nאנחנו לוקחים את הנכס עד הסוף.";
+
+	/** See FIRST_VISION. */
+	private const FIRST_MOTIVATION = array(
+		'מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.',
+		'כל שלב שנסגר מקרב את הנכס לשווי החדש שלו.',
+		'הבירוקרטיה, הספקים והחתימות עלינו. ההחלטות שלכם.',
+		'שווי לא נבנה ביום אחד. הוא נבנה שלב אחרי שלב.',
+		'נכס שמנוצל עד הסוף הוא נכס שעובד בשבילכם.',
+	);
 
 	/**
 	 * Settings with defaults applied.
@@ -158,14 +173,21 @@ final class Settings {
 			'monthly_summary'      => true,
 			'morning_summary'      => true,
 			'stale_days'           => 21,
-			// The bottom of the client's case page (spec 35): the vision, its last line in orange, and a line of the day.
-			'vision'               => __( "אנחנו לא מייעצים ונעלמים.\nאנחנו לוקחים את הנכס עד הסוף.", 'diromax-portal' ),
+			// The bottom of the client's case page (spec 35, 36): the vision, its last line in orange, and the notes that take turns.
+			'vision'               => __( "אנחנו איתכם בכל צעד,\nעד הגשמת החלום\nועד המקסימום מהנכס.", 'diromax-portal' ),
 			'motivation'           => array(
-				__( 'מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.', 'diromax-portal' ),
-				__( 'כל שלב שנסגר מקרב את הנכס לשווי החדש שלו.', 'diromax-portal' ),
-				__( 'הבירוקרטיה, הספקים והחתימות עלינו. ההחלטות שלכם.', 'diromax-portal' ),
-				__( 'שווי לא נבנה ביום אחד. הוא נבנה שלב אחרי שלב.', 'diromax-portal' ),
-				__( 'נכס שמנוצל עד הסוף הוא נכס שעובד בשבילכם.', 'diromax-portal' ),
+				__( 'כל חלום גדול מתחיל בצעד אחד, ואת הצעד הזה כבר עשיתם.', 'diromax-portal' ),
+				__( 'הבית שחלמתם עליו כבר מתחיל לקבל צורה.', 'diromax-portal' ),
+				__( 'כל חתימה, כל אישור וכל שלב מקרבים אתכם אל החלום.', 'diromax-portal' ),
+				__( 'מה שהיום הוא שרטוט, מחר יהיה הבית שלכם.', 'diromax-portal' ),
+				__( 'חלומות מתגשמים עם תוכנית, סבלנות ואנשים טובים לצידכם.', 'diromax-portal' ),
+				__( 'עוד שלב מאחורינו, והחלום קרוב יותר מאתמול.', 'diromax-portal' ),
+				__( 'הנכס שלכם שווה יותר ממה שנדמה. אנחנו כאן כדי להוציא ממנו את המקסימום.', 'diromax-portal' ),
+				__( 'בית לא נבנה ביום אחד, אבל כל יום בונה אותו.', 'diromax-portal' ),
+				__( 'הבירוקרטיה עלינו. ההתרגשות כולה שלכם.', 'diromax-portal' ),
+				__( 'עוד מעט תעמדו בבית החדש ותגידו: היה שווה כל רגע.', 'diromax-portal' ),
+				__( 'לחלום בגדול זה הצעד הראשון. להגשים זה התפקיד שלנו.', 'diromax-portal' ),
+				__( 'אתם בידיים טובות. אנחנו איתכם עד הסוף הטוב.', 'diromax-portal' ),
 			),
 			'categories'           => array(
 				'research'     => __( 'בדיקות ומידע תכנוני', 'diromax-portal' ),
@@ -235,9 +257,45 @@ final class Settings {
 			'monthly_summary'      => self::bool_of( $input['monthly_summary'] ?? null, $defaults['monthly_summary'] ),
 			'morning_summary'      => self::bool_of( $input['morning_summary'] ?? null, $defaults['morning_summary'] ),
 			'stale_days'           => self::int_in( $input['stale_days'] ?? null, 3, 90, $defaults['stale_days'] ),
-			'vision'               => array_key_exists( 'vision', $input ) ? implode( "\n", self::lines_from( $input['vision'], self::VISION_LINES, 120 ) ) : $defaults['vision'],
-			'motivation'           => array_key_exists( 'motivation', $input ) ? self::lines_from( $input['motivation'], self::MOTIVATION_LINES, 140 ) : $defaults['motivation'],
+			'vision'               => self::vision_from( $input, $defaults['vision'] ),
+			'motivation'           => self::motivation_from( $input, $defaults['motivation'] ),
 		);
+	}
+
+	/**
+	 * The vision: up to three lines. Not sent, or still the text of 1.24.0:
+	 * the default.
+	 *
+	 * @param array<string, mixed> $input    Raw values.
+	 * @param string               $fallback Default.
+	 * @return string
+	 */
+	private static function vision_from( array $input, string $fallback ): string {
+		if ( ! array_key_exists( 'vision', $input ) ) {
+			return $fallback;
+		}
+
+		$vision = implode( "\n", self::lines_from( $input['vision'], self::VISION_LINES, 120 ) );
+
+		return self::FIRST_VISION === $vision ? $fallback : $vision;
+	}
+
+	/**
+	 * The notes: up to twenty lines. Not sent, or still the lines of 1.24.0:
+	 * the defaults.
+	 *
+	 * @param array<string, mixed> $input    Raw values.
+	 * @param array<int, string>   $fallback Defaults.
+	 * @return array<int, string>
+	 */
+	private static function motivation_from( array $input, array $fallback ): array {
+		if ( ! array_key_exists( 'motivation', $input ) ) {
+			return $fallback;
+		}
+
+		$lines = self::lines_from( $input['motivation'], self::MOTIVATION_LINES, 140 );
+
+		return self::FIRST_MOTIVATION === $lines ? $fallback : $lines;
 	}
 
 	/**

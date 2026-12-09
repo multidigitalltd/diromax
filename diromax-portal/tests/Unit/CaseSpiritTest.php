@@ -53,6 +53,15 @@ final class CaseSpiritTest extends TestCase {
 		$this->assertSame( 'יחיד', Motivation::of_the_day( array( 5 => 'יחיד' ), '2026-12-09', 'case-a' ), 'Keys from a saved list do not matter.' );
 	}
 
+	public function test_the_notes_turn_in_their_order_from_the_line_of_the_day(): void {
+		$order = Motivation::from_today( self::LINES, '2026-12-09', 'case-a' );
+		$first = (int) array_search( $order[0], self::LINES, true );
+
+		$this->assertSame( Motivation::of_the_day( self::LINES, '2026-12-09', 'case-a' ), $order[0] );
+		$this->assertSame( array( self::LINES[ $first ], self::LINES[ ( $first + 1 ) % 3 ], self::LINES[ ( $first + 2 ) % 3 ] ), $order, 'Every note once, in the office\'s order.' );
+		$this->assertSame( array(), Motivation::from_today( array(), '2026-12-09', 'case-a' ) );
+	}
+
 	public function test_the_title_splits_at_its_last_comma_for_the_orange_line(): void {
 		$this->assertSame(
 			array(

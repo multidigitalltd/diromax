@@ -641,20 +641,37 @@
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .dxp-spirit .dxp-go { background-image: linear-gradient(to left, #c9600d, #a1510c); -webkit-background-clip: text; background-clip: text; color: transparent; }
 }
-/* The line of the day: a note in handwriting, taped to the panel, as on the site. */
-.dxp-memo { position: relative; justify-self: center; width: min(100%, 340px); margin: 0; padding: 34px 28px 22px; border-radius: 4px 4px 18px 4px; background: #ffe9a6; color: #26315a; rotate: -3deg; box-shadow: 0 12px 18px -12px rgba(20, 33, 82, .5); }
+/* The notes: handwritten, taped to the panel as on the site, taking turns
+   (spec 36). The notes share one cell, so the panel keeps its height. */
+.dxp-notes { justify-self: center; display: grid; justify-items: center; gap: 20px; width: min(100%, 360px); }
+.dxp-notes__stack { position: relative; isolation: isolate; display: grid; width: 100%; padding: 12px 6px 6px; }
+/* Two more notes peek from under the one on top. */
+.dxp-notes--many .dxp-notes__stack::before, .dxp-notes--many .dxp-notes__stack::after { content: ''; position: absolute; z-index: -1; border-radius: 4px 4px 18px 4px; box-shadow: 0 10px 16px -12px rgba(20, 33, 82, .45); }
+.dxp-notes--many .dxp-notes__stack::before { inset: 20px 0 0 16px; background: #ffd0a8; rotate: 5deg; }
+.dxp-notes--many .dxp-notes__stack::after { inset: 16px 18px 2px 2px; background: #dbe6ff; rotate: -7deg; }
+.dxp-memo { grid-area: 1 / 1; position: relative; display: flex; flex-direction: column; justify-content: center; margin: 0; padding: 34px 28px 22px; border-radius: 4px 4px 18px 4px; background: #ffe9a6; color: #26315a; rotate: -3deg; box-shadow: 0 12px 18px -12px rgba(20, 33, 82, .5); }
+.dxp-memo:not(.is-on) { visibility: hidden; }
+.dxp-memo:nth-child(3n+2) { background: #ffd0a8; rotate: 2deg; }
+.dxp-memo:nth-child(3n) { background: #dbe6ff; rotate: -1.5deg; }
 .dxp-memo::before { content: ''; position: absolute; top: -8px; left: 50%; width: 64px; height: 18px; translate: -50% 0; rotate: -4deg; background: rgba(29, 58, 143, .16); }
 .dxp-memo__q { margin: 0; }
 .dxp-memo__q p { margin: 0; font-family: 'Gveret Levin', 'Heebo', cursive; font-size: clamp(23px, 2.2vw, 28px); line-height: 1.32; }
 .dxp-memo__by { margin-top: 14px; font-family: 'Gveret Levin', 'Heebo', cursive; font-size: 19px; text-align: end; }
 .dxp-memo__by::before { content: '\2014\00a0'; }
+.dxp-notes__nav { display: flex; align-items: center; gap: 10px; }
+.dxp-notes__nav[hidden] { display: none; }
+.dxp-notes__btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1.5px dashed rgba(12, 19, 48, .5); border-radius: 50%; background: rgba(255, 255, 255, .65); color: var(--p-hi); cursor: pointer; transition: background-color .18s ease, border-color .18s ease; }
+.dxp-notes__btn:hover { border-style: solid; border-color: var(--p-hi); background: #fff; }
+.dxp-notes__btn:focus-visible { outline: 3px solid var(--p-blue); outline-offset: 3px; }
+.dxp-notes__btn .dxp-ico--play, .dxp-notes__btn.is-paused .dxp-ico--pause { display: none; }
+.dxp-notes__btn.is-paused .dxp-ico--play { display: block; }
+.dxp-notes__at { margin-inline-start: 6px; font-size: 14px; font-weight: 700; color: var(--p-muted); }
 @media (prefers-reduced-motion: no-preference) {
   .dxp-memo { transition: rotate .35s cubic-bezier(.2, .75, .25, 1), translate .35s cubic-bezier(.2, .75, .25, 1); }
-  .dxp-memo:hover { rotate: 0deg; translate: 0 -4px; }
+  .dxp-memo.is-on:hover { rotate: 0deg; translate: 0 -4px; }
 }
 @media (max-width: 860px) {
   .dxp-spirit__in { grid-template-columns: minmax(0, 1fr); }
-  .dxp-memo { rotate: -2deg; }
 }
 
 /* report page (spec 16.5) */

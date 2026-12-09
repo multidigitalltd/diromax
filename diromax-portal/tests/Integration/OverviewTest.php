@@ -291,7 +291,7 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertStringNotContainsString( '<li class="dxp-tag">הוספת יחידת דיור', $html, 'The project is said once, above the title.' );
 	}
 
-	public function test_the_vision_and_the_line_of_the_day_close_the_case_page(): void {
+	public function test_the_vision_and_a_single_note_close_the_case_page(): void {
 		$manager = $this->manager();
 		$owner   = $this->client();
 		$case    = $this->case_for( $manager, $owner );
@@ -307,8 +307,10 @@ final class OverviewTest extends PortalTestCase {
 
 		$this->assertStringContainsString( 'aria-labelledby="dxp-spirit-title"', $html );
 		$this->assertMatchesRegularExpression( '#<h2 class="dxp-spirit__t" id="dxp-spirit-title">\s*<span class="dxp-spirit__l">שורה ראשונה</span>\s*<span class="dxp-spirit__l dxp-go">שורה שנייה</span>\s*</h2>#u', $html, 'The last line in orange.' );
-		$this->assertMatchesRegularExpression( '#<blockquote class="dxp-memo__q"><p>המשפט של היום.</p></blockquote>\s*<figcaption class="dxp-memo__by">צוות דירומקס</figcaption>#u', $html );
+		$this->assertMatchesRegularExpression( '#<figure class="dxp-memo is-on">\s*<blockquote class="dxp-memo__q"><p>המשפט של היום.</p></blockquote>\s*<figcaption class="dxp-memo__by">צוות דירומקס</figcaption>#u', $html );
 		$this->assertNotSame( '', $spirit );
+		$this->assertStringNotContainsString( 'data-dxp-notes', $spirit, 'One note does not turn.' );
+		$this->assertStringNotContainsString( 'dxp-notes__nav', $spirit );
 		$this->assertGreaterThan( (int) strpos( $html, '<nav class="dxp-tabs"' ), (int) strpos( $html, '<section class="dxp-spirit"' ), 'Lower down, under the sections.' );
 		$this->assertStringContainsString( '<section class="dxp-spirit"', $this->page( $case, $owner, 'finance' ), 'On every section of the case.' );
 	}
@@ -325,7 +327,7 @@ final class OverviewTest extends PortalTestCase {
 			)
 		);
 		$html = $this->page( $case, $owner );
-		$this->assertStringContainsString( '<section class="dxp-spirit" aria-label="משפט היום">', $html );
+		$this->assertStringContainsString( '<section class="dxp-spirit" aria-label="פתקים מצוות דירומקס">', $html );
 		$this->assertStringNotContainsString( 'dxp-spirit__t', $html );
 
 		Settings::save(
@@ -351,7 +353,7 @@ final class OverviewTest extends PortalTestCase {
 		$saved = Settings::save(
 			array(
 				'vision'     => "  א  \n\nב\nג\nד",
-				'motivation' => implode( "\n", array_fill( 0, 20, str_repeat( 'מ', 200 ) ) ),
+				'motivation' => implode( "\n", array_fill( 0, 30, str_repeat( 'מ', 200 ) ) ),
 			)
 		);
 
@@ -372,5 +374,51 @@ final class OverviewTest extends PortalTestCase {
 		$html = $this->page( $this->case_for( $manager, $owner ), $owner );
 		$this->assertStringNotContainsString( '<script>alert(1)</script>', $html, 'Negative: written as text.' );
 		$this->assertStringNotContainsString( '<b>חזון</b>', $html );
+	}
+
+	public function test_several_notes_take_turns_from_todays_note_with_buttons_to_stop_and_turn(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$case    = $this->case_for( $manager, $owner );
+		$lines   = array( 'פתק אלף', 'פתק בית', 'פתק גימל' );
+
+		Settings::save( array( 'motivation' => implode( "\n", $lines ) ) );
+		$order  = \Diromax\Portal\Domain\Motivation::from_today( $lines, $this->clock->today(), $case->public_id );
+		$spirit = self::part( $this->page( $case, $owner ), 'dxp-spirit', 'section' );
+
+		$this->assertStringContainsString( '<div class="dxp-notes dxp-notes--many" role="region" aria-roledescription="פתקים מתחלפים" aria-label="פתקים מצוות דירומקס" data-dxp-notes>', $spirit );
+		$this->assertStringContainsString( '<div class="dxp-notes__stack" aria-live="off">', $spirit );
+		$this->assertSame( 3, substr_count( $spirit, '<figure class="dxp-memo' ) );
+		$this->assertSame( 1, substr_count( $spirit, 'dxp-memo is-on' ), 'Without JavaScript one note shows.' );
+		$this->assertMatchesRegularExpression( '#<figure class="dxp-memo is-on" role="group" aria-roledescription="פתק" aria-label="1 מתוך 3">\s*<blockquote class="dxp-memo__q"><p>' . preg_quote( $order[0], '#' ) . '</p>#u', $spirit, 'Today\'s note first.' );
+		$this->assertLessThan( strpos( $spirit, $order[2] ), strpos( $spirit, $order[1] ), 'Then the others in the office\'s order.' );
+		$this->assertStringContainsString( '<div class="dxp-notes__nav" hidden>', $spirit, 'The buttons appear with the script.' );
+		$this->assertStringContainsString( 'data-dxp-notes-play data-dxp-stop="עצירת החלפת הפתקים" data-dxp-start="הפעלת החלפת הפתקים" aria-label="עצירת החלפת הפתקים"', $spirit, 'A way to stop what moves (WCAG 2.2.2).' );
+		$this->assertStringContainsString( 'data-dxp-notes-prev aria-label="הפתק הקודם"', $spirit );
+		$this->assertStringContainsString( 'data-dxp-notes-next aria-label="הפתק הבא"', $spirit );
+		$this->assertStringContainsString( '<span class="dxp-num">3</span>', $spirit );
+	}
+
+	public function test_the_texts_of_the_first_version_follow_the_new_ones_until_someone_edits_them(): void {
+		$first = Settings::save(
+			array(
+				'vision'     => "אנחנו לא מייעצים ונעלמים.\nאנחנו לוקחים את הנכס עד הסוף.",
+				'motivation' => "מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.\nכל שלב שנסגר מקרב את הנכס לשווי החדש שלו.\nהבירוקרטיה, הספקים והחתימות עלינו. ההחלטות שלכם.\nשווי לא נבנה ביום אחד. הוא נבנה שלב אחרי שלב.\nנכס שמנוצל עד הסוף הוא נכס שעובד בשבילכם.",
+			)
+		);
+
+		$this->assertSame( Settings::defaults()['vision'], $first['vision'] );
+		$this->assertStringContainsString( 'עד הגשמת החלום', $first['vision'] );
+		$this->assertSame( Settings::defaults()['motivation'], $first['motivation'] );
+		$this->assertCount( 12, $first['motivation'] );
+
+		$edited = Settings::save(
+			array(
+				'vision'     => "אנחנו לא מייעצים ונעלמים.\nשורה שלנו.",
+				'motivation' => 'מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.',
+			)
+		);
+		$this->assertSame( "אנחנו לא מייעצים ונעלמים.\nשורה שלנו.", $edited['vision'], 'Negative: an edited text stays.' );
+		$this->assertSame( array( 'מגיע לכם את המקסימום. אנחנו כאן כדי שתקבלו אותו.' ), $edited['motivation'] );
 	}
 }

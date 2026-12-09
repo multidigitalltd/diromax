@@ -267,19 +267,19 @@ final class CaseView {
 	}
 
 	/**
-	 * The bottom of the case page (spec 35): the office's vision, a line at a
-	 * time, and the line of the day for this case.
+	 * The bottom of the case page (spec 35, 36): the office's vision, a line
+	 * at a time, and the notes that take turns, from today's line for this case.
 	 *
 	 * @param CaseRecord $client_case Case.
 	 * @param string     $today       Date, Y-m-d.
-	 * @return array{vision:array<int, string>, note:string}
+	 * @return array{vision:array<int, string>, notes:array<int, string>}
 	 */
 	public static function spirit( CaseRecord $client_case, string $today ): array {
 		$settings = Settings::all();
 
 		return array(
 			'vision' => '' === $settings['vision'] ? array() : explode( "\n", $settings['vision'] ),
-			'note'   => Motivation::of_the_day( $settings['motivation'], $today, $client_case->public_id ),
+			'notes'  => Motivation::from_today( $settings['motivation'], $today, $client_case->public_id ),
 		);
 	}
 
