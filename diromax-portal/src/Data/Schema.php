@@ -23,13 +23,13 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '16';
+	public const VERSION = '17';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
 
 	/** Every table, without prefix. */
-	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers', 'closures', 'chat_seen' );
+	public const TABLES = array( 'cases', 'case_members', 'ledger', 'budget', 'updates', 'documents', 'audit', 'events', 'mail_log', 'login_tokens', 'decisions', 'acknowledgements', 'tasks', 'doc_requests', 'sign_requests', 'signatures', 'messages', 'photos', 'meetings', 'meeting_people', 'plan', 'schedule', 'visits', 'findings', 'comparisons', 'offers', 'closures', 'chat_seen', 'valuations' );
 
 	/**
 	 * Full table name.
@@ -126,6 +126,7 @@ final class Schema {
 		$offers  = self::table( 'offers' );
 		$closed  = self::table( 'closures' );
 		$seen    = self::table( 'chat_seen' );
+		$values  = self::table( 'valuations' );
 
 		return array(
 			"CREATE TABLE {$cases} (
@@ -634,6 +635,20 @@ final class Schema {
   KEY case_id (case_id),
   KEY document_id (document_id)
 ) {$c};",
+			"CREATE TABLE {$values} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  case_id bigint(20) unsigned NOT NULL,
+  valued_on date NOT NULL,
+  amount bigint(20) NOT NULL,
+  source varchar(120) NOT NULL DEFAULT '',
+  note varchar(300) NOT NULL DEFAULT '',
+  visible tinyint(1) NOT NULL DEFAULT 1,
+  created_by bigint(20) unsigned NOT NULL DEFAULT 0,
+  created_at datetime NOT NULL,
+  updated_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY case_date (case_id,valued_on)
+) {$c};",
 		);
 	}
 
@@ -700,6 +715,8 @@ final class Schema {
 			'dx_offers_case'    => array( 'offers', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_offers_doc'     => array( 'offers', 'FOREIGN KEY (document_id) REFERENCES ' . self::table( 'documents' ) . ' (id) ON DELETE SET NULL' ),
 			'dx_docs_copy_of'   => array( 'documents', 'FOREIGN KEY (signed_from) REFERENCES ' . self::table( 'documents' ) . ' (id) ON DELETE CASCADE' ),
+			'dx_values_case'    => array( 'valuations', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
+			'dx_values_amount'  => array( 'valuations', 'CHECK (amount > 0)' ),
 		);
 	}
 

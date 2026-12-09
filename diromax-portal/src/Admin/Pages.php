@@ -37,6 +37,7 @@ use Diromax\Portal\Service\ScheduleService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\TaskService;
+use Diromax\Portal\Service\ValueService;
 use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Settings;
 use Diromax\Portal\Support\AssetFile;
@@ -56,7 +57,7 @@ final class Pages {
 	private const BOARD_LIMIT = 500;
 
 	/** Case screen tabs. */
-	public const TABS = array( 'overview', 'tasks', 'meetings', 'details', 'schedule', 'visits', 'members', 'budget', 'finance', 'plan', 'quotes', 'decisions', 'updates', 'photos', 'messages', 'documents', 'log' );
+	public const TABS = array( 'overview', 'tasks', 'meetings', 'details', 'schedule', 'visits', 'members', 'budget', 'finance', 'plan', 'value', 'quotes', 'decisions', 'updates', 'photos', 'messages', 'documents', 'log' );
 
 	/**
 	 * Tabs shown under one tab of the bar (spec 28): the money of a case is
@@ -518,6 +519,11 @@ final class Pages {
 				'today'  => $this->app->clock->today(),
 				'closed' => CaseStatus::Closed === $client_case->status,
 			),
+			'value'     => array(
+				'value'  => ( new ValueService( $this->app ) )->for_staff( $client_case ),
+				'today'  => $this->app->clock->today(),
+				'closed' => CaseStatus::Closed === $client_case->status,
+			),
 			'visits'    => ( new VisitService( $this->app ) )->for_staff( $client_case ) + array(
 				'severities' => VisitService::severities(),
 				'today'      => $this->app->clock->today(),
@@ -742,6 +748,7 @@ final class Pages {
 			'budget'    => __( 'תקציב', 'diromax-portal' ),
 			'finance'   => __( 'כספים', 'diromax-portal' ),
 			'plan'      => __( 'תוכנית תשלומים', 'diromax-portal' ),
+			'value'     => __( 'שווי הנכס', 'diromax-portal' ),
 			'quotes'    => __( 'הצעות מחיר', 'diromax-portal' ),
 			'decisions' => __( 'החלטות', 'diromax-portal' ),
 			'updates'   => __( 'עדכונים', 'diromax-portal' ),

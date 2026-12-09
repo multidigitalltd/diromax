@@ -465,6 +465,13 @@
 .dxa-plan-template input[type="text"] { width: 100%; min-width: 9em; }
 .dxa-plan-template td { vertical-align: middle; }
 
+/* Property value (spec 38) */
+.dxa-value-growth { display: inline-block; margin: 0 0 20px; padding: 6px 14px; border-radius: var(--a-pill); background: var(--a-soft); box-shadow: inset 0 0 0 1px var(--a-teal); color: var(--a-teal-deep); font-family: var(--a-font-num); font-size: 15px; font-weight: 800; }
+.dxa-values td { vertical-align: top; }
+.dxa-values .dxa-box { margin: 0; padding-bottom: 0; border: 0; background: none; }
+.dxa-values .dxa-box > summary { padding: 0; }
+.dxa-values .dxa-box[open] { min-width: min(520px, 80vw); }
+
 /* Timeline (spec 22) */
 .dxa-gantt { margin: 0 0 24px; padding: 12px 16px; background: var(--a-white); border: 1px solid var(--a-line); }
 .dxa-gantt__row { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 12px; align-items: center; min-height: 30px; }

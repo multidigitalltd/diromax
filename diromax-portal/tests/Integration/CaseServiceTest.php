@@ -299,8 +299,8 @@ final class CaseServiceTest extends PortalTestCase {
 			)
 		);
 
-		$this->assertSame( 47, $count( 'FOREIGN KEY' ) ); // 1.10.0: meetings → case, people → meeting, people → user; 1.11.0: plan → case, plan → request; 1.12.0: schedule → case; 1.13.0: visits → case, findings → case, visit, photo, after photo; 1.14.0: comparisons → case, ledger; offers → comparison, case, document; 1.16.0: signed copy → document; 1.19.0: closures → case, user; 1.21.0: chat_seen → case, user.
-		$this->assertSame( 4, $count( 'CHECK' ) );
+		$this->assertSame( 48, $count( 'FOREIGN KEY' ) ); // 1.10.0: meetings → case, people → meeting, people → user; 1.11.0: plan → case, plan → request; 1.12.0: schedule → case; 1.13.0: visits → case, findings → case, visit, photo, after photo; 1.14.0: comparisons → case, ledger; offers → comparison, case, document; 1.16.0: signed copy → document; 1.19.0: closures → case, user; 1.21.0: chat_seen → case, user; 1.27.0: valuations → case.
+		$this->assertSame( 5, $count( 'CHECK' ) ); // 1.27.0: a valuation is positive.
 		$this->assertSame( Schema::VERSION, get_option( Schema::OPTION ) );
 	}
 

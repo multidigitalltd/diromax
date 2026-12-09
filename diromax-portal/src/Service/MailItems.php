@@ -13,6 +13,7 @@ use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Domain\EntryStatus;
 use Diromax\Portal\Domain\EntryType;
 use Diromax\Portal\Domain\Money;
+use Diromax\Portal\Domain\PropertyValue;
 use Diromax\Portal\Plugin;
 use Diromax\Portal\Portal\Router;
 
@@ -48,7 +49,7 @@ final class MailItems {
 
 		foreach ( $events as $event ) {
 			$kind = $event['kind'];
-			$key  = in_array( $kind, array( 'update_published', 'document_added', 'request_reminder', 'decision_created', 'doc_requested', 'photos_added', 'schedule_changed', 'visit_published', 'quote_sent' ), true ) ? $kind . ':' . $event['object_id'] : 'entry:' . $event['object_id'];
+			$key  = in_array( $kind, array( 'update_published', 'document_added', 'request_reminder', 'decision_created', 'doc_requested', 'photos_added', 'schedule_changed', 'visit_published', 'quote_sent', 'value_added' ), true ) ? $kind . ':' . $event['object_id'] : 'entry:' . $event['object_id'];
 
 			if ( 'entry_voided' === $kind && 'entry_created' === ( $kinds[ $key ] ?? '' ) ) {
 				// Created and voided within one batch: the client never needs to hear of it.
@@ -69,6 +70,7 @@ final class MailItems {
 				'schedule_changed' => $this->schedule_card( $client_case ),
 				'visit_published'  => $this->visit_card( $client_case, $event['object_id'] ),
 				'quote_sent'       => $this->quote_card( $client_case, $event['object_id'], $hide_amounts ),
+				'value_added'      => $this->value_card( $client_case, $event['object_id'], $hide_amounts ),
 				default            => $this->entry_card( $client_case, $kind, $event['object_id'], $hide_amounts ),
 			};
 
@@ -394,6 +396,52 @@ final class MailItems {
 			),
 			/* translators: %s: job. */
 			subject: sprintf( __( 'הצעות מחיר לבחירתך: %s', 'diromax-portal' ), $comparison['title'] ),
+		);
+	}
+
+	/**
+	 * Card for a new estimate of the property's value (spec 38.3): the
+	 * value, when and by whom, and the rise since the first estimate.
+	 *
+	 * @param CaseRecord $client_case  Case.
+	 * @param int        $id           Estimate.
+	 * @param bool       $hide_amounts Leave the amounts out (the office's setting).
+	 * @return MailCard|null
+	 */
+	private function value_card( CaseRecord $client_case, int $id, bool $hide_amounts ): ?MailCard {
+		$estimate = $this->app->valuations->find( $id );
+
+		if ( null === $estimate || $estimate['case_id'] !== $client_case->id || ! $estimate['visible'] ) {
+			// Hidden or deleted before the email went out.
+			return null;
+		}
+
+		$rows = array( array( __( 'תאריך ההערכה', 'diromax-portal' ), Labels::date( $estimate['valued_on'] ) ) );
+
+		if ( '' !== $estimate['source'] ) {
+			$rows[] = array( __( 'לפי', 'diromax-portal' ), $estimate['source'] );
+		}
+
+		$growth = PropertyValue::growth( $this->app->valuations->for_case( $client_case->id, true ) );
+
+		if ( ! $hide_amounts && null !== $growth && $growth['change'] > 0 ) {
+			/* translators: 1: amount, 2: percent. */
+			$rows[] = array( __( 'עלייה מאז ההערכה הראשונה', 'diromax-portal' ), sprintf( __( '%1$s (%2$s%%)', 'diromax-portal' ), Money::format( $growth['change'] ), $growth['percent'] ) );
+		}
+
+		return new MailCard(
+			tone: 'teal',
+			badge: __( 'שווי הנכס', 'diromax-portal' ),
+			title: __( 'הערכת שווי חדשה לנכס', 'diromax-portal' ),
+			rows: $rows,
+			amount: $hide_amounts ? null : Money::format( $estimate['amount'] ),
+			note: $estimate['note'],
+			stage: null,
+			link: array(
+				'label' => __( 'לגרף השווי באזור האישי', 'diromax-portal' ),
+				'url'   => Router::case_url( $client_case ),
+			),
+			subject: __( 'הערכת שווי חדשה לנכס', 'diromax-portal' ),
 		);
 	}
 

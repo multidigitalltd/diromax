@@ -34,6 +34,7 @@ use Diromax\Portal\Service\SignedCopyService;
 use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\TaskService;
 use Diromax\Portal\Service\UpdateService;
+use Diromax\Portal\Service\ValueService;
 use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Settings;
 use Diromax\Portal\Support\Integrations;
@@ -112,6 +113,9 @@ final class Actions {
 		'fix_finding'         => array( array( 'finding_id', 'fix_note' ), array() ),
 		'reopen_finding'      => array( array( 'finding_id' ), array() ),
 		'delete_finding'      => array( array( 'finding_id' ), array() ),
+		'add_value'           => array( array( 'valued_on', 'amount', 'source', 'note', 'visible', 'notify' ), array() ),
+		'update_value'        => array( array( 'value_id', 'valued_on', 'amount', 'source', 'note', 'visible', 'notify' ), array() ),
+		'delete_value'        => array( array( 'value_id' ), array() ),
 		'create_quote'        => array( array( 'title', 'category', 'due_on' ), array( 'note' ) ),
 		'add_offer'           => array( array( 'comparison_id', 'supplier', 'amount', 'duration', 'note', 'recommended' ), array() ),
 		'delete_offer'        => array( array( 'offer_id' ), array() ),
@@ -237,6 +241,9 @@ final class Actions {
 			'fix_finding'         => $this->finish( $client_case, 'visits', ( new VisitService( $this->app ) )->fix( $client_case, absint( $input['finding_id'] ), $input['fix_note'], self::file( 'after_photo' ), $actor ), __( 'הממצא סומן כתוקן.', 'diromax-portal' ), 'fix' . absint( $input['finding_id'] ), $input ),
 			'reopen_finding'      => $this->finish( $client_case, 'visits', ( new VisitService( $this->app ) )->reopen( $client_case, absint( $input['finding_id'] ), $actor ), __( 'הממצא נפתח מחדש.', 'diromax-portal' ) ),
 			'delete_finding'      => $this->finish( $client_case, 'visits', ( new VisitService( $this->app ) )->delete_finding( $client_case, absint( $input['finding_id'] ), $actor ), __( 'הממצא נמחק.', 'diromax-portal' ) ),
+			'add_value'           => $this->finish( $client_case, 'value', ( new ValueService( $this->app ) )->add( $client_case, $input, $actor ), '1' === $input['notify'] && '1' === $input['visible'] ? __( 'ההערכה נשמרה, והלקוח יקבל עליה עדכון במייל.', 'diromax-portal' ) : __( 'ההערכה נשמרה.', 'diromax-portal' ), 'value', $input ),
+			'update_value'        => $this->finish( $client_case, 'value', ( new ValueService( $this->app ) )->update( $client_case, absint( $input['value_id'] ), $input, $actor ), __( 'ההערכה עודכנה.', 'diromax-portal' ), 'value' . absint( $input['value_id'] ), $input ),
+			'delete_value'        => $this->finish( $client_case, 'value', ( new ValueService( $this->app ) )->delete( $client_case, absint( $input['value_id'] ), $actor ), __( 'ההערכה נמחקה.', 'diromax-portal' ) ),
 			'create_quote'        => $this->finish( $client_case, 'quotes', ( new QuoteService( $this->app ) )->create( $client_case, $input, $actor ), __( 'ההשוואה נוצרה. עכשיו מוסיפים את ההצעות.', 'diromax-portal' ), 'quote', $input ),
 			'add_offer'           => $this->finish( $client_case, 'quotes', ( new QuoteService( $this->app ) )->add_offer( $client_case, absint( $input['comparison_id'] ), $input, self::file( 'quote_file' ), $actor ), __( 'ההצעה נוספה.', 'diromax-portal' ), 'offer' . absint( $input['comparison_id'] ), $input ),
 			'delete_offer'        => $this->finish( $client_case, 'quotes', ( new QuoteService( $this->app ) )->delete_offer( $client_case, absint( $input['offer_id'] ), $actor ), __( 'ההצעה הוסרה.', 'diromax-portal' ) ),
