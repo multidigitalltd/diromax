@@ -84,6 +84,19 @@ final class CaseView {
 	 * @return array<string, mixed>
 	 */
 	public function build( CaseRecord $client_case, int $viewer, string $tab ): array {
+		return $this->compose( $client_case, $viewer, $tab, true );
+	}
+
+	/**
+	 * The case page's data.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $viewer      Viewing user.
+	 * @param string     $tab         Requested tab.
+	 * @param bool       $celebrate   Show, and so use up, the celebration of a stage just done; the printable report does not.
+	 * @return array<string, mixed>
+	 */
+	private function compose( CaseRecord $client_case, int $viewer, string $tab, bool $celebrate ): array {
 		$rows       = $this->app->ledger->for_case( $client_case->id, true );
 		$summary    = $this->app->case_service->summary( $client_case, true );
 		$tree       = $this->app->budget->tree( $client_case->id );
@@ -156,9 +169,9 @@ final class CaseView {
 			'updates'    => $this->updates( $client_case ),
 			'photos'     => $photos,
 			// A finished stage is celebrated once for each client; staff previewing see it without using it up.
-			'cheer'      => $story->cheer( $client_case, $viewer, ! $is_manager ),
-			// The story loads only on its own tab.
-			'story'      => 'story' === $active ? $story->for_client( $client_case, $photos ) : null,
+			'cheer'      => $celebrate ? $story->cheer( $client_case, $viewer, ! $is_manager ) : null,
+			// The story loads only on its own tab; a client counts only their own meetings.
+			'story'      => 'story' === $active ? $story->for_client( $client_case, $photos, $is_manager ? 0 : $viewer ) : null,
 			// The conversation loads on its tab; the other tabs show the chat button.
 			'chat'       => 'messages' === $active ? $messages->conversations( $client_case, $viewer, false ) : null,
 			'chat_api'   => ChatApi::url( $client_case ),
@@ -667,7 +680,7 @@ final class CaseView {
 	 * @return array<string, mixed>
 	 */
 	public function report( CaseRecord $client_case, int $viewer ): array {
-		$view      = $this->build( $client_case, $viewer, 'finance' );
+		$view      = $this->compose( $client_case, $viewer, 'finance', false );
 		$visible   = array();
 		$decisions = array();
 		$signed    = array();

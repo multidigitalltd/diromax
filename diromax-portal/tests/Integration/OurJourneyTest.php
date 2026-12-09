@@ -11,8 +11,12 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Tests\Integration;
 
 use Diromax\Portal\Data\CaseRecord;
+use Diromax\Portal\Domain\MemberRole;
 use Diromax\Portal\Portal\CaseView;
+use Diromax\Portal\Service\DocumentService;
+use Diromax\Portal\Service\MeetingService;
 use Diromax\Portal\Service\PhotoService;
+use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\StoryService;
 
@@ -123,6 +127,20 @@ final class OurJourneyTest extends PortalTestCase {
 		return (string) ob_get_clean();
 	}
 
+	/**
+	 * The journey's counters as a viewer gets them.
+	 *
+	 * @param CaseRecord $record Case.
+	 * @param int        $viewer Viewer.
+	 * @return array<string, int>
+	 */
+	private function counters( CaseRecord $record, int $viewer ): array {
+		$story = ( new CaseView( $this->app ) )->build( $record, $viewer, 'story' )['story'];
+		$this->assertIsArray( $story );
+
+		return array_column( $story['counters'], 'value', 'key' );
+	}
+
 	public function test_a_client_is_cheered_once_for_a_stage_just_done(): void {
 		$manager = $this->manager();
 		$client  = $this->client();
@@ -231,5 +249,74 @@ final class OurJourneyTest extends PortalTestCase {
 		$html = $this->page( $case, $client, 'story' );
 		$this->assertStringNotContainsString( 'data-dxp-ba', $html );
 		$this->assertStringContainsString( 'הרגעים שלנו', $html );
+	}
+
+	public function test_the_printable_report_does_not_use_up_the_cheer(): void {
+		$manager = $this->manager();
+		$client  = $this->client();
+		$case    = $this->case_with( $manager, $client, '1:done,2:active' );
+
+		$report = ( new CaseView( $this->app ) )->report( $case, $client );
+		$this->assertNull( $report['cheer'], 'The report does not show it.' );
+		$this->assertSame( '', get_user_meta( $client, StoryService::SEEN_META, true ) );
+		$this->assertStringContainsString( 'data-dxp-cheer', $this->page( $case, $client ), 'So the case page still does.' );
+	}
+
+	public function test_a_client_counts_only_the_meetings_they_were_invited_to(): void {
+		$manager = $this->manager();
+		$owner   = $this->client();
+		$partner = $this->client();
+		$case    = $this->case_with( $manager, $owner, '1:active' );
+		$this->app->members->upsert( $case->id, $partner, MemberRole::Partner, true, $this->clock->mysql() );
+
+		$meeting = ( new MeetingService( $this->app ) )->create(
+			$case,
+			array(
+				'title'    => 'סיור בדירה',
+				'kind'     => 'site',
+				'date'     => '2026-11-24',
+				'time'     => '09:30',
+				'minutes'  => '60',
+				'location' => '',
+				'note'     => '',
+				'notify'   => '',
+			),
+			array( $owner ),
+			$manager
+		);
+		$this->assertIsInt( $meeting );
+		$this->clock->advance( 10 * DAY_IN_SECONDS );
+
+		$this->assertSame( 1, $this->counters( $case, $owner )['meetings'] ?? 0 );
+		$this->assertArrayNotHasKey( 'meetings', $this->counters( $case, $partner ), 'Not invited, so not even its existence is shown.' );
+		$this->assertSame( 1, $this->counters( $case, $manager )['meetings'] ?? 0, 'Staff previewing count every meeting.' );
+	}
+
+	public function test_signatures_count_only_on_what_the_client_still_sees(): void {
+		$manager   = $this->manager();
+		$client    = $this->client();
+		$case      = $this->case_with( $manager, $client, '1:active' );
+		$agreement = $this->add_document( $case, $manager, 'agreement' );
+
+		$this->assertTrue(
+			( new SignatureService( $this->app ) )->sign_document(
+				$case,
+				$agreement->id,
+				$client,
+				array(
+					'name'    => 'משפחת כהן',
+					'image'   => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+					'confirm' => '1',
+				)
+			)
+		);
+		$this->assertSame( 1, $this->counters( $case, $client )['signatures'] ?? 0 );
+
+		$this->assertTrue( ( new DocumentService( $this->app ) )->set_visible( $case, $agreement, false, $manager ) );
+		$this->assertArrayNotHasKey( 'signatures', $this->counters( $case, $client ), 'The document is hidden, so its signature is not counted.' );
+
+		$story = ( new CaseView( $this->app ) )->build( $case, $client, 'story' )['story'];
+		$this->assertIsArray( $story );
+		$this->assertNotContains( 'signed', array_column( $story['moments'], 'kind' ), 'Nor told as a moment.' );
 	}
 }

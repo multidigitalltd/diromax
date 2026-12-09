@@ -80,9 +80,10 @@ final class StoryService {
 	 *
 	 * @param CaseRecord                                                              $client_case Case.
 	 * @param array<int, array{number:string, name:string, photos:array<int, Photo>}> $journal     The client's photo journal, by stage (PhotoService::journal).
+	 * @param int                                                                     $viewer      Client viewing; 0 for staff previewing.
 	 * @return array{counters:array<int, Counter>, compare:array{before:Photo, after:Photo}|null, moments:array<int, Moment>, finished:bool}
 	 */
-	public function for_client( CaseRecord $client_case, array $journal ): array {
+	public function for_client( CaseRecord $client_case, array $journal, int $viewer ): array {
 		$story  = new StoryRepository( $this->app->db );
 		$photos = array();
 		$latest = array();
@@ -96,7 +97,7 @@ final class StoryService {
 		}
 
 		return array(
-			'counters' => $this->counters( $client_case, $story ),
+			'counters' => $this->counters( $client_case, $story, $viewer ),
 			'compare'  => Story::compare( $photos ),
 			'moments'  => $this->moments( $client_case, $story, $latest ),
 			'finished' => StageProgress::finished( $client_case->stages ),
@@ -108,10 +109,11 @@ final class StoryService {
 	 *
 	 * @param CaseRecord      $client_case Case.
 	 * @param StoryRepository $story       Queries.
+	 * @param int             $viewer      Client viewing; 0 for staff previewing.
 	 * @return array<int, Counter>
 	 */
-	private function counters( CaseRecord $client_case, StoryRepository $story ): array {
-		$counts   = $story->counts( $client_case->id, $this->app->clock->mysql() );
+	private function counters( CaseRecord $client_case, StoryRepository $story, int $viewer ): array {
+		$counts   = $story->counts( $client_case->id, $this->app->clock->mysql(), $viewer );
 		$done     = StageProgress::tally( $client_case->stages )['done'];
 		$values   = array(
 			'days'       => Story::days( $this->start( $client_case ), $this->app->clock->today() ),
