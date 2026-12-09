@@ -17,6 +17,7 @@ use Diromax\Portal\Portal\Router;
 use Diromax\Portal\Service\Mailer;
 use Diromax\Portal\Service\MailMessage;
 use Diromax\Portal\Service\PhotoService;
+use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\UpdateService;
 use Diromax\Portal\Service\WeeklySummary;
 use Diromax\Portal\Settings;
@@ -262,7 +263,10 @@ final class WeeklySummaryTest extends PortalTestCase {
 		$this->move_clock( '2026-11-20 09:00' );
 
 		$this->assertSame( 1, ( new WeeklySummary( $this->app ) )->run() );
-		$this->assertStringContainsString( 'שלבים שהושלמו', $this->mails[0]['message'] );
+		$message = $this->mails[0]['message'];
+		$this->assertStringContainsString( 'שלבים שהושלמו', $message );
+		$this->assertStringContainsString( 'שלבים שהתחילו', $message );
+		$this->assertSame( 1, substr_count( $message, esc_html( Stages::name( 1 ) ) ), 'A stage that started and finished in the week is named once, as finished.' );
 	}
 
 	public function test_no_email_on_saturday_and_a_missed_friday_goes_out_on_sunday(): void {

@@ -295,7 +295,8 @@ final class WeeklySummary {
 	}
 
 	/**
-	 * Names of the stages that started and that finished in the week.
+	 * Names of the stages that started and that finished in the week. A stage
+	 * that did both is named once, as finished.
 	 *
 	 * @param CaseRecord              $client_case Case.
 	 * @param callable(?string): bool $in_days     Whether a local day is in the week.
@@ -310,12 +311,10 @@ final class WeeklySummary {
 				continue;
 			}
 
-			if ( $in_days( $state['started'] ) ) {
-				$started[] = Stages::name( $number );
-			}
-
 			if ( StageStatus::Done->value === $state['status'] && $in_days( $state['done'] ) ) {
 				$done[] = Stages::name( $number );
+			} elseif ( $in_days( $state['started'] ) ) {
+				$started[] = Stages::name( $number );
 			}
 		}
 

@@ -58,7 +58,10 @@ async function axe(page, label) {
     if (width > 320) wide.push(mode + ' ' + width + 'px');
   }
   check('the weekly email fits a 320px phone, with or without its <style> block', wide.length === 0, wide.join(' | '));
-  await small.setContent(html.replace('<head>', '<head><base href="' + BASE + '/">'), { waitUntil: 'load' });
+  // The picture of the phone view comes from the preview itself, signed in, so the photo loads.
+  await small.goto(page.url());
+  const phonePhoto = await small.evaluate(() => [...document.images].filter(i => /thumb/.test(i.src)).map(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width <= 320));
+  check('on the phone the photo loads and fits the screen', phonePhoto.length === 1 && phonePhoto[0], JSON.stringify(phonePhoto));
   await small.screenshot({ path: out('141-weekly-email-phone.png'), fullPage: true });
   await phone.close();
 
