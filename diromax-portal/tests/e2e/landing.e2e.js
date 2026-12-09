@@ -115,8 +115,16 @@ const step = (page) => page.getAttribute('.l2-panel', 'data-step');
   await page.waitForTimeout(400);
   check('an invalid e-mail is not sent', posts === 0 && (await step(page)) === '3' && !(await page.getAttribute('.l2-panel', 'data-done')));
 
-  // ---------- A server error: a line with the phone, the button back, the data kept ----------
+  // ---------- Consent (standard 5.2.2): the box starts unticked, and without it nothing is sent ----------
   await page.fill('input[name="email"]', 'avi@example.org');
+  check('the consent box starts unticked', !(await page.isChecked('.lp-consent input')));
+  await page.click('.lp-send');
+  await page.waitForTimeout(400);
+  check('without consent nothing is sent', posts === 0 && (await step(page)) === '3' && await page.evaluate(() => document.activeElement.name === 'consent'));
+  await page.click('.lp-consent span');
+  check('the whole line ticks the box', await page.isChecked('.lp-consent input'));
+
+  // ---------- A server error: a line with the phone, the button back, the data kept ----------
   await page.selectOption('select[name="when"]', 'בחודשים הקרובים');
   await page.fill('textarea[name="notes"]', 'יש כבר היתר לחדר על הגג');
   await page.route('**/admin-ajax.php', route => route.fulfill({ status: 500, contentType: 'text/html', body: 'error' }));
@@ -158,6 +166,7 @@ const step = (page) => page.getAttribute('.l2-panel', 'data-step');
   await admin.goto(BASE + '/wp-admin/' + (await row.locator('a.row-title').getAttribute('href')).split('/wp-admin/')[1]);
   const crm = await admin.textContent('#dx-lead-crm');
   check('the lead keeps its campaign', crm.includes('facebook / paid / bdika'), crm.replace(/\s+/g, ' ').trim().slice(0, 200));
+  check('the lead keeps the consent the visitor ticked (standard 5.2.2)', crm.includes('אישור בתיבת סימון: „מאשרים לדירומקס'), crm.replace(/\s+/g, ' ').trim().slice(-160));
   const body = await admin.textContent('#wpbody-content');
   check('the lead shows every field', want.every(t => body.includes(t)), want.filter(t => !body.includes(t)).join(', '));
   await admin.screenshot({ path: out('64-landing-lead.png'), fullPage: true });
@@ -176,6 +185,7 @@ const step = (page) => page.getAttribute('.l2-panel', 'data-step');
   await bare.fill('input[name="name"]', 'דנה לוי');
   await bare.fill('input[name="phone"]', '052-7654321');
   await bare.fill('input[name="email"]', 'dana@example.org');
+  await bare.check('.lp-consent input');
   await Promise.all([bare.waitForURL(u => String(u).includes('dx_lead='), { waitUntil: 'domcontentloaded' }), bare.click('.lp-send')]);
   check('without the form script: back on the page, the sheet open on its thank-you panel', bare.url().includes('dx_lead=sent&dx_form=landing') && bare.url().endsWith('#check') && (await bare.getAttribute('.l2-panel', 'data-done')) === '1', bare.url());
   await admin.goto(BASE + '/wp-admin/edit.php?post_type=dx_lead');
@@ -192,6 +202,16 @@ const step = (page) => page.getAttribute('.l2-panel', 'data-step');
   check('an error result opens on step 3 with its line', (await plain.getAttribute('.l2-panel', 'data-step')) === '3' && await plain.locator('[data-dx-form-error]').isVisible() && (await plain.textContent('[data-dx-form-error]')).includes('טלפון'));
   await plain.goto(LANDING + '?dx_lead=<b>x</b>&dx_form=landing#check');
   check('an unknown result is ignored', !((await plain.getAttribute('html', 'class')) || '').includes('lp-open'));
+
+  // ---------- A phone, with motion: the hero photo is the light square, shown from the first paint (LCP) ----------
+  const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  watch(phone);
+  await phone.goto(LANDING, { waitUntil: 'domcontentloaded' });
+  const heroFrame = await phone.$eval('.hero .hero-frame', el => ({ motion: document.documentElement.classList.contains('dx-motion'), opacity: getComputedStyle(el).opacity, rise: getComputedStyle(el).animationName }));
+  check('a phone shows the hero photo from the first paint, with the design\'s rise and zoom', heroFrame.motion && heroFrame.opacity === '1', JSON.stringify(heroFrame));
+  await phone.waitForLoadState('networkidle');
+  const photo = await phone.$eval('.hero .hero-frame img', img => img.currentSrc);
+  check('a phone gets the square hero photo, 58 KB instead of 99 KB', /hero-building-square\.webp$/.test(photo), photo);
 
   // ---------- Reduced motion: everything shows, nothing waits for a scroll ----------
   const calm = await (await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })).newPage();

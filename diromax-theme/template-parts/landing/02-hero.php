@@ -37,7 +37,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<div class="hero-vis sc l2-vis">
 						<div class="hero-glow" aria-hidden="true"></div>
 						<div class="hero-frame rv rv-zoom d2">
-							<img src="<?php echo esc_url( dx_img( 'hero-building.webp' ) ); ?>" width="608" height="760" alt="בניין מגורים בן ארבע קומות בחזית אבן, עם קומת גג" decoding="async" fetchpriority="high" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">
+							<?php /* As on the home page: phones show the photo as a centred square (diromax-landing.css, max-width 700px), so they get that square alone, 58 KB instead of 99 KB. It is the first thing a phone paints (LCP, standard 9.1). */ ?>
+							<picture>
+								<source media="(max-width: 700px)" srcset="<?php echo esc_url( dx_img( 'hero-building-square.webp' ) ); ?>" width="608" height="608">
+								<img src="<?php echo esc_url( dx_img( 'hero-building.webp' ) ); ?>" width="608" height="760" alt="בניין מגורים בן ארבע קומות בחזית אבן, עם קומת גג" decoding="async" fetchpriority="high" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">
+							</picture>
 							<svg class="ov" viewBox="0 0 608 760" preserveAspectRatio="none" aria-hidden="true">
 						<g class="ov-plan">
 							<rect class="ov-bg" x="93" y="168" width="425" height="118"></rect>

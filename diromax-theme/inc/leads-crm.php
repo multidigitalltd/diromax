@@ -137,21 +137,34 @@ function dx_lead_utm( $value ) {
 /**
  * The consent record kept with every lead (standard 5.2).
  *
- * The form shows the privacy note and links the policy; the record keeps
- * which version of the policy was in force and when the visitor submitted.
- * There is no marketing consent: the form only asks to be called back.
+ * The site's forms show the privacy note and link the policy; the record
+ * keeps which version of the policy was in force and when the visitor
+ * submitted. There is no marketing consent: the forms only ask to be called
+ * back. A form with a consent checkbox (the landing page) passes the wording
+ * the visitor ticked, and the record keeps it (standard 5.2.2).
  *
+ * @param string $wording The consent checkbox's wording; empty for a form without one.
  * @return string JSON.
  */
-function dx_lead_consent_record() {
+function dx_lead_consent_record( $wording = '' ) {
+	$basis = '' === $wording
+		? array(
+			'basis'  => 'contact_request',
+			'notice' => 'form_privacy_note',
+		)
+		: array(
+			'basis'   => 'consent',
+			'notice'  => 'form_checkbox',
+			'wording' => $wording,
+		);
+
 	return (string) wp_json_encode(
-		array(
-			'basis'   => 'contact_request',
-			'notice'  => 'form_privacy_note',
+		$basis + array(
 			'policy'  => dx_privacy_version(),
 			'at'      => gmdate( 'c' ),
 			'channel' => 'website_form',
-		)
+		),
+		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 	);
 }
 
@@ -160,11 +173,13 @@ function dx_lead_consent_record() {
  *
  * @param int    $post_id Lead.
  * @param string $utm     Campaign source.
+ * @param string $consent The consent checkbox's wording, for a form with one.
  * @return void
  */
-function dx_lead_store_crm( $post_id, $utm ) {
+function dx_lead_store_crm( $post_id, $utm, $consent = '' ) {
 	update_post_meta( $post_id, 'dx_status', 'new' );
-	update_post_meta( $post_id, 'dx_consent', dx_lead_consent_record() );
+	// Meta is unslashed on save; slashed here, the JSON keeps any backslash.
+	update_post_meta( $post_id, 'dx_consent', wp_slash( dx_lead_consent_record( $consent ) ) );
 
 	if ( '' !== $utm ) {
 		update_post_meta( $post_id, 'dx_utm', $utm );
@@ -301,6 +316,19 @@ function dx_lead_crm_box( $post ) {
 			);
 			?>
 		</p>
+		<?php if ( 'consent' === ( $consent['basis'] ?? '' ) ) : ?>
+			<p class="description">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: the consent checkbox's wording. */
+						__( 'אישור בתיבת סימון: „%s”', 'diromax' ),
+						(string) ( $consent['wording'] ?? '' )
+					)
+				);
+				?>
+			</p>
+		<?php endif; ?>
 	<?php endif; ?>
 	<?php
 }

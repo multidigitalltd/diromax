@@ -82,6 +82,13 @@ final class ThemeLandingTest extends PortalTestCase {
 		$this->assertSame( 'facebook / paid / bdika', $meta( 'utm' ) );
 		$this->assertSame( 'new', $meta( 'status' ) );
 
+		$consent = json_decode( $meta( 'consent' ), true );
+		$this->assertSame( 'consent', $consent['basis'], 'The visitor ticked the box (standard 5.2.2).' );
+		$this->assertSame( 'form_checkbox', $consent['notice'] );
+		$this->assertSame( dx_landing_consent_text(), $consent['wording'], 'The record keeps the exact wording ticked.' );
+		$this->assertSame( dx_privacy_version(), $consent['policy'] );
+		$this->assertNotFalse( strtotime( $consent['at'] ) );
+
 		$this->assertCount( 1, $this->mails );
 		$mail = $this->mails[0];
 		$this->assertSame( 'ליד חדש מדף הנחיתה — אבי כהן', $mail['subject'] );
@@ -158,11 +165,11 @@ final class ThemeLandingTest extends PortalTestCase {
 	/**
 	 * @dataProvider refused_fields
 	 *
-	 * @param array<string,string> $change Fields to change.
-	 * @param string               $code   Expected error.
+	 * @param array<string,string|null> $change Fields to change; null leaves the field out.
+	 * @param string                    $code   Expected error.
 	 */
 	public function test_required_and_checked_fields( array $change, string $code ): void {
-		$_POST = array_merge( $this->submission(), $change );
+		$_POST = array_filter( array_merge( $this->submission(), $change ), static fn( $value ): bool => null !== $value );
 
 		$result = dx_process_landing_lead();
 
@@ -174,7 +181,7 @@ final class ThemeLandingTest extends PortalTestCase {
 	}
 
 	/**
-	 * @return array<string, array{0: array<string,string>, 1: string}>
+	 * @return array<string, array{0: array<string,string|null>, 1: string}>
 	 */
 	public static function refused_fields(): array {
 		return array(
@@ -186,6 +193,9 @@ final class ThemeLandingTest extends PortalTestCase {
 			'bad email'     => array( array( 'email' => 'avi@' ), 'dx_email' ),
 			'short phone'   => array( array( 'phone' => '054-12' ), 'dx_phone' ),
 			'letters phone' => array( array( 'phone' => 'אין לי' ), 'dx_phone' ),
+			'no consent'    => array( array( 'consent' => null ), 'dx_consent' ),
+			'empty consent' => array( array( 'consent' => '' ), 'dx_consent' ),
+			'other consent' => array( array( 'consent' => 'on' ), 'dx_consent' ),
 		);
 	}
 
@@ -242,12 +252,40 @@ final class ThemeLandingTest extends PortalTestCase {
 		$this->assertStringContainsString( 'מספר הטלפון לא נראה תקין', $footer );
 		$this->assertStringNotContainsString( 'href="tel:', $footer );
 
+		$_GET['dx_lead'] = 'dx_consent';
+		$this->assertSame( '3', dx_landing_step(), 'The box is on step 3.' );
+		$this->assertStringContainsString( 'צריך לסמן את תיבת האישור', $this->output( 'dx_landing_form_part', 'footer' ) );
+
 		$_GET['dx_lead'] = '<b>x</b>';
 		$this->assertSame( '', dx_landing_result(), 'Unknown codes are ignored.' );
 		$this->assertStringContainsString( 'data-dx-form-error hidden></p>', $this->output( 'dx_landing_form_part', 'footer' ) );
 
 		$_GET = array( 'dx_lead' => 'sent' );
 		$this->assertSame( '', dx_landing_result(), 'Only the landing form\'s own result opens the sheet.' );
+	}
+
+	public function test_the_consent_box_starts_unchecked_and_shows_the_recorded_wording(): void {
+		$html = (string) file_get_contents( get_template_directory() . '/template-parts/landing/10-check-form.php' );
+
+		$this->assertSame( 1, preg_match_all( '/<input type="checkbox" name="consent"([^>]*)>/', $html, $boxes ), 'One consent box.' );
+		$this->assertStringContainsString( 'value="1"', $boxes[1][0] );
+		$this->assertStringContainsString( 'required', $boxes[1][0], 'The page script will not send step 3 without it.' );
+		$this->assertStringNotContainsString( 'checked', $boxes[1][0], 'Never ticked in advance (standard 5.2.2).' );
+		$this->assertStringContainsString( 'name="consent" value="1" required><span><?php echo esc_html( dx_landing_consent_text() ); ?></span>', $html, 'The visitor reads the wording the record keeps.' );
+		$this->assertNotSame( '', dx_landing_consent_text() );
+	}
+
+	public function test_the_lead_box_shows_the_wording_the_visitor_ticked(): void {
+		$_POST = $this->submission();
+		$this->assertTrue( dx_process_landing_lead() );
+		$box = $this->output( 'dx_lead_crm_box', $this->leads()[0] );
+		$this->assertStringContainsString( 'אישור בתיבת סימון: „' . esc_html( dx_landing_consent_text() ) . '”', $box );
+
+		$site = self::factory()->post->create( array( 'post_type' => 'dx_lead' ) );
+		dx_lead_store_crm( $site, '' );
+		$box = $this->output( 'dx_lead_crm_box', get_post( $site ) );
+		$this->assertStringContainsString( 'הודעת הפרטיות הוצגה בטופס', $box, 'The site\'s own forms keep their record.' );
+		$this->assertStringNotContainsString( 'אישור בתיבת סימון', $box );
 	}
 
 	public function test_the_form_carries_its_nonce_honeypot_and_source(): void {
@@ -361,6 +399,7 @@ final class ThemeLandingTest extends PortalTestCase {
 			'email'     => 'avi@example.org',
 			'when'      => 'בחודשים הקרובים',
 			'notes'     => 'יש כבר היתר לחדר על הגג',
+			'consent'   => '1',
 			'dx_source' => home_url( '/bdika/' ),
 			'dx_utm'    => 'facebook / paid / bdika',
 			'dx_ref'    => 'www.facebook.com',

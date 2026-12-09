@@ -102,6 +102,16 @@ function dx_landing_field_labels() {
 }
 
 /**
+ * The consent checkbox's wording (standard 5.2.2). The lead's consent record
+ * keeps this exact text, so it lives here and not in the template.
+ *
+ * @return string
+ */
+function dx_landing_consent_text() {
+	return __( 'מאשרים לדירומקס להשתמש בפרטים לבדיקה וליצירת קשר בנוגע לנכס.', 'diromax' );
+}
+
+/**
  * What the visitor reads when a submission fails, by code, in the page's
  * plural address.
  *
@@ -116,6 +126,7 @@ function dx_landing_error_message( $code ) {
 		'dx_required' => __( 'חסרים פרטים: עיר, רחוב, שם, טלפון ומייל.', 'diromax' ),
 		'dx_phone'    => __( 'מספר הטלפון לא נראה תקין. אפשר לבדוק אותו שוב?', 'diromax' ),
 		'dx_email'    => __( 'כתובת המייל לא נראית תקינה. אפשר לבדוק אותה שוב?', 'diromax' ),
+		'dx_consent'  => __( 'צריך לסמן את תיבת האישור לפני השליחה.', 'diromax' ),
 		'dx_store'    => __( 'לא הצלחנו לשמור את הפנייה. אפשר להתקשר אלינו:', 'diromax' ),
 		'dx_failed'   => __( 'השליחה לא הצליחה. אפשר לנסות שוב, או להתקשר אלינו:', 'diromax' ),
 	);
@@ -237,6 +248,11 @@ function dx_process_landing_lead() {
 		return dx_landing_error( 'dx_email', 422 );
 	}
 
+	// Active consent: the box is unchecked until the visitor ticks it (standard 5.2.2).
+	if ( '1' !== dx_landing_text( 'consent', 1 ) ) {
+		return dx_landing_error( 'dx_consent', 422 );
+	}
+
 	$post_id = dx_store_landing_lead( $values );
 
 	if ( is_wp_error( $post_id ) ) {
@@ -258,7 +274,8 @@ function dx_process_landing_lead() {
  * Meta keys the site's leads already use keep their meaning (dx_name,
  * dx_phone, dx_address, dx_type, dx_message, dx_subject, dx_form, dx_source),
  * so the leads list, the export and the portal's "case from lead" read them as
- * before. The lead's text holds every field in form order, for the dashboard.
+ * before. The lead's text holds every field in form order, for the dashboard;
+ * the consent record keeps the checkbox's wording.
  *
  * @param array<string,string> $values Field values in form order, already validated.
  * @return int|WP_Error Lead ID.
@@ -308,7 +325,7 @@ function dx_store_landing_lead( array $values ) {
 		}
 	}
 
-	dx_lead_store_crm( $post_id, dx_lead_utm( $_POST['dx_utm'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- As above.
+	dx_lead_store_crm( $post_id, dx_lead_utm( $_POST['dx_utm'] ?? '' ), dx_landing_consent_text() ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- As above.
 
 	return $post_id;
 }

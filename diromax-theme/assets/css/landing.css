@@ -9,9 +9,11 @@
  *   toolbar); diromax-portal/tests/Unit/LandingAssetsTest.php keeps the
  *   copies in sync;
  * - two small grey hints a shade darker, as on the site (contrast);
+ * - the hero photo shown from the first paint, without its fade (LCP);
  * - the check form's undrawn states (handoff-landing/docs/FORM.md §6): the
  *   error line, the button while sending, the privacy link in the note and
- *   the line shown without JavaScript.
+ *   the line shown without JavaScript;
+ * - the consent checkbox the standard requires (5.2.2).
  */
 
 /* Screen-reader text and the skip link (docs/design-v4/build-notes.md §12). */
@@ -128,11 +130,20 @@ html[style*="--dx-a11y-scale"] .f-list a { overflow-wrap: anywhere; }
 /* Contrast (WCAG 1.4.3): two small grey hints are 3.0:1 and 4.2:1 in the design; the site's darker shade (style.css) gives 5.3:1 and 4.9:1. */
 .hq-hint, .l2-main .lab i { color: #5f6a90; }
 
+/* LCP (standard 9.1): the hero photo is the largest thing a phone paints. The design faded it in once the page script ran, which held its paint back by up to half a second; it now shows from the first paint and keeps the design's rise and zoom. */
+.dx-motion .hero .hero-frame.rv:not(.rv-on) { opacity: 1; transform: translate3d(0, 46px, 0) scale(0.94); }
+.dx-motion .hero .hero-frame.rv-zoom.rv-on { animation-name: lp-hero-in; }
+@keyframes lp-hero-in { from { transform: translate3d(0, 46px, 0) scale(0.94); } }
+
 /* The check form (handoff-landing/docs/FORM.md §6): the error line sits above the buttons and points to the phone; the button rests while the form is on its way. */
 .lp-form .dx-form-err { margin-top: 18px; }
 .lp-form .dx-form-err a { color: var(--bl); text-decoration: underline; text-underline-offset: 3px; unicode-bidi: isolate; white-space: nowrap; }
 .lp-send:disabled { opacity: 0.6; cursor: progress; }
 .lp-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* Consent (standard 5.2.2): an unchecked box after the last field, in the labels' ink; the whole line is the target. */
+.lp-consent { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 600; line-height: 1.45; color: #46527a; }
+.lp-consent input { flex: 0 0 auto; width: 22px; height: 22px; margin: 0; accent-color: #1d3a8f; cursor: pointer; }
+.lp-consent input:focus-visible { outline: 3px solid #ee7c1a; outline-offset: 2px; }
 
 /* Without JavaScript the form cannot open: a line under each address bar with the phone and WhatsApp instead. */
 .lp-nojs { margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 1.5; }

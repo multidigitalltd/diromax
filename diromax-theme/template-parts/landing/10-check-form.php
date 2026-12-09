@@ -6,7 +6,8 @@
  * Only file paths and contact details come from the theme. Added (inc/landing.php):
  * the step and the thank-you state a submission without JavaScript came back
  * to, the form's action, hidden fields (nonce, honeypot, source, campaign),
- * Turnstile and the error line, and the privacy policy link in the note.
+ * the consent checkbox (standard 5.2.2), Turnstile and the error line, and
+ * the privacy policy link in the note.
  *
  * @package Diromax
  */
@@ -98,6 +99,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 									</select>
 								</label>
 								<label><span class="lab">משהו שחשוב שנדע? <i>(לא חובה)</i></span><textarea class="fld" name="notes" rows="2" style="resize:vertical"></textarea></label>
+								<label class="lp-consent"><input type="checkbox" name="consent" value="1" required><span><?php echo esc_html( dx_landing_consent_text() ); ?></span></label>
 							</fieldset>
 
 							<?php dx_landing_form_part( 'footer' ); ?>
