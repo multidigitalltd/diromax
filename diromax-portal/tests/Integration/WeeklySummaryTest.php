@@ -12,6 +12,7 @@ declare( strict_types = 1 );
 namespace Diromax\Portal\Tests\Integration;
 
 use Diromax\Portal\Data\CaseRecord;
+use Diromax\Portal\Data\Schema;
 use Diromax\Portal\Domain\NotifyMode;
 use Diromax\Portal\Portal\Router;
 use Diromax\Portal\Service\Mailer;
@@ -267,6 +268,35 @@ final class WeeklySummaryTest extends PortalTestCase {
 		$this->assertStringContainsString( 'שלבים שהושלמו', $message );
 		$this->assertStringContainsString( 'שלבים שהתחילו', $message );
 		$this->assertSame( 1, substr_count( $message, esc_html( Stages::name( 1 ) ) ), 'A stage that started and finished in the week is named once, as finished.' );
+	}
+
+	public function test_what_is_new_counts_even_after_a_long_history(): void {
+		global $wpdb;
+		[ $case, $manager ] = $this->family();
+
+		for ( $i = 1; $i <= 101; $i++ ) {
+			$at = 101 === $i ? '2026-11-18 08:00:00' : '2026-10-01 08:00:00';
+			$wpdb->insert(
+				Schema::table( 'decisions' ),
+				array(
+					'case_id'     => $case->id,
+					'title'       => 'החלטה ' . $i,
+					'body'        => '',
+					'status'      => 'approved',
+					'answered_by' => $manager,
+					'answered_at' => $at,
+					'created_by'  => $manager,
+					'created_at'  => $at,
+					'updated_at'  => $at,
+				)
+			);
+		}
+
+		$this->sent_up_to_the_week_before();
+		$this->move_clock( '2026-11-20 09:00' );
+
+		$this->assertSame( 1, ( new WeeklySummary( $this->app ) )->run() );
+		$this->assertMatchesRegularExpression( '#החלטות שאושרו</th>\s*<td[^>]*>1</td>#u', $this->mails[0]['message'], 'The 101st approval, made this week, counts.' );
 	}
 
 	public function test_no_email_on_saturday_and_a_missed_friday_goes_out_on_sunday(): void {

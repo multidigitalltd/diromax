@@ -246,22 +246,23 @@ final class WeeklySummary {
 		$in_days  = static fn( ?string $day ): bool => null !== $day && $day >= $from_day && $day <= $last_day;
 
 		[ $started, $done ] = self::stages( $client_case, $in_days );
-		$story              = new StoryRepository( $this->app->db );
+		$moved              = ( new StoryRepository( $this->app->db ) )->between( $client_case->id, $from_utc, $to_utc );
+		$photos             = $this->app->photos->added_between( $client_case->id, $from_utc, $to_utc );
 		$updates            = array_values( array_filter( $this->app->updates->for_case( $client_case->id, true ), static fn( array $update ): bool => $in_week( $update['created_at'] ) ) );
-		$photos             = array_values( array_filter( $this->app->photos->for_case( $client_case->id, true ), static fn( array $photo ): bool => $in_week( $photo['created_at'] ) ) );
 		$count              = static fn( array $items ): string => array() === $items ? '' : (string) count( $items );
+		$number             = static fn( int $items ): string => 0 === $items ? '' : (string) $items;
 
 		$rows = array_filter(
 			array(
 				array( __( 'שלבים שהושלמו', 'diromax-portal' ), implode( ', ', $done ) ),
 				array( __( 'שלבים שהתחילו', 'diromax-portal' ), implode( ', ', $started ) ),
 				array( __( 'עדכוני התקדמות', 'diromax-portal' ), self::updates_line( $updates ) ),
-				array( __( 'צילומים חדשים מהשטח', 'diromax-portal' ), $count( $photos ) ),
+				array( __( 'צילומים חדשים מהשטח', 'diromax-portal' ), $number( $photos['count'] ) ),
 				array( __( 'מסמכים חדשים', 'diromax-portal' ), $count( array_filter( $this->app->documents->for_case( $client_case->id, true ), static fn( $document ): bool => $in_week( $document->created_at ) ) ) ),
 				array( __( 'ביקורים באתר', 'diromax-portal' ), $count( array_filter( $this->app->visits->visits_for( $client_case->id, true ), static fn( array $visit ): bool => $in_days( $visit['visit_on'] ) ) ) ),
-				array( __( 'מסמכים שנחתמו', 'diromax-portal' ), $count( array_filter( $story->signed_documents( $client_case->id ), static fn( array $signed ): bool => $in_week( $signed['at'] ) ) ) ),
-				array( __( 'החלטות שאושרו', 'diromax-portal' ), $count( array_filter( $story->approved_decisions( $client_case->id ), static fn( array $decision ): bool => $in_week( $decision['at'] ) ) ) ),
-				array( __( 'הצעות שנבחרו', 'diromax-portal' ), $count( array_filter( $story->chosen_offers( $client_case->id ), static fn( array $offer ): bool => $in_week( $offer['at'] ) ) ) ),
+				array( __( 'מסמכים שנחתמו', 'diromax-portal' ), $number( $moved['signed'] ) ),
+				array( __( 'החלטות שאושרו', 'diromax-portal' ), $number( $moved['approved'] ) ),
+				array( __( 'הצעות שנבחרו', 'diromax-portal' ), $number( $moved['chosen'] ) ),
 			),
 			static fn( array $row ): bool => '' !== $row[1]
 		);
@@ -269,8 +270,6 @@ final class WeeklySummary {
 		if ( array() === $rows ) {
 			return null;
 		}
-
-		usort( $photos, static fn( array $a, array $b ): int => array( $b['created_at'], $b['id'] ) <=> array( $a['created_at'], $a['id'] ) );
 
 		$card = new MailCard(
 			tone: 'teal',
@@ -280,7 +279,7 @@ final class WeeklySummary {
 			amount: null,
 			note: $friday ? __( 'שבת שלום מכל הצוות!', 'diromax-portal' ) : __( 'שבוע טוב מכל הצוות!', 'diromax-portal' ),
 			stage: $client_case->stage,
-			link: array() === $photos ? null : array(
+			link: 0 === $photos['count'] ? null : array(
 				'label' => __( 'לכל הצילומים באזור האישי', 'diromax-portal' ),
 				'url'   => Router::case_url( $client_case, 'photos' ),
 			),
@@ -290,7 +289,7 @@ final class WeeklySummary {
 
 		return array(
 			'cards' => array( $card ),
-			'photo' => $photos[0] ?? null,
+			'photo' => $photos['newest'],
 		);
 	}
 
