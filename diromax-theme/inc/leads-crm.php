@@ -624,7 +624,8 @@ add_action( 'init', 'dx_lead_schedule' );
 
 /**
  * Tell the office about a lead. Only what is needed to call back is in the
- * email; the details stay in the dashboard. A failed send is retried.
+ * email; the details stay in the dashboard. A landing page lead says so in
+ * the subject. A failed send is retried.
  *
  * @param int $lead_id Lead.
  * @return bool Sent.
@@ -633,8 +634,10 @@ function dx_lead_notify( $lead_id ) {
 	$to = get_theme_mod( 'dx_lead_to' );
 	$to = is_email( $to ) ? $to : get_option( 'admin_email' );
 
-	$name  = (string) get_post_meta( $lead_id, 'dx_name', true );
-	$lines = array();
+	$name    = (string) get_post_meta( $lead_id, 'dx_name', true );
+	$form    = (string) get_post_meta( $lead_id, 'dx_form', true );
+	$landing = DX_LANDING_FORM_NAME === $form;
+	$lines   = array();
 
 	foreach (
 		array(
@@ -647,7 +650,8 @@ function dx_lead_notify( $lead_id ) {
 	) {
 		$value = (string) get_post_meta( $lead_id, 'dx_' . $key, true );
 
-		if ( '' !== $value ) {
+		// The landing page's subject is its form's name: said once.
+		if ( '' !== $value && ! ( 'subject' === $key && $value === $form ) ) {
 			$lines[] = $label . ': ' . $value;
 		}
 	}
@@ -657,8 +661,11 @@ function dx_lead_notify( $lead_id ) {
 
 	$sent = wp_mail(
 		$to,
-		/* translators: %s: lead name. */
-		sprintf( __( 'ליד חדש מהאתר — %s', 'diromax' ), $name ),
+		$landing
+			/* translators: %s: lead name. */
+			? sprintf( __( 'ליד חדש מדף הנחיתה — %s', 'diromax' ), $name )
+			/* translators: %s: lead name. */
+			: sprintf( __( 'ליד חדש מהאתר — %s', 'diromax' ), $name ),
 		implode( "\n", $lines ),
 		array( 'Content-Type: text/plain; charset=UTF-8' )
 	);

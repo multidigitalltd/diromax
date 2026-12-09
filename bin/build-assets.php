@@ -12,11 +12,14 @@
  *   diromax-theme/assets/js/forms.js     ->  assets/js/forms.min.js
  *   diromax-theme/assets/js/site.js      ->  assets/js/site.min.js
  *   diromax-theme/assets/js/a11y.js      ->  assets/js/a11y.min.js
+ *   diromax-theme/assets/css/landing.css ->  assets/css/landing.min.css
+ *   diromax-theme/assets/js/landing-form.js -> assets/js/landing-form.min.js
  *   diromax-portal/assets/css/*.css      ->  *.min.css
  *   diromax-portal/assets/js/*.js        ->  *.min.js
  *
- * The design's own files (assets/css/diromax.css, assets/js/diromax.js) are
- * served exactly as delivered and are not touched here.
+ * The design's own files (assets/css/diromax.css, assets/js/diromax.js, and
+ * the landing page's assets/css/diromax-landing.css, assets/js/diromax-landing.js)
+ * are served exactly as delivered and are not touched here.
  *
  * The theme falls back to the sources automatically when SCRIPT_DEBUG is on or
  * when a minified file is missing, so the build is never a hard requirement.
@@ -54,6 +57,16 @@ function dx_minify_css( string $css ): string {
 	$css = str_replace( "\n", '', (string) $css );
 
 	return $header . trim( (string) $css );
+}
+
+/**
+ * Minify a stylesheet that has no theme header: every comment goes.
+ *
+ * @param string $css Source CSS.
+ * @return string
+ */
+function dx_minify_css_asset( string $css ): string {
+	return dx_minify_css( '/**/' . $css );
 }
 
 /**
@@ -108,6 +121,16 @@ $jobs = array(
 	array(
 		'src'  => $theme . '/assets/js/a11y.js',
 		'dst'  => $theme . '/assets/js/a11y.min.js',
+		'func' => 'dx_minify_js',
+	),
+	array(
+		'src'  => $theme . '/assets/css/landing.css',
+		'dst'  => $theme . '/assets/css/landing.min.css',
+		'func' => 'dx_minify_css_asset',
+	),
+	array(
+		'src'  => $theme . '/assets/js/landing-form.js',
+		'dst'  => $theme . '/assets/js/landing-form.min.js',
 		'func' => 'dx_minify_js',
 	),
 );

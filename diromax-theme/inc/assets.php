@@ -73,7 +73,7 @@ function dx_needs_block_styles() {
 
 /**
  * Does the current request render a lead form? The home page (and a page on
- * its template) and the contact page do.
+ * its template), the contact page and the landing page do.
  *
  * @return bool
  */
@@ -82,6 +82,7 @@ function dx_needs_lead_script() {
 		is_front_page()
 		|| dx_is_template( 'template-improvement.php' )
 		|| dx_is_template( 'template-contact.php' )
+		|| dx_is_landing()
 	);
 }
 
@@ -97,6 +98,12 @@ function dx_needs_lead_script() {
  * @return void
  */
 function dx_enqueue_assets() {
+	// The landing page loads its own files instead of the site's (inc/landing.php).
+	if ( dx_is_landing() ) {
+		dx_landing_enqueue();
+		return;
+	}
+
 	wp_enqueue_style( 'dx-design', DX_URI . '/assets/css/diromax.css', array(), dx_asset_version( 'assets/css/diromax.css', 'assets/css/diromax.css' ) );
 	wp_enqueue_style( 'dx-style', dx_asset_url( 'style.min.css', 'style.css' ), array( 'dx-design' ), dx_asset_version( 'style.min.css', 'style.css' ) );
 
@@ -169,14 +176,16 @@ add_action( 'wp_head', 'dx_head_meta', 1 );
 
 /**
  * Preload the two fonts that paint above the fold (docs/design-v4/build-notes.md §9), so the
- * first heading does not wait for the stylesheet to discover them.
+ * first heading does not wait for the stylesheet to discover them. The landing
+ * page paints its first screen in Ploni Round Medium, as its reference preloads.
  *
  * @return void
  */
 function dx_preload_fonts() {
+	$body  = dx_is_landing() ? 'ploni-round-medium-aaa.woff2' : 'ploni-round-regular-aaa.woff2';
 	$fonts = array(
-		'anomalia-bold-aaa.woff'        => 'font/woff',
-		'ploni-round-regular-aaa.woff2' => 'font/woff2',
+		'anomalia-bold-aaa.woff' => 'font/woff',
+		$body                    => 'font/woff2',
 	);
 
 	foreach ( $fonts as $file => $type ) {

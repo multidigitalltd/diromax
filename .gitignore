@@ -20,6 +20,10 @@ wp-content/
 # The upload package is not: rebuild it with bin/build-zip.sh.
 dist/
 
+# Design handoff packages: they hold the licensed fonts (Anomalia, Ploni Round)
+# and their README asks not to publish them. The theme keeps what it serves.
+handoff-landing/
+
 # PHPUnit and tool caches
 .phpunit.result.cache
 .phpunit.cache/
