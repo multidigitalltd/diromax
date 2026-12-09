@@ -167,7 +167,8 @@ final class OverviewTest extends PortalTestCase {
 
 		$html = $this->page( $moved, $owner );
 
-		$this->assertSame( 2, substr_count( $html, '<li class="dxp-stage dxp-stage--done">' ) );
+		$this->assertSame( 1, substr_count( $html, '<li class="dxp-stage dxp-stage--done">' ) );
+		$this->assertSame( 1, substr_count( $html, '<li class="dxp-stage dxp-stage--done dxp-stage--cheer">' ), 'The stage just done lights up (spec 37).' );
 		$this->assertMatchesRegularExpression( '#<li class="dxp-stage dxp-stage--done">\s*<span class="dxp-stage__n" aria-hidden="true">✓</span>#u', $html );
 		$this->assertMatchesRegularExpression( '#<li class="dxp-stage dxp-stage--active" aria-current="step">\s*<span class="dxp-stage__n" aria-hidden="true">03</span>#u', $html );
 		$this->assertMatchesRegularExpression( '#<span class="dxp-stage__s">בתהליך</span>#u', $html );

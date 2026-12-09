@@ -35,6 +35,7 @@ use Diromax\Portal\Service\ScheduleService;
 use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Stages;
+use Diromax\Portal\Service\StoryService;
 use Diromax\Portal\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -101,6 +102,10 @@ final class CaseView {
 		// Only the finance tab shows the plan.
 		$plan = 'finance' === $active ? ( new PlanService( $this->app ) )->for_client( $client_case ) : array();
 
+		$is_manager = $this->app->policy->can_manage_case( $viewer, $client_case );
+		$photos     = ( new PhotoService( $this->app ) )->journal( $client_case, true );
+		$story      = new StoryService( $this->app );
+
 		return array(
 			'case'       => array(
 				'title'  => $client_case->title,
@@ -109,7 +114,7 @@ final class CaseView {
 				'track'  => $client_case->track,
 				'closed' => 'closed' === $client_case->status->value,
 			),
-			'is_manager' => $this->app->policy->can_manage_case( $viewer, $client_case ),
+			'is_manager' => $is_manager,
 			'manager'    => Contact::manager( $client_case->manager_id ),
 			'stages'     => self::stages( $client_case ),
 			'journey'    => self::journey( $client_case ),
@@ -149,7 +154,11 @@ final class CaseView {
 			'case_id'    => $client_case->id,
 			'documents'  => $this->documents( $client_case ),
 			'updates'    => $this->updates( $client_case ),
-			'photos'     => ( new PhotoService( $this->app ) )->journal( $client_case, true ),
+			'photos'     => $photos,
+			// A finished stage is celebrated once for each client; staff previewing see it without using it up.
+			'cheer'      => $story->cheer( $client_case, $viewer, ! $is_manager ),
+			// The story loads only on its own tab.
+			'story'      => 'story' === $active ? $story->for_client( $client_case, $photos ) : null,
 			// The conversation loads on its tab; the other tabs show the chat button.
 			'chat'       => 'messages' === $active ? $messages->conversations( $client_case, $viewer, false ) : null,
 			'chat_api'   => ChatApi::url( $client_case ),
