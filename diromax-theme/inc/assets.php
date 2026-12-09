@@ -138,14 +138,14 @@ function dx_enqueue_assets() {
 		/*
 		 * Only endpoints and strings, no nonce here on purpose. Under a full-page
 		 * cache (LiteSpeed, WP Rocket, Cloudflare) a printed nonce eventually goes
-		 * stale, so the script pulls a fresh one from the REST route on first use.
+		 * stale, so the script pulls a fresh one from dx_lead_nonce_url() on first use.
 		 */
 		wp_add_inline_script(
 			'dx-forms',
 			'window.dxForms=' . wp_json_encode(
 				array(
 					'submit' => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-					'nonce'  => esc_url_raw( rest_url( 'diromax/v1/nonce' ) ),
+					'nonce'  => esc_url_raw( dx_lead_nonce_url() ),
 					'error'  => __( 'משהו לא עבד. אפשר לנסות שוב או להתקשר אלינו.', 'diromax' ),
 				)
 			) . ';',

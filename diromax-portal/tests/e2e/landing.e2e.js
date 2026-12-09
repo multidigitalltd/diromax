@@ -171,6 +171,25 @@ const step = (page) => page.getAttribute('.l2-panel', 'data-step');
   check('the lead shows every field', want.every(t => body.includes(t)), want.filter(t => !body.includes(t)).join(', '));
   await admin.screenshot({ path: out('64-landing-lead.png'), fullPage: true });
 
+  // ---------- Signed in to the dashboard (regression, 3.1.1: it said "the form expired") ----------
+  // The hidden bot field is filled, so the server checks the nonce and stores nothing; the rate limit stays as it was.
+  await admin.goto(LANDING, { waitUntil: 'networkidle' });
+  await admin.click('[data-dx-privacy-ok]').catch(() => {});
+  const adminBar = admin.locator('form[data-lp-start]').first();
+  await adminBar.locator('input[name="city"]').fill('רמת גן');
+  await adminBar.locator('input[name="street"]').fill('ביאליק 40');
+  await adminBar.locator('button[type=submit]').click();
+  await admin.waitForTimeout(600);
+  await admin.click('.lp-next');
+  await admin.fill('input[name="name"]', 'מחובר ללוח הניהול');
+  await admin.fill('input[name="phone"]', '050-1111111');
+  await admin.fill('input[name="email"]', 'signed@example.org');
+  await admin.check('.lp-consent input');
+  await admin.$eval('.lp-form input[name="dx_hp"]', el => { el.value = 'x'; });
+  const [signedIn] = await Promise.all([admin.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/admin-ajax.php')), admin.click('.lp-send')]);
+  await admin.waitForFunction(() => document.querySelector('.l2-panel').hasAttribute('data-done') || !document.querySelector('.lp-form [data-dx-form-error]').hidden);
+  check('signed in to the dashboard, the form is still accepted', signedIn.status() === 200 && (await admin.getAttribute('.l2-panel', 'data-done')) === '1', signedIn.status() + ' ' + (await signedIn.text()).slice(0, 120));
+
   // ---------- The form script did not load: the browser posts the form itself ----------
   const bare = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await bare.route('**/landing-form.min.js*', route => route.abort());

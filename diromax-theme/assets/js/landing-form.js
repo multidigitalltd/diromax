@@ -4,8 +4,8 @@
  * diromax-landing.js (served as delivered) runs the sheet, the steps and the
  * validation, and calls window.DiromaxLanding.send( form ) on a valid step 3
  * (handoff-landing/docs/FORM.md §4). This file defines send(): a fresh nonce
- * over REST (a full-page cache never serves a stale one), then the form with
- * fetch. While it is on its way the button rests; when it fails, a line above
+ * from admin-ajax.php, made for whoever sends the form (a full-page cache
+ * never serves a stale one), then the form with fetch. While it is on its way the button rests; when it fails, a line above
  * the buttons says why, with the phone where calling helps, and what was
  * typed stays.
  *

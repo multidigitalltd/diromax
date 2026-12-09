@@ -56,7 +56,11 @@ function dx_register_lead_cpt() {
 add_action( 'init', 'dx_register_lead_cpt' );
 
 /**
- * A fresh nonce for a page that may have been served from cache.
+ * The REST route that handed out the forms' nonce until theme 3.1.1, kept for
+ * pages a cache still holds from before. A REST request without its own REST
+ * nonce runs as a visitor, so a signed-in person got a visitor's nonce, which
+ * the form handler, running as them, refused. The forms now use
+ * dx_lead_nonce_url().
  *
  * Public by design: a nonce is not a secret, it is a same-origin marker. The
  * response is marked no-store so no cache layer can hold on to it.
@@ -104,6 +108,29 @@ function dx_rest_nonce() {
 
 	return $response;
 }
+
+/**
+ * Where the forms fetch a fresh nonce when they are sent: admin-ajax.php, the
+ * same door they are sent through, so the nonce is made for whoever sends the
+ * form, signed in or not. Page caches pass admin-ajax.php through.
+ *
+ * @return string
+ */
+function dx_lead_nonce_url() {
+	return add_query_arg( 'action', 'dx_lead_nonce', admin_url( 'admin-ajax.php' ) );
+}
+
+/**
+ * A fresh lead-form nonce, never cached.
+ *
+ * @return void
+ */
+function dx_ajax_lead_nonce() {
+	nocache_headers();
+	wp_send_json( array( 'nonce' => wp_create_nonce( 'dx_lead' ) ) );
+}
+add_action( 'wp_ajax_dx_lead_nonce', 'dx_ajax_lead_nonce' );
+add_action( 'wp_ajax_nopriv_dx_lead_nonce', 'dx_ajax_lead_nonce' );
 
 /**
  * Client address, resolved once. Filterable so a proxy setup can override it.
