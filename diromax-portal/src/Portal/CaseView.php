@@ -36,6 +36,7 @@ use Diromax\Portal\Service\VisitService;
 use Diromax\Portal\Service\SignatureService;
 use Diromax\Portal\Service\Stages;
 use Diromax\Portal\Service\StoryService;
+use Diromax\Portal\Service\ValueService;
 use Diromax\Portal\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -172,6 +173,8 @@ final class CaseView {
 			'cheer'      => $celebrate ? $story->cheer( $client_case, $viewer, ! $is_manager ) : null,
 			// The story loads only on its own tab; a client counts only their own meetings.
 			'story'      => 'story' === $active ? $story->for_client( $client_case, $photos, $is_manager ? 0 : $viewer ) : null,
+			// What the property is worth, on the overview of every tab: one small query.
+			'value'      => ( new ValueService( $this->app ) )->for_client( $client_case ),
 			// The conversation loads on its tab; the other tabs show the chat button.
 			'chat'       => 'messages' === $active ? $messages->conversations( $client_case, $viewer, false ) : null,
 			'chat_api'   => ChatApi::url( $client_case ),

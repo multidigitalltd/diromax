@@ -740,6 +740,54 @@
 .dxp-moment__s { margin: 2px 0 0; font-size: 15px; color: var(--p-body); }
 .dxp-moment__img { display: block; width: min(100%, 320px); height: auto; aspect-ratio: 16 / 10; object-fit: cover; margin-top: 10px; border-radius: var(--p-r-sm); background: var(--p-line); }
 
+
+/* ---------- The property's value (spec 38) ---------- */
+.dxp-value { margin: 0; }
+.dxp-value__card { display: grid; gap: 18px; padding: clamp(18px, 2.4vw, 28px); background: var(--p-white); border: 1px solid var(--p-card-line); border-radius: var(--p-r); box-shadow: var(--p-shadow); }
+.dxp-value__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
+.dxp-value__now { display: grid; gap: 4px; margin: 0; }
+.dxp-value__k { font-size: 15px; font-weight: 700; color: var(--p-body); }
+.dxp-value__v { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.05; color: var(--p-hi); }
+.dxp-value__up { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; border-radius: var(--p-pill); background: var(--p-teal-tint); color: var(--p-teal-deep); font-size: 15px; font-weight: 700; }
+.dxp-value__up .dxp-num { font-weight: 800; }
+.dxp-value__when { margin: 0; font-size: 15px; color: var(--p-body); }
+/* The chart: labels and points in HTML, the line in a stretched SVG. Time runs left to right in
+   every language, as in a price chart, so a value that grows climbs to the right. */
+.dxp-vchart { margin: 0; }
+.dxp-vchart__plot, .dxp-vchart__x { direction: ltr; }
+.dxp-vchart__plot { position: relative; height: clamp(160px, 22vw, 220px); margin-block: 30px 0; margin-inline: 64px 10px; }
+.dxp-vchart__grid { position: absolute; inset-inline: 0; height: 0; border-top: 1px solid var(--p-line); }
+.dxp-vchart__grid i { position: absolute; inset-inline-end: calc(100% + 10px); top: -9px; font-size: 12.5px; font-style: normal; font-weight: 700; line-height: 18px; white-space: nowrap; color: var(--p-body); }
+.dxp-vchart__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dxp-vchart__area { fill: var(--p-blue); fill-opacity: .1; }
+.dxp-vchart__line { fill: none; stroke: var(--p-blue); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.dxp-vchart__end { position: absolute; inset-inline-end: 0; margin-bottom: 16px; font-size: 15px; color: var(--p-hi); white-space: nowrap; }
+.dxp-vchart__pt { position: absolute; width: 28px; height: 28px; margin-inline-start: -14px; margin-bottom: -14px; border-radius: 50%; cursor: default; outline: none; }
+.dxp-vchart__dot { position: absolute; inset: 8px; border-radius: 50%; background: var(--p-blue); box-shadow: 0 0 0 2px var(--p-white); transition: transform .15s ease; }
+.dxp-vchart__pt--last .dxp-vchart__dot { background: var(--p-btn-o); }
+.dxp-vchart__pt:hover .dxp-vchart__dot, .dxp-vchart__pt:focus-visible .dxp-vchart__dot { transform: scale(1.35); }
+.dxp-vchart__pt:focus-visible { box-shadow: 0 0 0 3px var(--p-orange); }
+.dxp-vchart__tip { position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 3; display: grid; gap: 2px; min-width: max-content; padding: 8px 12px; border-radius: var(--p-r-sm); background: var(--p-ink); color: #fff; font-size: 13.5px; font-weight: 600; text-align: start; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.dxp-vchart__tip strong { font-size: 15.5px; }
+[dir="rtl"] .dxp-vchart__tip { direction: rtl; }
+.dxp-vchart__pt--first .dxp-vchart__tip { left: auto; inset-inline-start: 0; transform: none; }
+.dxp-vchart__pt--last .dxp-vchart__tip { left: auto; inset-inline-end: 0; transform: none; }
+.dxp-vchart__pt:hover .dxp-vchart__tip, .dxp-vchart__pt:focus-visible .dxp-vchart__tip { opacity: 1; }
+.dxp-vchart__x { display: flex; justify-content: space-between; margin-block: 10px 0; margin-inline: 64px 10px; font-size: 13px; color: var(--p-body); }
+.dxp-value__all { box-shadow: none; }
+.dxp-value__table { width: 100%; margin: 0 0 16px; border-collapse: collapse; font-size: 15px; }
+.dxp-value__table th { padding: 8px 6px; border-bottom: 1px solid var(--p-line); font-size: 13.5px; font-weight: 700; text-align: start; color: var(--p-body); }
+.dxp-value__table td { padding: 10px 6px; border-bottom: 1px solid var(--p-line); color: var(--p-ink); }
+.dxp-value__table tr:last-child td { border-bottom: 0; }
+.dxp-value__table .dxp-num { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .dxp-vchart__dot, .dxp-vchart__tip { transition: none; }
+}
+@media (forced-colors: active) {
+  .dxp-vchart__line { stroke: CanvasText; }
+  .dxp-vchart__dot { background: CanvasText; }
+}
+
 /* report page (spec 16.5) */
 .dxr { margin: 0; background: var(--p-bg); color: var(--p-body); font-family: 'Heebo', system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
 .dxr-page { max-width: 960px; margin: 0 auto; padding: 24px var(--p-gut) 48px; background: var(--p-white); }

@@ -35,6 +35,7 @@ use Diromax\Portal\Data\SignRequestRepository;
 use Diromax\Portal\Data\TaskRepository;
 use Diromax\Portal\Data\TokenRepository;
 use Diromax\Portal\Data\UpdateRepository;
+use Diromax\Portal\Data\ValueRepository;
 use Diromax\Portal\Data\VisitRepository;
 use Diromax\Portal\Security\AccessPolicy;
 use Diromax\Portal\Security\Capabilities;
@@ -221,6 +222,13 @@ final class Plugin {
 	public readonly VisitRepository $visits;
 
 	/**
+	 * Property value estimates.
+	 *
+	 * @var ValueRepository
+	 */
+	public readonly ValueRepository $valuations;
+
+	/**
 	 * Quote comparisons.
 	 *
 	 * @var QuoteRepository
@@ -328,6 +336,7 @@ final class Plugin {
 		$this->plan             = new PlanRepository( $wpdb );
 		$this->schedule         = new ScheduleRepository( $wpdb );
 		$this->visits           = new VisitRepository( $wpdb );
+		$this->valuations       = new ValueRepository( $wpdb );
 		$this->quotes           = new QuoteRepository( $wpdb );
 		$this->policy           = new AccessPolicy( $this->members, $clock );
 		$this->store            = new DocumentStore();

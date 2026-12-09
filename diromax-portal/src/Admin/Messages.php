@@ -71,6 +71,8 @@ final class Messages {
 			'start_on:no_weeks'     => __( 'עדיין לא נקבעו משכי שלבים בהגדרות, ולכן אין ממה לחשב.', 'diromax-portal' ),
 			'label:too_many'        => __( 'הגעתם למספר אבני הדרך המרבי בתיק (60).', 'diromax-portal' ),
 			'visit_on:future'       => __( 'תאריך הביקור לא יכול להיות בעתיד.', 'diromax-portal' ),
+			'valued_on:future'      => __( 'תאריך ההערכה לא יכול להיות בעתיד.', 'diromax-portal' ),
+			'valued_on:too_many'    => __( 'הגעתם למספר הערכות השווי המרבי בתיק (100). אפשר למחוק הערכה ישנה ולהוסיף חדשה.', 'diromax-portal' ),
 			'photo:type'            => __( 'הצילום לא התקבל: צריך JPG, PNG או WEBP עד 20MB.', 'diromax-portal' ),
 			'send:too_few'          => __( 'כדי לשלוח ללקוח צריך לפחות שתי הצעות.', 'diromax-portal' ),
 			'supplier:too_many'     => __( 'הגעתם למספר ההצעות המרבי בהשוואה (6).', 'diromax-portal' ),

@@ -418,6 +418,9 @@ $dx_cheer   = $view['cheer'];
 					</dl>
 				<?php endif; ?>
 			</section>
+			<?php if ( null !== $view['value'] ) : ?>
+				<?php require __DIR__ . '/parts/value.php'; ?>
+			<?php endif; ?>
 		</div>
 		<div class="dxp-overview__side">
 			<aside class="dxp-pm" aria-labelledby="dxp-pm-title">
