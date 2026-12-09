@@ -4,7 +4,7 @@ Theme URI: https://diromax.co.il
 Author: Multi Digital
 Author URI: https://m-d.co.il
 Description: ערכת עיצוב לאתר דירומקס — תיווך, יזמות וניהול השבחת נכסים. העיצוב המאושר "Diromax v4", RTL מלא, נגישות לפי ת"י 5568 ו-WCAG 2.2 AA, ללא תלות בתוספים וללא ספריות צד ג'.
-Version: 3.0.0
+Version: 3.0.1
 Requires at least: 6.3
 Tested up to: 7.0
 Requires PHP: 8.0
@@ -40,6 +40,13 @@ html[style*="--dx-a11y-scale"] .f-list a { overflow-wrap: anywhere; }
 
 /* Contrast (WCAG 1.4.3): the slider hint is small grey text on the page's pale background, 4.2:1 in the design; a shade darker gives 4.9:1. */
 .hq-hint { color: #5f6a90; }
+
+/* Speed (LCP, standard 9.1): the hero picture is the largest thing a phone paints first. In the design it stays hidden until the script runs and then fades in, which held it back by up to 1.5s on a phone. It paints at once and only rises into place: no fade, no wait for the script. */
+@keyframes dx-lift { from { transform: translate3d(0, 46px, 0) scale(0.94); } }
+.dx-motion .hero-frame.rv { opacity: 1; animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+	.hero-frame.rv, .dx-motion .hero-frame.rv { animation: dx-lift 1s cubic-bezier(0.2, 0.7, 0.2, 1) 180ms backwards; }
+}
 
 /* Forms: honeypot, error line above the button, button while sending (docs/design-v4/build-notes.md §7). */
 .dx-hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

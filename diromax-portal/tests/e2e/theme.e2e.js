@@ -57,6 +57,10 @@ async function axe(page, label) {
   const org = (await page.$$eval('script[type="application/ld+json"]', (scripts) => scripts.map(s => JSON.parse(s.textContent)))).flatMap(d => d['@graph'] || [d]).find(n => n['@type'] === 'RealEstateAgent');
   check('the business description for search engines leaves out "תיווך"', !!org && org.description === 'יזמות וניהול השבחת נכסים.', org ? org.description : 'no RealEstateAgent');
 
+  // Theme 3.0.1 (regression, LCP): the hero picture is never hidden behind the script's fade-in; it only rises into place.
+  const hero = await page.$eval('.hero-frame', (el) => ({ motion: document.documentElement.classList.contains('dx-motion'), opacity: getComputedStyle(el).opacity, animation: getComputedStyle(el).animationName }));
+  check('the hero picture shows at once, without a fade', hero.motion && hero.opacity === '1' && hero.animation === 'dx-lift', JSON.stringify(hero));
+
   check('the home page has the designed sections and no before/after section (off in the design)', (await page.locator('main > section').count()) === 12 && (await page.locator('main .pshot').count()) === 0 && !(await page.textContent('main')).includes('לפני ואחרי.'), String(await page.locator('main > section').count()));
 
   const notice = page.locator('.dx-privacy');
