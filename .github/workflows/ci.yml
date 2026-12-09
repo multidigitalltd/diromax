@@ -166,6 +166,9 @@ jobs:
       - name: Theme web defaults (privacy notice, footer, leads CRM)
         working-directory: diromax-portal/tests/e2e
         run: node theme.e2e.js "$RUNNER_TEMP/e2e"
+      - name: Landing page (/bdika/, its own template and check form)
+        working-directory: diromax-portal/tests/e2e
+        run: node landing.e2e.js "$RUNNER_TEMP/e2e"
       - name: Management app on the site (/portal/manage/)
         working-directory: diromax-portal/tests/e2e
         run: node manage.e2e.js "$RUNNER_TEMP/e2e"

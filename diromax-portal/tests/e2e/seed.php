@@ -75,5 +75,9 @@ foreach ( array(
 }
 delete_transient( 'dx_view_urls' );
 
+// Theme 3.1.0: the campaign landing page, on its own template.
+$landing = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'בדיקת פוטנציאל', 'post_name' => 'bdika' ) );
+update_post_meta( $landing, '_wp_page_template', 'page-templates/template-landing.php' );
+
 $fresh = $app->cases->find( $case->id );
 printf( "manager=%d client=%d case=%d public=%s stage=%d\n", $manager, $member, $case->id, $fresh->public_id, $fresh->stage );

@@ -34,6 +34,10 @@ function dx_seo_plugin_active() {
  * @return string
  */
 function dx_meta_description() {
+	if ( dx_is_landing() ) {
+		return dx_landing_description();
+	}
+
 	if ( is_singular() && ! is_front_page() ) {
 		$post = get_queried_object();
 

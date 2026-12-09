@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DX_VERSION', '3.0.2' );
+define( 'DX_VERSION', '3.1.0' );
 define( 'DX_DIR', get_template_directory() );
 define( 'DX_URI', get_template_directory_uri() );
 
@@ -27,6 +27,8 @@ require_once DX_DIR . '/inc/turnstile.php';
 require_once DX_DIR . '/inc/privacy.php';
 require_once DX_DIR . '/inc/leads.php';
 require_once DX_DIR . '/inc/leads-crm.php';
+require_once DX_DIR . '/inc/landing.php';
+require_once DX_DIR . '/inc/landing-lead.php';
 
 if ( is_admin() ) {
 	require_once DX_DIR . '/inc/content-admin.php';

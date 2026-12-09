@@ -79,6 +79,7 @@ async function audit(lighthouse, configs, label, url, cookie) {
   const browser = await chromium.launch({ args: ['--remote-debugging-port=' + PORT] });
   // The theme's privacy notice shows on a first visit; measure it as a first visit does.
   await audit(lighthouse, configs, 'home page', BASE + '/', '');
+  await audit(lighthouse, configs, 'landing page', BASE + '/bdika/', '');
   await audit(lighthouse, configs, 'portal sign-in', BASE + '/portal/login/', '');
   await audit(lighthouse, configs, 'client case', caseUrl, clientCookie);
   await audit(lighthouse, configs, 'client documents', caseUrl + '?tab=documents', clientCookie);
