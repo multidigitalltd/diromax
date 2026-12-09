@@ -189,7 +189,7 @@ final class ManageController {
 				'scope'            => $pretty ? Router::manage_url() : home_url( '/' ),
 				'display'          => 'standalone',
 				'background_color' => '#ffffff',
-				'theme_color'      => '#15171c',
+				'theme_color'      => '#0c1330',
 				'icons'            => array( $icon( 192, 'any' ), $icon( 512, 'any' ), $icon( 192, 'maskable' ), $icon( 512, 'maskable' ) ),
 			),
 			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES

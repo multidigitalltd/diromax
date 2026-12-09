@@ -6,11 +6,11 @@
  * phone's chat looks. Logical properties keep it right for RTL and LTR.
  */
 .dxc, .dxc-fab, .dxc-drawer {
-  --c-ink: #15171c;
-  --c-body: #3a3d44;
-  --c-muted: #55585f;
-  --c-line: #e8e7e3;
-  --c-field: #8c8f94;
+  --c-ink: #0c1330;
+  --c-body: #46527a;
+  --c-muted: #5b6688;
+  --c-line: #e3e7f0;
+  --c-field: #7a84a3;
   --c-white: #fff;
   --c-ours: #e7effc;
   --c-ours-line: #d3e0f7;
@@ -23,7 +23,7 @@
   --c-fab: #1d3a8f;
   --c-r: 18px;
   --c-pill: 999px;
-  --c-shadow: 0 1px 2px rgba(21, 23, 28, .05), 0 6px 20px rgba(21, 23, 28, .07);
+  --c-shadow: 0 1px 2px rgba(20, 33, 82, .05), 0 6px 20px rgba(20, 33, 82, .08);
 }
 .dxc-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 

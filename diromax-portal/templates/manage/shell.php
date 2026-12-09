@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 	<meta name="robots" content="noindex, nofollow">
 	<title><?php echo esc_html( $document_title ); ?></title>
 	<link rel="manifest" href="<?php echo esc_url( \Diromax\Portal\Portal\Router::manage_url( 'manifest' ) ); ?>">
-	<meta name="theme-color" content="#15171c">
+	<meta name="theme-color" content="#0c1330">
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-status-bar-style" content="black">
