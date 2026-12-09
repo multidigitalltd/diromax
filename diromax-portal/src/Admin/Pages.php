@@ -485,6 +485,7 @@ final class Pages {
 				'members' => $this->app->members->for_case( $client_case->id ),
 				'recent'  => array_slice( $this->app->audit->for_case( $client_case->id, 8 ), 0, 8 ),
 				'setup'   => $this->setup_steps( $client_case ),
+				'weekly'  => Settings::all()['weekly_summary'] && CaseStatus::Active === $client_case->status,
 			),
 			'details'   => array(
 				'purge'          => $this->app->policy->can_delete_case( get_current_user_id(), $client_case ) ? $this->app->case_service->deletion_preview( $client_case, get_current_user_id() ) : null,

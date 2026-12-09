@@ -58,6 +58,7 @@ final class DailyJobs {
 			( new PlanService( $this->app ) )->run_dates();
 			$digests->daily();
 			$digests->monthly();
+			( new WeeklySummary( $this->app ) )->run();
 			( new MorningSummary( $this->app ) )->run();
 		} finally {
 			delete_transient( self::LOCK );

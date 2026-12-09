@@ -50,6 +50,14 @@ $notice = $view['notice'] ?? null;
 						<?php endforeach; ?>
 					</fieldset>
 				<?php endforeach; ?>
+				<?php if ( null !== $view['weekly'] ) : ?>
+					<input type="hidden" name="weekly_shown" value="1">
+					<p class="dxp-check dxp-check--weekly">
+						<input type="checkbox" id="dxp-weekly" name="weekly" value="1" aria-describedby="dxp-weekly-hint"<?php checked( (bool) $view['weekly'] ); ?>>
+						<label for="dxp-weekly"><?php esc_html_e( 'מייל "מה התקדם השבוע" בכל יום שישי', 'diromax-portal' ); ?></label>
+					</p>
+					<p class="dxp-hint" id="dxp-weekly-hint"><?php esc_html_e( 'עם צילום אחד מהשטח. מגיע רק כשהתיק התקדם, ולא כשהמיילים על התיק כבויים.', 'diromax-portal' ); ?></p>
+				<?php endif; ?>
 				<button type="submit" class="dxp-btn dxp-btn--ink"><?php esc_html_e( 'שמירת ההעדפות', 'diromax-portal' ); ?></button>
 			</form>
 		</section>

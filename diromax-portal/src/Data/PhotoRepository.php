@@ -131,6 +131,37 @@ final class PhotoRepository {
 	}
 
 	/**
+	 * Photos shown to the client that were added to a case in a period: how
+	 * many, and the newest (spec 39).
+	 *
+	 * @param int    $case_id Case.
+	 * @param string $from    UTC DATETIME, the first moment.
+	 * @param string $to      UTC DATETIME, the first moment after.
+	 * @return array{count:int, newest:PhotoRow|null}
+	 */
+	public function added_between( int $case_id, string $from, string $to ): array {
+		$table = Schema::table( 'photos' );
+		$count = (int) $this->db->get_var(
+			$this->db->prepare( 'SELECT COUNT(*) FROM %i WHERE case_id = %d AND visible = 1 AND created_at >= %s AND created_at < %s', $table, $case_id, $from, $to )
+		);
+		$row   = 0 === $count ? null : $this->db->get_row(
+			$this->db->prepare(
+				'SELECT ' . self::COLUMNS . ' FROM %i WHERE case_id = %d AND visible = 1 AND created_at >= %s AND created_at < %s ORDER BY created_at DESC, id DESC LIMIT 1',
+				$table,
+				$case_id,
+				$from,
+				$to
+			),
+			ARRAY_A
+		);
+
+		return array(
+			'count'  => $count,
+			'newest' => is_array( $row ) ? self::map( $row ) : null,
+		);
+	}
+
+	/**
 	 * Are any photos stored (for the encryption-key guard)?
 	 *
 	 * @return bool

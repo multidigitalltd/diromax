@@ -113,6 +113,38 @@ final class MailRenderer {
 	}
 
 	/**
+	 * "What progressed this week" for one member (spec 39): one photo from the
+	 * site, when there is one, and what moved in the case.
+	 *
+	 * @param CaseRecord                                                                                           $client_case Case.
+	 * @param MailCard[]                                                                                           $items       Cards.
+	 * @param array{src:string, alt:string, caption:string, date:string, stage:string, width:int, height:int}|null $photo       The week's photo, or null.
+	 * @param string                                                                                               $name        Recipient's name.
+	 * @param string                                                                                               $range       The week's days, for the intro.
+	 * @return MailMessage
+	 */
+	public function weekly( CaseRecord $client_case, array $items, ?array $photo, string $name, string $range ): MailMessage {
+		return $this->update_email(
+			$client_case,
+			$items,
+			null,
+			$name,
+			array(
+				/* translators: %s: case address. */
+				'subject'  => sprintf( __( 'מה התקדם השבוע · %s', 'diromax-portal' ), $client_case->title ),
+				'headline' => __( 'מה התקדם השבוע', 'diromax-portal' ),
+				/* translators: %s: the week's first and last days. */
+				'intro'    => sprintf( __( 'כך התקדם התיק בשבוע של %s. המייל יוצא בכל יום שישי, ואפשר להפסיק אותו באזור האישי, בעמוד "החשבון שלי".', 'diromax-portal' ), $range ),
+			),
+			array(
+				'eyebrow'   => sprintf( /* translators: %s: case address. */ __( 'עדכון שבועי · %s', 'diromax-portal' ), $client_case->title ),
+				'photo'     => $photo,
+				'preheader' => null === $photo || '' === $photo['caption'] ? implode( ' · ', array_map( static fn( MailCard $item ): string => $item->title, array_slice( $items, 0, 2 ) ) ) : $photo['caption'],
+			)
+		);
+	}
+
+	/**
 	 * A note to the project manager that a client acted.
 	 *
 	 * @param CaseRecord $client_case Case.
@@ -615,12 +647,13 @@ final class MailRenderer {
 	 * @param CaseSummary|null                                     $summary     Client summary, or null.
 	 * @param string                                               $name        Recipient's name.
 	 * @param array{subject:string, headline:string, intro:string} $copy  Texts.
+	 * @param array<string, mixed>                                 $extra Fields that replace or add to the view.
 	 * @return MailMessage
 	 */
-	private function update_email( CaseRecord $client_case, array $items, ?CaseSummary $summary, string $name, array $copy ): MailMessage {
+	private function update_email( CaseRecord $client_case, array $items, ?CaseSummary $summary, string $name, array $copy, array $extra = array() ): MailMessage {
 		$view = $this->base(
 			$client_case,
-			array(
+			$extra + array(
 				'preheader' => implode( ' · ', array_map( static fn( MailCard $item ): string => $item->title, array_slice( $items, 0, 3 ) ) ),
 				'eyebrow'   => sprintf( /* translators: %s: case address. */ __( 'עדכון בתיק · %s', 'diromax-portal' ), $client_case->title ),
 				'headline'  => $copy['headline'],

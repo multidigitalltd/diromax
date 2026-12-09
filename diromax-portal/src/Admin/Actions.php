@@ -36,6 +36,7 @@ use Diromax\Portal\Service\TaskService;
 use Diromax\Portal\Service\UpdateService;
 use Diromax\Portal\Service\ValueService;
 use Diromax\Portal\Service\VisitService;
+use Diromax\Portal\Service\WeeklySummary;
 use Diromax\Portal\Settings;
 use Diromax\Portal\Support\Integrations;
 use WP_Error;
@@ -156,6 +157,7 @@ final class Actions {
 		add_action( 'admin_post_dx_portal_new_webhook_key', array( $this, 'new_webhook_key' ) );
 		add_action( 'admin_post_dx_portal_download', array( $this, 'download' ) );
 		add_action( 'admin_post_dx_portal_preview', array( $this, 'preview' ) );
+		add_action( 'admin_post_dx_portal_weekly_preview', array( $this, 'weekly_preview' ) );
 		add_action( 'admin_post_dx_portal_export', array( $this, 'export' ) );
 		add_action( 'admin_post_dx_portal_forecast_csv', array( $this, 'forecast_csv' ) );
 		add_action( 'admin_post_dx_portal_certificate', array( $this, 'certificate' ) );
@@ -857,6 +859,7 @@ final class Actions {
 			'payment_details'  => sanitize_textarea_field( (string) ( $raw['payment_details'] ?? '' ) ),
 			'access_months'    => sanitize_text_field( (string) ( $raw['access_months'] ?? '' ) ),
 			'monthly_summary'  => isset( $raw['monthly_summary'] ) ? '1' : '0',
+			'weekly_summary'   => isset( $raw['weekly_summary'] ) ? '1' : '0',
 			'morning_summary'  => isset( $raw['morning_summary'] ) ? '1' : '0',
 			// The bottom of the client's case page (spec 35); Settings keeps short lines only.
 			'vision'           => sanitize_textarea_field( (string) ( $raw['vision'] ?? '' ) ),
@@ -1117,6 +1120,31 @@ final class Actions {
 
 		if ( '' === $html ) {
 			wp_die( esc_html__( 'אין עדכונים שממתינים לשליחה.', 'diromax-portal' ) );
+		}
+
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=UTF-8' );
+		// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- The email HTML from MailRenderer, which escapes every value; no request data reaches it unescaped.
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by MailRenderer, which escapes every value.
+		exit;
+	}
+
+	/**
+	 * Preview of this week's "what progressed" email (spec 39).
+	 */
+	public function weekly_preview(): void {
+		$case_id = isset( $_GET['case_id'] ) ? absint( $_GET['case_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified on the next line.
+		check_admin_referer( 'dx_portal_weekly_preview_' . $case_id );
+
+		$client_case = $this->app->cases->find( $case_id );
+		$html        = null === $client_case ? Errors::not_found() : ( new WeeklySummary( $this->app ) )->preview( $client_case, get_current_user_id() );
+
+		if ( $html instanceof WP_Error ) {
+			wp_die( esc_html( $html->get_error_message() ), '', array( 'response' => 403 ) );
+		}
+
+		if ( '' === $html ) {
+			wp_die( esc_html__( 'השבוע עוד לא התקדם דבר שהלקוח רואה, ולכן אין עדיין מייל שבועי.', 'diromax-portal' ) );
 		}
 
 		nocache_headers();

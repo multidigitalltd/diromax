@@ -226,6 +226,44 @@ final class PostmarkTest extends PortalTestCase {
 		$this->assertInstanceOf( WP_Error::class, Postmark::payload( array( 'to' => '' ), 'x <a@b.c>', 'outbound', '' ) );
 	}
 
+	public function test_a_photo_inside_the_message_travels_with_its_content_id(): void {
+		$file = (string) tempnam( sys_get_temp_dir(), 'dxp' );
+		file_put_contents( $file, 'jpeg-bytes' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+
+		$payload = Postmark::payload(
+			array(
+				'to'      => 'a@example.org',
+				'subject' => 'מה התקדם השבוע',
+				'message' => '<p><img src="cid:dx-week-photo" alt=""></p>',
+				'headers' => 'Content-Type: text/html',
+			),
+			'דירומקס <portal@diromax.co.il>',
+			'outbound',
+			'',
+			false,
+			array(
+				array(
+					'cid'  => 'dx-week-photo',
+					'path' => $file,
+					'name' => 'photo.jpg',
+					'type' => 'image/jpeg',
+				),
+			)
+		);
+		unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test cleanup.
+
+		$this->assertIsArray( $payload );
+		$this->assertSame(
+			array(
+				'Name'        => 'photo.jpg',
+				'Content'     => base64_encode( 'jpeg-bytes' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Expected API form.
+				'ContentType' => 'image/jpeg',
+				'ContentID'   => 'cid:dx-week-photo',
+			),
+			$payload['Attachments'][0]
+		);
+	}
+
 	public function test_an_api_error_fails_the_send_and_is_reported_like_wordpress_does(): void {
 		$this->through_postmark();
 		$this->answer = array(

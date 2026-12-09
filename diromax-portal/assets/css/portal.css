@@ -528,6 +528,8 @@
 .dxp-radios { border: none; margin: 18px 0 12px; padding: 0; }
 .dxp-radios legend { font-weight: 800; padding: 0; margin-bottom: 8px; }
 .dxp-radios .dxp-check { margin: 0 0 8px; }
+.dxp-check--weekly { margin: 6px 0 0; font-weight: 700; }
+.dxp-check--weekly + .dxp-hint { margin: 2px 0 16px; margin-inline-start: 34px; }
 .dxp-reveal { margin-top: 6px; min-height: 24px; background: none; border: none; padding: 0; color: var(--p-blue-text); font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .dxp-hint { display: block; font-size: 14px; color: var(--p-muted); margin-top: 6px; }
 .dxp-alt { margin-top: 28px; border-top: 1px solid var(--p-card-line); padding-top: 16px; }

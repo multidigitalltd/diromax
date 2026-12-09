@@ -213,6 +213,10 @@ jobs:
         working-directory: diromax-portal/tests/e2e
         run: node phase13.e2e.js "$RUNNER_TEMP/e2e"
 
+      - name: Release 1.28.0 - what progressed this week
+        working-directory: diromax-portal/tests/e2e
+        run: node phase14.e2e.js "$RUNNER_TEMP/e2e"
+
       # Phones: every page at 320px and 390px, and every email sent above, with and without its <style>.
       - name: Phones - pages and emails fit the screen
         working-directory: diromax-portal/tests/e2e

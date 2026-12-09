@@ -146,6 +146,27 @@ $done  = count( array_filter( array_column( $setup, 'done' ) ) );
 				<?php endforeach; ?>
 			</ul>
 		<?php endif; ?>
+		<?php if ( ! empty( $view['weekly'] ) ) : ?>
+			<p class="dxa-weekly">
+				<?php esc_html_e( 'בכל יום שישי הלקוחות מקבלים מייל על מה שהתקדם בשבוע, עם צילום מהשטח.', 'diromax-portal' ); ?>
+				<a href="
+				<?php
+				echo esc_url(
+					wp_nonce_url(
+						add_query_arg(
+							array(
+								'action'  => 'dx_portal_weekly_preview',
+								'case_id' => $case->id,
+							),
+							admin_url( 'admin-post.php' )
+						),
+						'dx_portal_weekly_preview_' . $case->id
+					)
+				);
+				?>
+				" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'תצוגה מקדימה של המייל השבועי', 'diromax-portal' ); ?></a>
+			</p>
+		<?php endif; ?>
 	</section>
 	<section>
 		<h2><?php esc_html_e( 'פעילות אחרונה', 'diromax-portal' ); ?></h2>

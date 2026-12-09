@@ -84,6 +84,52 @@ final class StoryRepository {
 	}
 
 	/**
+	 * How many documents were first signed, decisions approved and quotes
+	 * chosen in a period, by the same rules as the lists below. Counted in the
+	 * database, so a long history never crowds out what is new (spec 39).
+	 *
+	 * @param int    $case_id Case.
+	 * @param string $from    UTC DATETIME, the first moment.
+	 * @param string $to      UTC DATETIME, the first moment after.
+	 * @return array{signed:int, approved:int, chosen:int}
+	 */
+	public function between( int $case_id, string $from, string $to ): array {
+		$row = $this->db->get_row(
+			$this->db->prepare(
+				"SELECT
+				  (SELECT COUNT(*) FROM (SELECT d.id FROM %i s INNER JOIN %i d ON d.id = s.subject_id AND d.case_id = s.case_id AND d.sha256 = s.sha256
+				     WHERE s.case_id = %d AND s.subject_type = 'document' AND d.visible = 1 AND d.signed_from IS NULL
+				     GROUP BY d.id HAVING MIN(s.signed_at) >= %s AND MIN(s.signed_at) < %s) AS first_signed) AS signed,
+				  (SELECT COUNT(*) FROM %i WHERE case_id = %d AND status = 'approved' AND answered_at >= %s AND answered_at < %s) AS approved,
+				  (SELECT COUNT(*) FROM %i c INNER JOIN %i o ON o.id = c.chosen_offer_id AND o.case_id = c.case_id
+				     WHERE c.case_id = %d AND c.status IN ('chosen', 'committed') AND c.chosen_at >= %s AND c.chosen_at < %s) AS chosen",
+				Schema::table( 'signatures' ),
+				Schema::table( 'documents' ),
+				$case_id,
+				$from,
+				$to,
+				Schema::table( 'decisions' ),
+				$case_id,
+				$from,
+				$to,
+				Schema::table( 'comparisons' ),
+				Schema::table( 'offers' ),
+				$case_id,
+				$from,
+				$to
+			),
+			ARRAY_A
+		);
+		$row = is_array( $row ) ? $row : array();
+
+		return array(
+			'signed'   => (int) ( $row['signed'] ?? 0 ),
+			'approved' => (int) ( $row['approved'] ?? 0 ),
+			'chosen'   => (int) ( $row['chosen'] ?? 0 ),
+		);
+	}
+
+	/**
 	 * Visible documents of a case that were signed as they stand, with the
 	 * first signature's time, oldest first.
 	 *

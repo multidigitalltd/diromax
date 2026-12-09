@@ -72,7 +72,7 @@ final class Postmark {
 		}
 
 		$fixed   = '' !== MailConfig::get( 'from' );
-		$payload = self::payload( $atts, self::sender(), self::stream(), MailTrace::$text, $fixed );
+		$payload = self::payload( $atts, self::sender(), self::stream(), MailTrace::$text, $fixed, MailTrace::$inline );
 
 		if ( $payload instanceof WP_Error ) {
 			return $this->failed( $payload, $atts );
@@ -112,14 +112,15 @@ final class Postmark {
 	/**
 	 * The API request for a wp_mail() call.
 	 *
-	 * @param array<string, mixed> $atts   wp_mail() arguments: to, subject, message, headers, attachments.
-	 * @param string               $from   Default sender, "Name <address>".
-	 * @param string               $stream Message stream.
-	 * @param string               $text   Plain-text version, when the caller gave one.
-	 * @param bool                 $fixed  The sender is fixed (DX_POSTMARK_FROM): a From header keeps only its name, and its address becomes the Reply-To.
+	 * @param array<string, mixed>                                                 $atts   wp_mail() arguments: to, subject, message, headers, attachments.
+	 * @param string                                                               $from   Default sender, "Name <address>".
+	 * @param string                                                               $stream Message stream.
+	 * @param string                                                               $text   Plain-text version, when the caller gave one.
+	 * @param bool                                                                 $fixed  The sender is fixed (DX_POSTMARK_FROM): a From header keeps only its name, and its address becomes the Reply-To.
+	 * @param array<int, array{cid:string, path:string, name:string, type:string}> $inline Images shown inside the message (MailTrace::$inline).
 	 * @return array<string, mixed>|WP_Error
 	 */
-	public static function payload( array $atts, string $from, string $stream, string $text, bool $fixed = false ): array|WP_Error {
+	public static function payload( array $atts, string $from, string $stream, string $text, bool $fixed = false, array $inline = array() ): array|WP_Error {
 		$headers = self::headers( $atts['headers'] ?? array() );
 		$type    = $headers['content-type'][0] ?? (string) apply_filters( 'wp_mail_content_type', 'text/plain' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter.
 		$html    = str_contains( strtolower( $type ), 'text/html' );
@@ -182,7 +183,7 @@ final class Postmark {
 			$payload['Headers'] = $extra;
 		}
 
-		$attachments = self::attachments( $atts['attachments'] ?? array() );
+		$attachments = self::attachments( $atts['attachments'] ?? array(), $inline );
 
 		if ( $attachments instanceof WP_Error ) {
 			return $attachments;
@@ -232,15 +233,31 @@ final class Postmark {
 	}
 
 	/**
-	 * Files as Postmark attachments.
+	 * Files as Postmark attachments, and the images shown inside the message
+	 * as attachments with a content ID.
 	 *
-	 * @param mixed $files Paths, as wp_mail() takes them.
-	 * @return array<int, array{Name:string, Content:string, ContentType:string}>|WP_Error
+	 * @param mixed                                                                $files  Paths, as wp_mail() takes them.
+	 * @param array<int, array{cid:string, path:string, name:string, type:string}> $inline Images shown inside the message.
+	 * @return array<int, array{Name:string, Content:string, ContentType:string, ContentID?:string}>|WP_Error
 	 */
-	private static function attachments( $files ): array|WP_Error {
+	private static function attachments( $files, array $inline = array() ): array|WP_Error {
 		$list  = is_array( $files ) ? $files : array_filter( explode( "\n", str_replace( "\r\n", "\n", (string) $files ) ) );
 		$out   = array();
 		$total = 0;
+
+		foreach ( $inline as $image ) {
+			if ( ! is_file( $image['path'] ) || ! is_readable( $image['path'] ) ) {
+				continue;
+			}
+
+			$total += (int) filesize( $image['path'] );
+			$out[]  = array(
+				'Name'        => $image['name'],
+				'Content'     => base64_encode( (string) file_get_contents( $image['path'] ) ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- The API takes attachments as base64 of a local file.
+				'ContentType' => $image['type'],
+				'ContentID'   => 'cid:' . $image['cid'],
+			);
+		}
 
 		foreach ( $list as $name => $path ) {
 			$path = (string) $path;
