@@ -78,9 +78,16 @@ const RENAMED = 'תכנון והיתרים (בדיקה)';
   check('a name that is taken is refused on its field', (await field.getAttribute('aria-invalid')) === 'true' && (await page.textContent('#' + (await field.getAttribute('aria-describedby')))).includes('כבר יש בתיק שלב בשם הזה'));
   await axe(page, 'stage form with an error');
 
-  // The board has a column for the new stage.
+  // The new stage in progress, from the stage statuses above the form: the
+  // board gives it a column of its own, after the office stages.
+  await page.goto(details);
+  const newId = ((await form.locator('input[value="' + NEW + '"]').getAttribute('name')) || '').replace(/\D+/g, '');
+  await page.click('label[for="dxa-stage-' + newId + '-active"]');
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#form-details [type="submit"]')]);
+  check('the new stage can be set in progress like any other', (await page.textContent('.notice-success')).includes('פרטי התיק נשמרו') && await page.isChecked('#dxa-stage-' + newId + '-active'), 'id ' + newId);
   await page.goto(BASE + '/portal/manage/board/');
-  check('the stage board has a column for the case\'s own stage', (await page.textContent('body')).includes(NEW));
+  const columns = (await page.locator('.dxa-board__h .dxa-board__t').allTextContents()).map(c => c.trim());
+  check('the stage board has a column for the case\'s own stage, after the office stages', columns.findIndex(c => c.includes(NEW)) >= 7, columns.join(' | '));
 
   // ---------- Client: the case shows its own stages ----------
   const cctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, storageState: path.join(S, 'client-state.json') });
