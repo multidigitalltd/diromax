@@ -198,14 +198,15 @@ final class Stages {
 	}
 
 	/**
-	 * Name of one stage: the case's own, the built-in one, or the name a
-	 * stage taken out had, so history still reads.
+	 * Name of one stage: the case's own, the name a stage taken out had (so
+	 * history reads as it was written, a renamed built-in stage included),
+	 * or the built-in one.
 	 *
 	 * @param int $id Stage id.
 	 * @return string
 	 */
 	public function name( int $id ): string {
-		return $this->names[ $id ] ?? self::defaults()[ $id ] ?? $this->gone[ $id ] ?? '';
+		return $this->names[ $id ] ?? $this->gone[ $id ] ?? self::defaults()[ $id ] ?? '';
 	}
 
 	/**

@@ -252,6 +252,61 @@ final class CaseStagesTest extends PortalTestCase {
 		$this->assertSame( 2, array_key_first( $case->stages ) );
 	}
 
+	/**
+	 * Regression (PR review): a built-in stage renamed and then taken out
+	 * fell back to the office name in history, not the name it had.
+	 */
+	public function test_a_renamed_stage_taken_out_keeps_the_name_it_had(): void {
+		$manager = $this->manager();
+		$case    = $this->edit( $this->case_for( $manager ), array( '3.name' => 'יציקות ושלד' ), $manager );
+		$case    = $this->edit( $case, array( '3.remove' => '1' ), $manager );
+
+		$this->assertSame( array( 3 => 'יציקות ושלד' ), $case->stages_gone );
+		$this->assertSame( 'יציקות ושלד', Stages::of( $case )->label( 3 ), 'Updates written in it still name it as it was.' );
+		$this->assertArrayNotHasKey( 3, $case->stage_names );
+	}
+
+	/**
+	 * Regression (PR review): taking out every stage while adding one in the
+	 * same save failed with a server error; what was attached goes to the
+	 * stage added.
+	 */
+	public function test_every_stage_replaced_by_a_new_one_in_one_save(): void {
+		$manager = $this->manager();
+		$case    = $this->case_for( $manager );
+		$photo   = $this->app->photos->insert(
+			array(
+				'public_id'    => wp_generate_password( 24, false ),
+				'case_id'      => $case->id,
+				'stage'        => 2,
+				'taken_on'     => $this->clock->today(),
+				'caption'      => '',
+				'batch_key'    => 'b2',
+				'stored_name'  => 'b.bin',
+				'thumb_name'   => 'b-t.bin',
+				'mime'         => 'image/jpeg',
+				'size'         => 10,
+				'width'        => 10,
+				'height'       => 10,
+				'thumb_width'  => 10,
+				'thumb_height' => 10,
+				'sha256'       => str_repeat( 'b', 64 ),
+				'key_version'  => 1,
+				'visible'      => true,
+				'uploaded_by'  => $manager,
+			),
+			$this->clock->mysql()
+		);
+		$this->assertGreaterThan( 0, $photo );
+
+		$input = array_fill_keys( array_map( static fn( int $id ): string => $id . '.remove', range( 1, 7 ) ), '1' );
+		$case  = $this->edit( $case, $input + array( 'add.name' => 'שלב יחיד' ), $manager );
+
+		$this->assertSame( array( 8 ), array_keys( $case->stages ) );
+		$this->assertSame( 8, $case->stage );
+		$this->assertSame( 8, $this->app->photos->find( $photo )['stage'] ?? 0, 'The photos go to the stage added.' );
+	}
+
 	public function test_a_payment_handed_to_a_stage_already_done_falls_due(): void {
 		$manager = $this->manager();
 		$case    = $this->case_for( $manager, $this->client() );

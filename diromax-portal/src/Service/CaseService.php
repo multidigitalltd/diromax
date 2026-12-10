@@ -276,7 +276,7 @@ final class CaseService {
 			return $client_case;
 		}
 
-		$targets = self::heirs( $stages->ids(), $edit['removed'] );
+		$targets = self::heirs( $stages->ids(), $edit['removed'], $edit['added'] );
 		$now     = $this->app->clock->mysql();
 		$saved   = Transaction::run(
 			$this->app->db,
@@ -317,12 +317,15 @@ final class CaseService {
 	/**
 	 * Where each stage taken out hands what was attached to it: the nearest
 	 * stage before it that stays, or the nearest after it when none does.
+	 * When every earlier stage goes in the same save, the stage added then
+	 * takes it all.
 	 *
-	 * @param int[] $ids     Stage ids in the order before the change.
-	 * @param int[] $removed Stages taken out.
+	 * @param int[]    $ids     Stage ids in the order before the change.
+	 * @param int[]    $removed Stages taken out.
+	 * @param int|null $added   Stage added in the same save, if any.
 	 * @return array<int, int> Stage taken out => stage that receives.
 	 */
-	private static function heirs( array $ids, array $removed ): array {
+	private static function heirs( array $ids, array $removed, ?int $added ): array {
 		$kept  = array_values( array_diff( $ids, $removed ) );
 		$heirs = array();
 
@@ -330,8 +333,12 @@ final class CaseService {
 			$place  = (int) array_search( $id, $ids, true );
 			$before = array_values( array_filter( $kept, static fn( int $other ): bool => array_search( $other, $ids, true ) < $place ) );
 			$after  = array_values( array_diff( $kept, $before ) );
+			$heir   = array() !== $before ? $before[ count( $before ) - 1 ] : ( $after[0] ?? $added );
 
-			$heirs[ $id ] = array() !== $before ? $before[ count( $before ) - 1 ] : $after[0];
+			// StageEdit keeps at least one stage, so there is always an heir.
+			if ( null !== $heir ) {
+				$heirs[ $id ] = $heir;
+			}
 		}
 
 		return $heirs;
