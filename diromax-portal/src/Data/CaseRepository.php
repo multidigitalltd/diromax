@@ -80,7 +80,7 @@ final class CaseRepository {
 				'number'     => $public_id,
 				'status'     => CaseStatus::Active->value,
 				'stage'      => 1,
-				'stages'     => (string) wp_json_encode( CaseRecord::default_stages() ),
+				'stages'     => CaseRecord::encode_stages( CaseRecord::default_stages(), array(), array(), array() ),
 				'created_at' => $now,
 				'updated_at' => $now,
 			)

@@ -67,7 +67,7 @@ final class CaseView {
 					'title'  => $client_case->title,
 					'number' => $client_case->number,
 					'scope'  => $client_case->scope,
-					'stage'  => Stages::summary( $client_case->stages ),
+					'stage'  => Stages::of( $client_case )->summary( $client_case->stages ),
 					'status' => Labels::case_statuses()[ $client_case->status->value ] ?? '',
 					'url'    => Router::case_url( $client_case ),
 				),
@@ -206,16 +206,17 @@ final class CaseView {
 	public static function stages( CaseRecord $client_case, string $today = '' ): array {
 		$labels = Labels::stage_statuses();
 		$single = 1 === count( StageProgress::active( $client_case->stages ) );
+		$stages = Stages::of( $client_case );
 		$list   = array();
 
-		foreach ( Stages::names() as $number => $name ) {
+		foreach ( $stages->names() as $number => $name ) {
 			$state  = $client_case->stages[ $number ] ?? null;
 			$status = null !== $state && isset( $labels[ $state['status'] ] ) ? $state['status'] : StageStatus::Pending->value;
 			$staff  = '' !== $today && null !== $state;
 			$list[] = array(
-				'number'  => Stages::number( $number ),
+				'number'  => $stages->number( $number ),
 				'name'    => $name,
-				'about'   => Stages::about( $number ),
+				'about'   => $stages->about( $number ),
 				'status'  => $status,
 				'label'   => $labels[ $status ],
 				'when'    => null === $state ? '' : Labels::stage_when( $state ),
@@ -234,11 +235,12 @@ final class CaseView {
 	 * happens in it, and how many stages are done out of those that count.
 	 *
 	 * @param CaseRecord $client_case Case.
-	 * @return array{kind:string, stages:array<int, array{number:string, name:string, about:string}>, done:int, total:int, percent:int}
+	 * @return array{kind:string, stages:array<int, array{number:string, name:string, about:string}>, count:string, done:int, total:int, percent:int}
 	 */
 	public static function journey( CaseRecord $client_case ): array {
 		$active = StageProgress::active( $client_case->stages );
 		$tally  = StageProgress::tally( $client_case->stages );
+		$stages = Stages::of( $client_case );
 
 		if ( array() !== $active ) {
 			$kind = 'active';
@@ -255,12 +257,13 @@ final class CaseView {
 			'kind'    => $kind,
 			'stages'  => array_map(
 				static fn( int $number ): array => array(
-					'number' => Stages::number( $number ),
-					'name'   => Stages::name( $number ),
-					'about'  => Stages::about( $number ),
+					'number' => $stages->number( $number ),
+					'name'   => $stages->name( $number ),
+					'about'  => $stages->about( $number ),
 				),
 				$show
 			),
+			'count'   => $stages->total(),
 			'done'    => $tally['done'],
 			'total'   => $tally['total'],
 			'percent' => $tally['total'] > 0 ? intdiv( 100 * $tally['done'], $tally['total'] ) : 0,
@@ -716,7 +719,7 @@ final class CaseView {
 		}
 
 		$view['signed']  = $signed;
-		$view['summary'] = Stages::summary( $client_case->stages );
+		$view['summary'] = Stages::of( $client_case )->summary( $client_case->stages );
 
 		return $view;
 	}
@@ -838,17 +841,34 @@ final class CaseView {
 			}
 		}
 
+		$stages = Stages::of( $client_case );
+
 		return array_map(
 			static fn( array $update ): array => array(
 				'date'  => Labels::date( $update['created_at'] ),
 				'iso'   => substr( $update['created_at'], 0, 10 ),
 				'title' => $update['title'],
 				'body'  => $update['body'],
-				/* translators: 1: stage number, 2: stage name. */
-				'stage' => null === $update['stage'] ? '' : sprintf( __( 'עברנו לשלב %1$s: %2$s', 'diromax-portal' ), str_pad( (string) $update['stage'], 2, '0', STR_PAD_LEFT ), Stages::name( $update['stage'] ) ),
+				'stage' => null === $update['stage'] ? '' : self::moved_to( $stages, $update['stage'] ),
 				'files' => $files[ $update['id'] ] ?? array(),
 			),
 			$this->app->updates->for_case( $client_case->id, true )
 		);
+	}
+
+	/**
+	 * "We moved on to stage 03: name", or just the name for a stage the
+	 * case no longer has (spec 42).
+	 *
+	 * @param Stages $stages The case's stages.
+	 * @param int    $stage  Stage id.
+	 * @return string
+	 */
+	private static function moved_to( Stages $stages, int $stage ): string {
+		return '' === $stages->number( $stage )
+			/* translators: %s: stage name. */
+			? sprintf( __( 'עברנו לשלב: %s', 'diromax-portal' ), $stages->name( $stage ) )
+			/* translators: 1: stage number, 2: stage name. */
+			: sprintf( __( 'עברנו לשלב %1$s: %2$s', 'diromax-portal' ), $stages->number( $stage ), $stages->name( $stage ) );
 	}
 }

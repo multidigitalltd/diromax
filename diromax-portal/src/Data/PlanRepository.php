@@ -310,4 +310,25 @@ final class PlanRepository {
 			'triggered_at' => null === $row['triggered_at'] ? null : (string) $row['triggered_at'],
 		);
 	}
+
+	/**
+	 * Payments waiting for a stage taken out of the case (spec 42) wait for
+	 * another stage instead.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $from    Stage taken out.
+	 * @param int $to      Stage they wait for now.
+	 * @return bool False on a database error.
+	 */
+	public function move_stage( int $case_id, int $from, int $to ): bool {
+		return false !== $this->db->update(
+			Schema::table( 'plan' ),
+			array( 'stage' => $to ),
+			array(
+				'case_id'    => $case_id,
+				'trigger_on' => 'stage',
+				'stage'      => $from,
+			)
+		);
+	}
 }

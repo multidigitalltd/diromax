@@ -204,6 +204,7 @@ final class DigestService {
 				link: null,
 				subject: '',
 				progress: Stages::statuses( $client_case->stages ),
+				stage_names: Stages::of( $client_case )->names(),
 			),
 		);
 
@@ -284,10 +285,11 @@ final class DigestService {
 	 */
 	public static function stage_title( CaseRecord $client_case ): string {
 		$active = StageProgress::active( $client_case->stages );
+		$stages = Stages::of( $client_case );
 
 		return 1 === count( $active )
 			/* translators: %s: stage name. */
-			? sprintf( __( 'השלב הנוכחי: %s', 'diromax-portal' ), Stages::name( $active[0] ) )
-			: Stages::summary( $client_case->stages );
+			? sprintf( __( 'השלב הנוכחי: %s', 'diromax-portal' ), $stages->name( $active[0] ) )
+			: $stages->summary( $client_case->stages );
 	}
 }

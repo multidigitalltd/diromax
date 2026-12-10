@@ -131,12 +131,32 @@ final class TimelineTest extends TestCase {
 			Timeline::from_weeks(
 				'2027-01-03',
 				array(
-					3 => 1,
 					1 => 2,
 					2 => 0,
+					3 => 1,
 				)
 			),
 			'Stages without a length are left out.'
+		);
+		$this->assertSame(
+			array(
+				3 => array(
+					'start' => '2027-01-03',
+					'end'   => '2027-01-09',
+				),
+				1 => array(
+					'start' => '2027-01-10',
+					'end'   => '2027-01-23',
+				),
+			),
+			Timeline::from_weeks(
+				'2027-01-03',
+				array(
+					3 => 1,
+					1 => 2,
+				)
+			),
+			'The stages run in the order given: the case\'s own order (spec 42).'
 		);
 	}
 

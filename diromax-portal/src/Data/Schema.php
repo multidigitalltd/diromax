@@ -23,7 +23,7 @@ defined( 'ABSPATH' ) || exit;
 final class Schema {
 
 	/** Schema version; bump it with every change below. */
-	public const VERSION = '17';
+	public const VERSION = '18';
 
 	/** Option holding the installed schema version. */
 	public const OPTION = 'dx_portal_db_version';
@@ -63,6 +63,7 @@ final class Schema {
 		$from = (int) get_option( self::OPTION, '0' );
 
 		dbDelta( self::definitions() );
+		self::drop_retired_constraints();
 		self::add_foreign_keys();
 
 		if ( $from > 0 && $from < 7 ) {
@@ -679,7 +680,7 @@ final class Schema {
 			'dx_events_case'    => array( 'events', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_mail_case'      => array( 'mail_log', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_tokens_user'    => array( 'login_tokens', "FOREIGN KEY (user_id) REFERENCES {$users} (ID) ON DELETE CASCADE" ),
-			'dx_cases_stage'    => array( 'cases', 'CHECK (stage BETWEEN 1 AND 7)' ),
+			'dx_cases_stage_id' => array( 'cases', 'CHECK (stage BETWEEN 1 AND 250)' ),
 			'dx_choices_case'   => array( 'decisions', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_choices_doc'    => array( 'decisions', 'FOREIGN KEY (document_id) REFERENCES ' . self::table( 'documents' ) . ' (id) ON DELETE SET NULL' ),
 			'dx_choices_amount' => array( 'decisions', 'CHECK (amount IS NULL OR amount >= 0)' ),
@@ -718,6 +719,38 @@ final class Schema {
 			'dx_values_case'    => array( 'valuations', "FOREIGN KEY (case_id) REFERENCES {$cases} (id) ON DELETE CASCADE" ),
 			'dx_values_amount'  => array( 'valuations', 'CHECK (amount > 0)' ),
 		);
+	}
+
+	/**
+	 * Constraints a later version replaced: constraint name => table.
+	 * 1.31.0: a case's own stages have ids past 7 (spec 42).
+	 */
+	private const RETIRED_CONSTRAINTS = array(
+		'dx_cases_stage' => 'cases',
+	);
+
+	/**
+	 * Drop each retired constraint that is still there. MySQL before 8.0.19
+	 * knows only DROP CHECK; a failure is logged, like adding one.
+	 */
+	private static function drop_retired_constraints(): void {
+		global $wpdb;
+
+		foreach ( self::RETIRED_CONSTRAINTS as $name => $table_name ) {
+			$table = self::table( $table_name );
+
+			if ( ! self::constraint_exists( $table, $name ) ) {
+				continue;
+			}
+
+			// Identifiers come from the constants above; values cannot be bound in DDL.
+			$standard = "ALTER TABLE {$table} DROP CONSTRAINT {$name}";
+			$fallback = "ALTER TABLE {$table} DROP CHECK {$name}";
+
+			if ( false === $wpdb->query( $standard ) && false === $wpdb->query( $fallback ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- DDL built from constants only.
+				Logger::warning( 'schema.constraint_drop_failed', array( 'constraint' => $name ) );
+			}
+		}
 	}
 
 	/**

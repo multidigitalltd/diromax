@@ -232,6 +232,30 @@ final class PlanService {
 	}
 
 	/**
+	 * Stages took in payments from a stage taken out of the case (spec 42).
+	 * Those waiting for a stage already done become drafts now, as they
+	 * would have when it finished.
+	 *
+	 * @param CaseRecord $client_case Case, after the change.
+	 * @param int[]      $stages      Stages that took payments in.
+	 * @return int Drafts made.
+	 */
+	public function catch_up_stages( CaseRecord $client_case, array $stages ): int {
+		if ( CaseStatus::Active !== $client_case->status ) {
+			return 0;
+		}
+
+		$done = array_filter( $stages, static fn( int $id ): bool => StageStatus::Done->value === ( $client_case->stages[ $id ]['status'] ?? '' ) );
+		$made = 0;
+
+		foreach ( $this->app->plan->on_stages( $client_case->id, $done ) as $payment ) {
+			$made += $this->to_draft( $client_case, $payment, 'stage' ) ? 1 : 0;
+		}
+
+		return $made;
+	}
+
+	/**
 	 * The daily run: dated payments whose day has come become drafts.
 	 *
 	 * @return int Drafts made.
@@ -429,7 +453,7 @@ final class PlanService {
 			return Errors::invalid( array( 'label' => 'case_closed' ) );
 		}
 
-		$checked = PaymentPlan::validate( $input, Stages::COUNT, true );
+		$checked = PaymentPlan::validate( $input, Stages::of( $client_case )->ids(), true );
 
 		return null === $checked['fields'] ? Errors::invalid( $checked['errors'] ) : $checked['fields'];
 	}
@@ -532,8 +556,9 @@ final class PlanService {
 	private function views( CaseRecord $client_case, int $base ): array {
 		$payments = $this->app->plan->for_case( $client_case->id );
 		$requests = $this->app->ledger->find_many( $client_case->id, array_filter( array_column( $payments, 'request_id' ) ) );
+		$stages   = Stages::of( $client_case );
 
-		return array_map( fn( array $payment ): array => $this->view( $payment, $base, $requests ), $payments );
+		return array_map( fn( array $payment ): array => $this->view( $payment, $base, $requests, $stages ), $payments );
 	}
 
 	/**
@@ -542,11 +567,12 @@ final class PlanService {
 	 * @param array                                      $payment  Payment.
 	 * @param int                                        $base     Plan base.
 	 * @param array<int, \Diromax\Portal\Data\LedgerRow> $requests Linked requests by ID.
+	 * @param Stages                                     $stages   The case's stages.
 	 * @phpstan-param PlanRow $payment
 	 * @return array<string, mixed>
 	 * @phpstan-return PlanView
 	 */
-	private function view( array $payment, int $base, array $requests ): array {
+	private function view( array $payment, int $base, array $requests, Stages $stages ): array {
 		$state   = $payment['status'];
 		$request = null === $payment['request_id'] ? null : ( $requests[ $payment['request_id'] ] ?? null );
 		$amount  = match ( $state ) {
@@ -567,7 +593,7 @@ final class PlanService {
 		return array(
 			'amount'      => $amount,
 			'share'       => 'percent' === $payment['kind'] ? PaymentPlan::percent_text( $payment['percent'] ) . '%' : '',
-			'when'        => self::when( $payment ),
+			'when'        => self::when( $payment, $stages ),
 			'state'       => $state,
 			'state_label' => self::state_labels()[ $state ] ?? '',
 		) + $payment;
@@ -576,14 +602,15 @@ final class PlanService {
 	/**
 	 * When a payment falls due, in words.
 	 *
-	 * @param array $payment Payment.
+	 * @param array  $payment Payment.
+	 * @param Stages $stages  The case's stages.
 	 * @phpstan-param PlanRow $payment
 	 * @return string
 	 */
-	private static function when( array $payment ): string {
+	private static function when( array $payment, Stages $stages ): string {
 		return match ( $payment['trigger_on'] ) {
 			/* translators: %s: stage name. */
-			'stage' => sprintf( __( 'בסיום השלב "%s"', 'diromax-portal' ), Stages::label( $payment['stage'] ) ),
+			'stage' => sprintf( __( 'בסיום השלב "%s"', 'diromax-portal' ), $stages->label( $payment['stage'] ) ),
 			/* translators: %s: date. */
 			'date'  => sprintf( __( 'ב-%s', 'diromax-portal' ), Labels::date( $payment['trigger_date'] ) ),
 			default => __( 'כשמנהל הפרויקט יקבע', 'diromax-portal' ),

@@ -28,7 +28,7 @@ final class Story {
 	 * CHEER_DAYS days, unless the viewer has seen it celebrated already. Of
 	 * two stages done the same day, the later stage.
 	 *
-	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States by stage number.
+	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States by stage id, in the case's order.
 	 * @param string                                                                                   $today  Y-m-d.
 	 * @param string                                                                                   $seen   Key of the celebration the viewer saw last, or ''.
 	 * @return array{stage:int, key:string}|null
@@ -49,7 +49,8 @@ final class Story {
 				continue;
 			}
 
-			if ( null === $best || $done > $best['done'] || ( $done === $best['done'] && $number > $best['stage'] ) ) {
+			// Two stages done the same day: the later one in the case's order, which comes last here.
+			if ( null === $best || $done >= $best['done'] ) {
 				$best = array(
 					'stage' => (int) $number,
 					'done'  => $done,

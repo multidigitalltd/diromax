@@ -106,7 +106,7 @@ $header = array(
 				<?php foreach ( $view['waiting'] as $dxa_case ) : ?>
 					<li>
 						<a href="<?php echo esc_url( Admin::case_url( $dxa_case->id, 'details' ) ); ?>"><?php echo esc_html( $dxa_case->title ); ?></a>
-						<span class="dxa-muted">· <?php echo esc_html( $dxa_case->number . ' · ' . Stages::summary( $dxa_case->stages ) ); ?></span>
+						<span class="dxa-muted">· <?php echo esc_html( $dxa_case->number . ' · ' . Stages::of( $dxa_case )->summary( $dxa_case->stages ) ); ?></span>
 					</li>
 				<?php endforeach; ?>
 			</ul>

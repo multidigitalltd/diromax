@@ -46,7 +46,7 @@ $lead = null === $case->lead_id ? null : get_post( $case->lead_id );
 
 	<h2><?php esc_html_e( 'שלבי התהליך', 'diromax-portal' ); ?></h2>
 	<div class="dxa-stages" id="dxa-stages">
-		<?php foreach ( $view['stages'] as $number => $name ) : ?>
+		<?php foreach ( $view['stages']->names() as $number => $name ) : ?>
 			<?php
 			$dxa_state = $case->stages[ $number ] ?? array(
 				'status'  => 'pending',
@@ -59,7 +59,7 @@ $lead = null === $case->lead_id ? null : get_post( $case->lead_id );
 			?>
 			<fieldset class="dxa-stage-row dxa-stage-row--<?php echo esc_attr( $dxa_state['status'] ); ?>">
 				<legend>
-					<span class="dxa-stage-row__n"><?php echo esc_html( Stages::number( (int) $number ) ); ?></span>
+					<span class="dxa-stage-row__n"><?php echo esc_html( $view['stages']->number( (int) $number ) ); ?></span>
 					<?php echo esc_html( (string) $name ); ?>
 					<?php if ( '' !== $dxa_when ) : ?>
 						<span class="dxa-stage-row__when"><?php echo esc_html( $dxa_when ); ?></span>
@@ -89,6 +89,117 @@ $lead = null === $case->lead_id ? null : get_post( $case->lead_id );
 	<?php $form->print_error( 'stages' ); ?>
 	<?php submit_button( __( 'שמירת פרטי התיק', 'diromax-portal' ) ); ?>
 </form>
+
+<?php
+$dx_edit  = new Form( $view['flash'], 'stages' );
+$dx_set   = $view['stages']; // Stages of this case.
+$dx_ids   = $dx_set->ids();
+$dx_count = count( $dx_ids );
+
+/**
+ * One text field of the stage form, with its hidden label and its error.
+ *
+ * @param string $field Flat field ("{id}.name", "add.about", ...).
+ * @param string $value Stored value.
+ * @param string $label Accessible label.
+ * @param int    $max   Longest value.
+ */
+$dx_stage_input = static function ( string $field, string $value, string $label, int $max ) use ( $dx_edit ): void {
+	$id    = $dx_edit->id( $field );
+	$error = $dx_edit->error( $field );
+	$parts = explode( '.', $field );
+	?>
+	<label class="screen-reader-text" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></label>
+	<input type="text" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( 'stages[' . $parts[0] . '][' . $parts[1] . ']' ); ?>" value="<?php echo esc_attr( $dx_edit->old( $field, $value ) ); ?>" maxlength="<?php echo esc_attr( (string) $max ); ?>"<?php echo '' !== $error ? ' aria-invalid="true" aria-describedby="' . esc_attr( $id ) . '-error"' : ''; ?>>
+	<?php if ( '' !== $error ) : ?>
+		<p class="dxa-error" id="<?php echo esc_attr( $id ); ?>-error"><?php echo esc_html( $error ); ?></p>
+	<?php endif; ?>
+	<?php
+};
+?>
+<h2 id="dxa-stage-edit"><?php esc_html_e( 'עריכת השלבים', 'diromax-portal' ); ?></h2>
+<p class="description"><?php esc_html_e( 'שמות, תיאורים, סדר, הוספה והסרה של שלבים. השינוי חל על התיק הזה בלבד.', 'diromax-portal' ); ?></p>
+<?php if ( 'closed' === $case->status->value ) : ?>
+	<p class="dxa-muted"><?php esc_html_e( 'התיק סגור, ואי אפשר לשנות בו את השלבים.', 'diromax-portal' ); ?></p>
+<?php else : ?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="form-stages" class="dxa-stage-edit">
+		<input type="hidden" name="action" value="dx_portal_edit_stages">
+		<input type="hidden" name="case_id" value="<?php echo esc_attr( (string) $case->id ); ?>">
+		<?php wp_nonce_field( 'dx_portal_edit_stages_' . $case->id ); ?>
+		<?php // The first submit button is what Enter in a field presses: saving, not moving a stage. ?>
+		<p class="dxa-budget__top"><button type="submit" class="button button-primary"><?php esc_html_e( 'שמירת השלבים', 'diromax-portal' ); ?></button></p>
+		<?php $dx_edit->print_error( 'stages' ); ?>
+		<div class="dxa-scroll"><table class="widefat dxa-table dxa-stage-edit__table">
+			<caption class="screen-reader-text"><?php esc_html_e( 'שלבי התיק', 'diromax-portal' ); ?></caption>
+			<thead>
+				<tr>
+					<th scope="col"><?php esc_html_e( 'שלב', 'diromax-portal' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'שם', 'diromax-portal' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'תיאור ללקוח', 'diromax-portal' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'סדר', 'diromax-portal' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'הסרה', 'diromax-portal' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+				<?php foreach ( $dx_ids as $dx_place => $dx_id ) : ?>
+					<?php $dx_name = $dx_set->name( $dx_id ); ?>
+					<tr>
+						<td class="dxa-stage-edit__n"><?php echo esc_html( Stages::pad( $dx_place + 1 ) ); ?></td>
+						<th scope="row">
+							<?php
+							/* translators: %s: stage number. */
+							$dx_stage_input( $dx_id . '.name', $dx_name, sprintf( __( 'שם שלב %s', 'diromax-portal' ), Stages::pad( $dx_place + 1 ) ), Stages::NAME_MAX );
+							?>
+						</th>
+						<td>
+							<?php
+							/* translators: %s: stage name. */
+							$dx_stage_input( $dx_id . '.about', $dx_set->about( $dx_id ), sprintf( __( 'תיאור ללקוח: %s', 'diromax-portal' ), $dx_name ), Stages::ABOUT_MAX );
+							?>
+						</td>
+						<td>
+							<span class="dxa-budget__moves">
+								<?php if ( $dx_place > 0 ) : ?>
+									<button type="submit" class="button button-small" name="move" value="<?php echo esc_attr( $dx_id . ':up' ); ?>"><span aria-hidden="true">↑</span><span class="screen-reader-text">
+									<?php
+									/* translators: %s: stage name. */
+									echo esc_html( sprintf( __( 'להקדים: %s', 'diromax-portal' ), $dx_name ) );
+									?>
+									</span></button>
+								<?php endif; ?>
+								<?php if ( $dx_place < $dx_count - 1 ) : ?>
+									<button type="submit" class="button button-small" name="move" value="<?php echo esc_attr( $dx_id . ':down' ); ?>"><span aria-hidden="true">↓</span><span class="screen-reader-text">
+									<?php
+									/* translators: %s: stage name. */
+									echo esc_html( sprintf( __( 'לדחות: %s', 'diromax-portal' ), $dx_name ) );
+									?>
+									</span></button>
+								<?php endif; ?>
+							</span>
+						</td>
+						<td>
+							<?php if ( $dx_count > 1 ) : ?>
+								<label><input type="checkbox" name="stages[<?php echo esc_attr( (string) $dx_id ); ?>][remove]" value="1"<?php checked( $dx_edit->old( $dx_id . '.remove' ), '1' ); ?>> <?php esc_html_e( 'להסיר', 'diromax-portal' ); ?><span class="screen-reader-text"> <?php echo esc_html( $dx_name ); ?></span></label>
+							<?php endif; ?>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+			<?php if ( $dx_count < Stages::MAX ) : ?>
+				<tbody class="dxa-budget__new">
+					<tr>
+						<td class="dxa-stage-edit__n"><span aria-hidden="true">+</span></td>
+						<th scope="row"><?php $dx_stage_input( 'add.name', '', __( 'שם השלב החדש', 'diromax-portal' ), Stages::NAME_MAX ); ?></th>
+						<td><?php $dx_stage_input( 'add.about', '', __( 'תיאור השלב החדש ללקוח', 'diromax-portal' ), Stages::ABOUT_MAX ); ?></td>
+						<td colspan="2"><small class="dxa-muted"><?php esc_html_e( 'שלב חדש נוסף בסוף. אחרי השמירה אפשר להזיז אותו.', 'diromax-portal' ); ?></small></td>
+					</tr>
+				</tbody>
+			<?php endif; ?>
+		</table></div>
+		<p class="description"><?php esc_html_e( 'בשלב שמסירים, הצילומים, אבני הדרך והתשלומים שלו עוברים לשלב שלפניו (לשלב שאחריו, אם זה הראשון). עדכונים שכבר פורסמו נשארים עם השם הקודם.', 'diromax-portal' ); ?></p>
+		<?php submit_button( __( 'שמירת השלבים', 'diromax-portal' ) ); ?>
+	</form>
+<?php endif; ?>
 
 <h2><?php esc_html_e( 'סטטוס התיק', 'diromax-portal' ); ?></h2>
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="dxa-inline">

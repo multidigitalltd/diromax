@@ -37,8 +37,8 @@ $form = new Form( $view['flash'], 'update' );
 			<label for="<?php echo esc_attr( $form->id( 'stage' ) ); ?>"><?php esc_html_e( 'שלב שמתחיל', 'diromax-portal' ); ?></label>
 			<select <?php echo $form->attrs( 'stage' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?>>
 				<option value=""><?php esc_html_e( 'בלי שינוי שלב', 'diromax-portal' ); ?></option>
-				<?php foreach ( $view['stages'] as $number => $name ) : ?>
-					<option value="<?php echo esc_attr( (string) $number ); ?>"<?php selected( $form->old( 'stage' ), (string) $number ); ?>><?php echo esc_html( str_pad( (string) $number, 2, '0', STR_PAD_LEFT ) . ' · ' . $name ); ?></option>
+				<?php foreach ( $view['stages'] as $number => $label ) : ?>
+					<option value="<?php echo esc_attr( (string) $number ); ?>"<?php selected( $form->old( 'stage' ), (string) $number ); ?>><?php echo esc_html( (string) $label ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</p>

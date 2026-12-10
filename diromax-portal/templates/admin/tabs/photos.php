@@ -12,7 +12,6 @@ declare( strict_types = 1 );
 
 use Diromax\Portal\Admin\Form;
 use Diromax\Portal\Service\PhotoService;
-use Diromax\Portal\Service\Stages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -52,8 +51,8 @@ $dx_action  = static function ( string $action, int $photo_id, string $label, st
 		<p class="dxa-field">
 			<label for="<?php echo esc_attr( $form->id( 'stage' ) ); ?>"><?php esc_html_e( 'שלב', 'diromax-portal' ); ?></label>
 			<select <?php echo $form->attrs( 'stage' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?>>
-				<?php foreach ( Stages::names() as $dx_number => $dx_name ) : ?>
-					<option value="<?php echo esc_attr( (string) $dx_number ); ?>"<?php selected( $form->old( 'stage', (string) $view['stage'] ), (string) $dx_number ); ?>><?php echo esc_html( Stages::label( $dx_number ) ); ?></option>
+				<?php foreach ( (array) $view['stages'] as $dx_number => $dx_label ) : ?>
+					<option value="<?php echo esc_attr( (string) $dx_number ); ?>"<?php selected( $form->old( 'stage', (string) $view['stage'] ), (string) $dx_number ); ?>><?php echo esc_html( (string) $dx_label ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</p>

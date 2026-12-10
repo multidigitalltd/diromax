@@ -48,14 +48,24 @@ final class StageBoardTest extends PortalTestCase {
 		return $updated;
 	}
 
+	/**
+	 * Where the case stands, in a few words.
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @return string
+	 */
+	private static function summary( CaseRecord $client_case ): string {
+		return Stages::of( $client_case )->summary( $client_case->stages );
+	}
+
 	public function test_where_a_case_stands_in_a_few_words(): void {
 		$manager = $this->manager();
 
-		$this->assertSame( 'הבא: 01 · ' . Stages::name( 1 ), Stages::summary( $this->case_for( $manager )->stages ), 'A new case.' );
-		$this->assertSame( '03 · ' . Stages::name( 3 ), Stages::summary( $this->case_with( $manager, '1:done,2:done,3:active' )->stages ) );
-		$this->assertSame( 'שלבים 03, 04 בתהליך', Stages::summary( $this->case_with( $manager, '1:done,2:done,3:active,4:active' )->stages ) );
-		$this->assertSame( 'הבא: 04 · ' . Stages::name( 4 ), Stages::summary( $this->case_with( $manager, '1:done,2:done,3:done' )->stages ) );
-		$this->assertSame( 'כל השלבים הושלמו', Stages::summary( $this->case_with( $manager, '1:done,2:done,3:done,4:skipped,5:done,6:done,7:done' )->stages ) );
+		$this->assertSame( 'הבא: 01 · ' . Stages::built_in()->name( 1 ), self::summary( $this->case_for( $manager ) ), 'A new case.' );
+		$this->assertSame( '03 · ' . Stages::built_in()->name( 3 ), self::summary( $this->case_with( $manager, '1:done,2:done,3:active' ) ) );
+		$this->assertSame( 'שלבים 03, 04 בתהליך', self::summary( $this->case_with( $manager, '1:done,2:done,3:active,4:active' ) ) );
+		$this->assertSame( 'הבא: 04 · ' . Stages::built_in()->name( 4 ), self::summary( $this->case_with( $manager, '1:done,2:done,3:done' ) ) );
+		$this->assertSame( 'כל השלבים הושלמו', self::summary( $this->case_with( $manager, '1:done,2:done,3:done,4:skipped,5:done,6:done,7:done' ) ) );
 	}
 
 	public function test_the_stepper_and_strip_show_every_stage_in_progress(): void {

@@ -16,7 +16,6 @@ declare( strict_types = 1 );
 
 use Diromax\Portal\Admin\Admin;
 use Diromax\Portal\Portal\Icon;
-use Diromax\Portal\Service\Stages;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -199,7 +198,7 @@ $dx_cheer   = $view['cheer'];
 											/* translators: 1: stage number, 2: number of stages. */
 											__( 'שלב %1$s מתוך %2$s', 'diromax-portal' ),
 											'<span class="dxp-num">' . esc_html( (string) $dx_now['number'] ) . '</span>',
-											'<span class="dxp-num">' . esc_html( Stages::number( Stages::COUNT ) ) . '</span>'
+											'<span class="dxp-num">' . esc_html( (string) $dx_journey['count'] ) . '</span>'
 										),
 										array( 'span' => array( 'class' => true ) )
 									);

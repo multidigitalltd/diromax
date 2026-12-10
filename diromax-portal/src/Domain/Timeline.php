@@ -76,14 +76,14 @@ final class Timeline {
 
 	/**
 	 * A plan from typical stage lengths: each stage with a length starts the
-	 * day after the one before it ends. Stages without one are left out.
+	 * day after the one before it ends, in the order given (the case's own,
+	 * spec 42). Stages without one are left out.
 	 *
 	 * @param string          $start First day.
-	 * @param array<int, int> $weeks Weeks by stage number.
+	 * @param array<int, int> $weeks Weeks by stage id, in the case's order.
 	 * @return array<int, array{start:string, end:string}>
 	 */
 	public static function from_weeks( string $start, array $weeks ): array {
-		ksort( $weeks );
 		$cursor = new \DateTimeImmutable( $start, new \DateTimeZone( 'UTC' ) );
 		$plan   = array();
 

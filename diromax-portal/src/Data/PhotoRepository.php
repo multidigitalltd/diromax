@@ -295,4 +295,24 @@ final class PhotoRepository {
 			'created_at'   => (string) $row['created_at'],
 		);
 	}
+
+	/**
+	 * Move a case's photos from one stage to another: the stage they were
+	 * filed under was taken out of the case (spec 42).
+	 *
+	 * @param int $case_id Case.
+	 * @param int $from    Stage taken out.
+	 * @param int $to      Stage they go to.
+	 * @return bool False on a database error.
+	 */
+	public function move_stage( int $case_id, int $from, int $to ): bool {
+		return false !== $this->db->update(
+			Schema::table( 'photos' ),
+			array( 'stage' => $to ),
+			array(
+				'case_id' => $case_id,
+				'stage'   => $from,
+			)
+		);
+	}
 }

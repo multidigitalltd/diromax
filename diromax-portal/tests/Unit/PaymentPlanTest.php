@@ -17,6 +17,9 @@ use PHPUnit\Framework\TestCase;
  */
 final class PaymentPlanTest extends TestCase {
 
+	/** The case's stages: the seven built in. */
+	private const STAGES = array( 1, 2, 3, 4, 5, 6, 7 );
+
 	/**
 	 * Valid input with overrides.
 	 *
@@ -41,7 +44,7 @@ final class PaymentPlanTest extends TestCase {
 	}
 
 	public function test_a_share_of_the_base_on_a_stage(): void {
-		$result = PaymentPlan::validate( self::input(), 7, true );
+		$result = PaymentPlan::validate( self::input(), self::STAGES, true );
 
 		$this->assertSame(
 			array(
@@ -84,7 +87,7 @@ final class PaymentPlanTest extends TestCase {
 					'days'         => '7',
 				)
 			),
-			7,
+			self::STAGES,
 			true
 		);
 
@@ -106,7 +109,7 @@ final class PaymentPlanTest extends TestCase {
 						'value' => '101',
 					)
 				),
-				7,
+				self::STAGES,
 				true
 			)['errors']
 		);
@@ -119,7 +122,7 @@ final class PaymentPlanTest extends TestCase {
 						'trigger_date' => '2027-01-15',
 					)
 				),
-				7,
+				self::STAGES,
 				false
 			)['errors'],
 			'No dates in the office template.'
@@ -133,7 +136,7 @@ final class PaymentPlanTest extends TestCase {
 						'trigger_date' => '2027-02-30',
 					)
 				),
-				7,
+				self::STAGES,
 				true
 			)['errors']
 		);
@@ -153,11 +156,18 @@ final class PaymentPlanTest extends TestCase {
 						'days'   => '91',
 					)
 				),
-				7,
+				self::STAGES,
 				true
 			)['errors']
 		);
-		$this->assertSame( array( 'kind' => 'invalid' ), PaymentPlan::validate( self::input( array( 'kind' => 'other' ) ), 7, true )['errors'] );
+		$this->assertSame( array( 'kind' => 'invalid' ), PaymentPlan::validate( self::input( array( 'kind' => 'other' ) ), self::STAGES, true )['errors'] );
+	}
+
+	public function test_a_payment_waits_only_for_a_stage_the_case_has(): void {
+		$stages = array( 2, 9, 1 );
+
+		$this->assertSame( 9, PaymentPlan::validate( self::input( array( 'stage' => '9' ) ), $stages, true )['fields']['stage'] ?? 0, 'A stage added to the case (spec 42).' );
+		$this->assertSame( array( 'stage' => 'invalid' ), PaymentPlan::validate( self::input( array( 'stage' => '3' ) ), $stages, true )['errors'], 'A stage taken out of the case.' );
 	}
 
 	public function test_percent_parsing(): void {

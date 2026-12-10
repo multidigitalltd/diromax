@@ -12,24 +12,26 @@ namespace Diromax\Portal\Domain;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The seven stages of a case and how they change.
+ * The stages of a case and how they change.
  *
  * Each stage has its own status, so several stages can be in progress at
  * once (planning goes on while the neighbours sign). The case keeps one
- * "lead" stage number for lists, sorting and email, derived from the
- * statuses by lead().
+ * "lead" stage for lists and email, derived from the statuses by lead().
  *
- * States are keyed 1–7: array{status:string, started:string|null, done:string|null, due:string|null},
- * where the dates are Y-m-d.
+ * States are keyed by stage id: array{status:string, started:string|null, done:string|null, due:string|null},
+ * where the dates are Y-m-d. The array is in the case's own order, which
+ * the office can change (spec 42), so "before" and "after" always follow
+ * the array, never the ids.
  */
 final class StageProgress {
 
-	/** Number of stages. */
-	public const COUNT = 7;
+	/** Highest stage id a case can hold: ids are never reused, and the column is a tinyint. */
+	public const MAX_ID = 250;
 
 	/**
 	 * Read "1:done,2:active,…" into statuses. Null when any part is not a
-	 * stage number with a known status, or a stage appears twice.
+	 * stage id with a known status, or a stage appears twice. Whether the
+	 * case has that stage is for the caller to check.
 	 *
 	 * @param string $raw Pairs separated by commas.
 	 * @return array<int, StageStatus>|null
@@ -46,7 +48,7 @@ final class StageProgress {
 			$number = 2 === count( $parts ) && ctype_digit( $parts[0] ) ? (int) $parts[0] : 0;
 			$status = 2 === count( $parts ) ? StageStatus::tryFrom( $parts[1] ) : null;
 
-			if ( $number < 1 || $number > self::COUNT || null === $status || isset( $statuses[ $number ] ) ) {
+			if ( $number < 1 || $number > self::MAX_ID || null === $status || isset( $statuses[ $number ] ) ) {
 				return null;
 			}
 
@@ -76,23 +78,29 @@ final class StageProgress {
 	}
 
 	/**
-	 * Move on to a stage: the stages before it are done (those marked not
-	 * relevant stay so), it is in progress, the stages after it have not
-	 * started yet.
+	 * Move on to a stage: the stages before it in the case's order are done
+	 * (those marked not relevant stay so), it is in progress, the stages
+	 * after it have not started yet.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages Current states.
-	 * @param int                                                                                      $stage  Stage, 1–7.
+	 * @param int                                                                                      $stage  Stage id.
 	 * @param string                                                                                   $today  Y-m-d.
 	 * @return array<int, array{status:string, started:string|null, done:string|null, due:string|null}>
 	 */
 	public static function advance( array $stages, int $stage, string $today ): array {
+		if ( ! isset( $stages[ $stage ] ) ) {
+			return $stages;
+		}
+
 		$statuses = array();
+		$before   = true;
 
 		foreach ( array_keys( $stages ) as $number ) {
 			if ( $number === $stage ) {
 				$statuses[ $number ] = StageStatus::Active;
+				$before              = false;
 			} elseif ( StageStatus::Skipped->value !== $stages[ $number ]['status'] ) {
-				$statuses[ $number ] = $number < $stage ? StageStatus::Done : StageStatus::Pending;
+				$statuses[ $number ] = $before ? StageStatus::Done : StageStatus::Pending;
 			}
 		}
 
@@ -103,7 +111,7 @@ final class StageProgress {
 	 * Start a stage alongside the others: only that stage changes.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages Current states.
-	 * @param int                                                                                      $stage  Stage, 1–7.
+	 * @param int                                                                                      $stage  Stage id.
 	 * @param string                                                                                   $today  Y-m-d.
 	 * @return array<int, array{status:string, started:string|null, done:string|null, due:string|null}>
 	 */
@@ -112,7 +120,7 @@ final class StageProgress {
 	}
 
 	/**
-	 * Stages in progress, in order.
+	 * Stages in progress, in the case's order.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States.
 	 * @return int[]
@@ -124,7 +132,8 @@ final class StageProgress {
 	/**
 	 * The case's lead stage: the furthest stage in progress; with none in
 	 * progress, the first that has not started; with none left, the last
-	 * one done; and 1 for a case that has done nothing yet.
+	 * one done; and the first stage for a case that has done nothing yet.
+	 * "Furthest" and "first" follow the case's order.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States.
 	 * @return int
@@ -135,14 +144,18 @@ final class StageProgress {
 		$done    = self::with( $stages, StageStatus::Done );
 
 		if ( array() !== $active ) {
-			return max( $active );
+			return $active[ count( $active ) - 1 ];
 		}
 
 		if ( array() !== $pending ) {
-			return min( $pending );
+			return $pending[0];
 		}
 
-		return array() !== $done ? max( $done ) : 1;
+		if ( array() !== $done ) {
+			return $done[ count( $done ) - 1 ];
+		}
+
+		return (int) ( array_key_first( $stages ) ?? 1 );
 	}
 
 	/**
@@ -167,7 +180,7 @@ final class StageProgress {
 	public static function tally( array $stages ): array {
 		return array(
 			'done'  => count( self::with( $stages, StageStatus::Done ) ),
-			'total' => self::COUNT - count( self::with( $stages, StageStatus::Skipped ) ),
+			'total' => count( $stages ) - count( self::with( $stages, StageStatus::Skipped ) ),
 		);
 	}
 
@@ -209,7 +222,7 @@ final class StageProgress {
 			$number = 2 === count( $parts ) && ctype_digit( $parts[0] ) ? (int) $parts[0] : 0;
 			$date   = 2 === count( $parts ) ? $parts[1] : 'x';
 
-			if ( $number < 1 || $number > self::COUNT || array_key_exists( $number, $dues ) || ( '' !== $date && ! EntryValidator::is_date( $date ) ) ) {
+			if ( $number < 1 || $number > self::MAX_ID || array_key_exists( $number, $dues ) || ( '' !== $date && ! EntryValidator::is_date( $date ) ) ) {
 				return null;
 			}
 
@@ -251,7 +264,7 @@ final class StageProgress {
 	}
 
 	/**
-	 * Stages past their due date, in order.
+	 * Stages past their due date, in the case's order.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States.
 	 * @param string                                                                                   $today  Y-m-d.
@@ -262,7 +275,7 @@ final class StageProgress {
 	}
 
 	/**
-	 * Stage numbers with a status, in order.
+	 * Stage ids with a status, in the case's order.
 	 *
 	 * @param array<int, array{status:string, started:string|null, done:string|null, due:string|null}> $stages States.
 	 * @param StageStatus                                                                              $status Status.

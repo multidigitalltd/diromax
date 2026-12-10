@@ -68,10 +68,12 @@ final class StoryService {
 			update_user_meta( $viewer, self::SEEN_META, $seen );
 		}
 
+		$stages = Stages::of( $client_case );
+
 		return array(
 			'stage'  => $cheer['stage'],
-			'number' => Stages::number( $cheer['stage'] ),
-			'name'   => Stages::name( $cheer['stage'] ),
+			'number' => $stages->number( $cheer['stage'] ),
+			'name'   => $stages->name( $cheer['stage'] ),
 		);
 	}
 
@@ -171,15 +173,18 @@ final class StoryService {
 			),
 		);
 
+		$stages = Stages::of( $client_case );
+		$first  = array_key_first( $client_case->stages );
+
 		foreach ( $client_case->stages as $number => $state ) {
 			if ( StageStatus::Skipped->value === $state['status'] ) {
 				continue;
 			}
 
-			// Stage 1 starts with the case itself; its start is the first moment already.
-			if ( null !== $state['started'] && $number > 1 ) {
+			// The first stage starts with the case itself; its start is the first moment already.
+			if ( null !== $state['started'] && $number !== $first ) {
 				/* translators: %s: stage name. */
-				$moments[] = self::moment( $state['started'], 'started', 'go', sprintf( __( 'התחלנו: %s', 'diromax-portal' ), Stages::name( $number ) ), '' );
+				$moments[] = self::moment( $state['started'], 'started', 'go', sprintf( __( 'התחלנו: %s', 'diromax-portal' ), $stages->name( $number ) ), '' );
 			}
 
 			if ( StageStatus::Done->value === $state['status'] && null !== $state['done'] ) {
@@ -188,7 +193,7 @@ final class StoryService {
 					'done',
 					'check',
 					/* translators: %s: stage name. */
-					sprintf( __( 'הושלם: %s', 'diromax-portal' ), Stages::name( $number ) ),
+					sprintf( __( 'הושלם: %s', 'diromax-portal' ), $stages->name( $number ) ),
 					__( 'עוד קומה בבניין.', 'diromax-portal' ),
 					$latest[ $number ] ?? null
 				);

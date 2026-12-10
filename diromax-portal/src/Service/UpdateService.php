@@ -50,7 +50,7 @@ final class UpdateService {
 		$body    = Text::block( $input['body'] ?? '' );
 		$stage   = '' === ( $input['stage'] ?? '' ) ? null : (int) $input['stage'];
 		$visible = '1' === ( $input['visible'] ?? '' );
-		$errors  = $this->validate( $title, $body, $stage, count( $files ) );
+		$errors  = $this->validate( $title, $body, null === $stage || Stages::of( $client_case )->has( $stage ), count( $files ) );
 
 		if ( $errors ) {
 			return Errors::invalid( $errors );
@@ -120,13 +120,13 @@ final class UpdateService {
 	/**
 	 * Field checks.
 	 *
-	 * @param string   $title Title.
-	 * @param string   $body  Body.
-	 * @param int|null $stage Stage.
-	 * @param int      $files Number of files.
+	 * @param string $title Title.
+	 * @param string $body  Body.
+	 * @param bool   $stage The stage, if any, is one of the case's.
+	 * @param int    $files Number of files.
 	 * @return array<string, string>
 	 */
-	private function validate( string $title, string $body, ?int $stage, int $files ): array {
+	private function validate( string $title, string $body, bool $stage, int $files ): array {
 		$errors = array();
 
 		if ( '' === $title ) {
@@ -139,7 +139,7 @@ final class UpdateService {
 			$errors['body'] = 'too_long';
 		}
 
-		if ( null !== $stage && ( $stage < 1 || $stage > Stages::COUNT ) ) {
+		if ( ! $stage ) {
 			$errors['stage'] = 'invalid';
 		}
 

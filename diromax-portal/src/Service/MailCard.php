@@ -28,7 +28,8 @@ final readonly class MailCard {
 	 * @param int|null                              $stage   Stage the case moved to.
 	 * @param array{label:string, url:string}|null  $link    Link into the portal.
 	 * @param string                                $subject Subject when this card is alone.
-	 * @param array<int, string>                    $progress Status of each stage, keyed 1–7, for the stage strip; empty to colour it from $stage alone.
+	 * @param array<int, string>                    $progress Status of each stage, keyed by id in the case's order, for the stage strip; empty to colour it from $stage alone.
+	 * @param array<int, string>                    $stage_names The case's stages, id => name in order (spec 42); empty for the built-in seven.
 	 */
 	public function __construct(
 		public string $tone,
@@ -41,5 +42,6 @@ final readonly class MailCard {
 		public ?array $link,
 		public string $subject,
 		public array $progress = array(),
+		public array $stage_names = array(),
 	) {}
 }

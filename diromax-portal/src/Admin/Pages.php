@@ -56,6 +56,9 @@ final class Pages {
 	/** Most active cases the stage board shows. */
 	private const BOARD_LIMIT = 500;
 
+	/** Board columns for the built-in stages, keyed 1–7; columns for other stage names follow. */
+	private const BUILT_IN_COLUMNS = Stages::BUILT_IN;
+
 	/** Case screen tabs. */
 	public const TABS = array( 'overview', 'tasks', 'meetings', 'details', 'schedule', 'visits', 'members', 'budget', 'finance', 'plan', 'value', 'quotes', 'decisions', 'updates', 'photos', 'messages', 'documents', 'log' );
 
@@ -204,8 +207,10 @@ final class Pages {
 
 		$cards = array();
 
+		// Cases have their own stages (spec 42): a card goes under its stage's name.
 		foreach ( $cases as $client_case ) {
 			$active = StageProgress::active( $client_case->stages );
+			$stages = Stages::of( $client_case );
 
 			if ( array() === $active ) {
 				$waiting[] = $client_case;
@@ -213,21 +218,31 @@ final class Pages {
 			}
 
 			foreach ( $active as $number ) {
-				$cards[ $number ][] = array(
+				$cards[ $stages->name( $number ) ][] = array(
 					'case' => $client_case,
 					'days' => StageProgress::days_in( $client_case->stages[ $number ], $today ),
-					'also' => implode( ', ', array_map( array( Stages::class, 'number' ), array_diff( $active, array( $number ) ) ) ),
+					'also' => implode( ', ', array_map( array( $stages, 'number' ), array_diff( $active, array( $number ) ) ) ),
 					'late' => StageProgress::is_late( $client_case->stages[ $number ], $today ) ? Labels::date( $client_case->stages[ $number ]['due'] ) : '',
 				);
 			}
 		}
 
-		foreach ( Stages::names() as $number => $name ) {
-			$column = $cards[ $number ] ?? array();
+		// The seven built-in stages first, always shown; then any other stage a case is in.
+		$names = Stages::defaults();
+		$key   = self::BUILT_IN_COLUMNS;
+
+		foreach ( array_keys( $cards ) as $name ) {
+			if ( ! in_array( $name, $names, true ) ) {
+				$names[ ++$key ] = (string) $name;
+			}
+		}
+
+		foreach ( $names as $number => $name ) {
+			$column = $cards[ $name ] ?? array();
 			usort( $column, static fn( array $a, array $b ): int => ( $b['days'] ?? -1 ) <=> ( $a['days'] ?? -1 ) );
 
 			$columns[ $number ] = array(
-				'number' => Stages::number( $number ),
+				'number' => $number <= self::BUILT_IN_COLUMNS ? Stages::pad( $number ) : '',
 				'name'   => $name,
 				'cards'  => $column,
 			);
@@ -315,7 +330,7 @@ final class Pages {
 			'key_status'  => $this->app->document_service->key_status(),
 			'mail'        => self::mail_status(),
 			'categories'  => BudgetTemplate::text( Settings::budget_template() ),
-			'stages'      => Stages::names(),
+			'stages'      => Stages::defaults(),
 		);
 	}
 
@@ -478,6 +493,9 @@ final class Pages {
 	 * @return array<string, mixed>
 	 */
 	private function tab_data( CaseRecord $client_case, string $tab ): array {
+		$stages = Stages::of( $client_case );
+		$labels = array_combine( $stages->ids(), array_map( array( $stages, 'label' ), $stages->ids() ) );
+
 		return match ( $tab ) {
 			'overview'  => array(
 				'summary' => $this->app->case_service->summary( $client_case, false ),
@@ -490,7 +508,7 @@ final class Pages {
 			'details'   => array(
 				'purge'          => $this->app->policy->can_delete_case( get_current_user_id(), $client_case ) ? $this->app->case_service->deletion_preview( $client_case, get_current_user_id() ) : null,
 				'manager_phone'  => '' !== (string) get_user_meta( $client_case->manager_id, Contact::PHONE_META, true ),
-				'stages'         => Stages::names(),
+				'stages'         => $stages,
 				'stage_statuses' => Labels::stage_statuses(),
 				'managers'       => $this->app->case_service->managers(),
 				'today'          => $this->app->clock->today(),
@@ -516,7 +534,7 @@ final class Pages {
 				'settle'    => isset( $_GET['settle'] ) ? absint( $_GET['settle'] ) : 0,
 			),
 			'schedule'  => ( new ScheduleService( $this->app ) )->for_staff( $client_case ) + array(
-				'stages' => Stages::names(),
+				'stages' => $labels,
 				'today'  => $this->app->clock->today(),
 				'closed' => CaseStatus::Closed === $client_case->status,
 			),
@@ -540,7 +558,7 @@ final class Pages {
 			),
 			'plan'      => ( new PlanService( $this->app ) )->for_staff( $client_case ) + array(
 				'budget_total' => $this->app->budget->tree( $client_case->id )->total(),
-				'stages'       => Stages::names(),
+				'stages'       => $labels,
 				'states'       => PlanService::state_labels(),
 				'today'        => $this->app->clock->today(),
 				'closed'       => CaseStatus::Closed === $client_case->status,
@@ -548,7 +566,7 @@ final class Pages {
 			'decisions' => $this->decisions_data( $client_case ),
 			'updates'   => array(
 				'updates' => $this->app->updates->for_case( $client_case->id, false ),
-				'stages'  => Stages::names(),
+				'stages'  => $labels,
 			),
 			'documents' => array(
 				'documents' => $this->app->documents->for_case( $client_case->id, false ),
@@ -582,6 +600,7 @@ final class Pages {
 			'photos'    => array(
 				'journal'   => ( new PhotoService( $this->app ) )->journal( $client_case, false ),
 				'stage'     => StageProgress::lead( $client_case->stages ),
+				'stages'    => $labels,
 				'today'     => $this->app->clock->today(),
 				'key_ready' => $this->app->store->is_configured(),
 			),

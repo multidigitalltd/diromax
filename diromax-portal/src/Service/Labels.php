@@ -249,6 +249,7 @@ final class Labels {
 			'case.created'                => __( 'התיק נפתח', 'diromax-portal' ),
 			'case.updated'                => __( 'פרטי התיק עודכנו', 'diromax-portal' ),
 			'case.stage_changed'          => __( 'שלב התיק השתנה', 'diromax-portal' ),
+			'case.stages_edited'          => __( 'השלבים של התיק נערכו', 'diromax-portal' ),
 			'case.status_changed'         => __( 'סטטוס התיק השתנה', 'diromax-portal' ),
 			'member.added'                => __( 'לקוח נוסף', 'diromax-portal' ),
 			'member.removed'              => __( 'לקוח הוסר', 'diromax-portal' ),

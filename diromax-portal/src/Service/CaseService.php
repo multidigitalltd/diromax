@@ -17,7 +17,9 @@ use Diromax\Portal\Domain\CaseStatus;
 use Diromax\Portal\Domain\CaseSummary;
 use Diromax\Portal\Domain\MemberRole;
 use Diromax\Portal\Domain\NotifyMode;
+use Diromax\Portal\Domain\StageEdit;
 use Diromax\Portal\Domain\StageProgress;
+use Diromax\Portal\Domain\StageStatus;
 use Diromax\Portal\Domain\SummaryCalculator;
 use Diromax\Portal\Domain\Text;
 use Diromax\Portal\Plugin;
@@ -150,13 +152,21 @@ final class CaseService {
 			}
 		}
 
+		if ( null !== $statuses && array() !== array_diff_key( $statuses, $client_case->stages ) ) {
+			$checked['errors']['stages'] = 'invalid';
+		}
+
+		if ( null !== $dues && array() !== array_diff_key( $dues, $client_case->stages ) ) {
+			$checked['errors']['stage_due'] = 'invalid';
+		}
+
 		if ( $checked['errors'] || null === $statuses || null === $dues ) {
 			return Errors::invalid( $checked['errors'] );
 		}
 
 		$stages           = StageProgress::with_dues( StageProgress::set( $client_case->stages, $statuses, $this->app->clock->today() ), $dues );
 		$fields['stage']  = StageProgress::lead( $stages );
-		$fields['stages'] = (string) wp_json_encode( $stages );
+		$fields['stages'] = $client_case->stages_json( $stages );
 
 		return $this->save( $client_case, $fields, $actor, 'case.updated' );
 	}
@@ -166,7 +176,7 @@ final class CaseService {
 	 * earlier ones are done), or start it alongside those in progress.
 	 *
 	 * @param CaseRecord $client_case Case.
-	 * @param int        $stage       Stage, 1–7.
+	 * @param int        $stage       Stage id.
 	 * @param bool       $parallel    Start it alongside the others.
 	 * @param int        $actor       Acting user.
 	 * @return CaseRecord|WP_Error
@@ -176,14 +186,15 @@ final class CaseService {
 			return Errors::forbidden();
 		}
 
-		if ( $stage < 1 || $stage > Stages::COUNT ) {
+		// Work from the stored stages: the caller's record may be older than another change.
+		$client_case = $this->app->cases->find( $client_case->id ) ?? $client_case;
+
+		if ( ! isset( $client_case->stages[ $stage ] ) ) {
 			return Errors::invalid( array( 'stage' => 'invalid' ) );
 		}
 
-		// Work from the stored stages: the caller's record may be older than another change.
-		$client_case = $this->app->cases->find( $client_case->id ) ?? $client_case;
-		$today       = $this->app->clock->today();
-		$stages      = $parallel
+		$today  = $this->app->clock->today();
+		$stages = $parallel
 			? StageProgress::start( $client_case->stages, $stage, $today )
 			: StageProgress::advance( $client_case->stages, $stage, $today );
 
@@ -195,11 +206,173 @@ final class CaseService {
 			$client_case,
 			array(
 				'stage'  => StageProgress::lead( $stages ),
-				'stages' => (string) wp_json_encode( $stages ),
+				'stages' => $client_case->stages_json( $stages ),
 			),
 			$actor,
 			'case.stage_changed'
 		);
+	}
+
+	/**
+	 * Rename, describe, reorder, add and take out the case's stages, in this
+	 * case only (spec 42). What was attached to a stage taken out (photos,
+	 * milestones, payments waiting for it) goes to the stage before it, or
+	 * after it when it was first; its name stays for the history.
+	 *
+	 * @param CaseRecord            $client_case Case.
+	 * @param array<string, string> $input       Form fields, see StageEdit.
+	 * @param int                   $actor       Acting user.
+	 * @return CaseRecord|WP_Error
+	 */
+	public function edit_stages( CaseRecord $client_case, array $input, int $actor ): CaseRecord|WP_Error {
+		if ( ! $this->app->policy->can_manage_case( $actor, $client_case ) ) {
+			return Errors::forbidden();
+		}
+
+		// Work from the stored stages: the page may be older than another change.
+		$client_case = $this->app->cases->find( $client_case->id ) ?? $client_case;
+
+		if ( CaseStatus::Closed === $client_case->status ) {
+			return Errors::invalid( array( 'stages' => 'case_closed' ) );
+		}
+
+		$stages = Stages::of( $client_case );
+		$edit   = StageEdit::apply( $stages->ids(), $stages->names(), $stages->abouts(), $input, $stages->next_id() );
+
+		if ( array() !== $edit['errors'] ) {
+			return Errors::invalid( $edit['errors'] );
+		}
+
+		$states = array();
+		$names  = array();
+		$about  = array();
+		$gone   = $client_case->stages_gone;
+
+		foreach ( $edit['order'] as $id ) {
+			$states[ $id ] = $client_case->stages[ $id ] ?? array(
+				'status'  => StageStatus::Pending->value,
+				'started' => null,
+				'done'    => null,
+				'due'     => null,
+			);
+
+			// Only what differs from the built-in stage is the case's own.
+			if ( ( Stages::defaults()[ $id ] ?? null ) !== $edit['names'][ $id ] ) {
+				$names[ $id ] = $edit['names'][ $id ];
+			}
+
+			if ( Stages::default_about( $id ) !== $edit['about'][ $id ] ) {
+				$about[ $id ] = $edit['about'][ $id ];
+			}
+		}
+
+		foreach ( $edit['removed'] as $id ) {
+			$gone[ $id ] = $stages->name( $id );
+		}
+
+		$json = CaseRecord::encode_stages( $states, $names, $about, $gone );
+
+		if ( $json === $client_case->stages_json( $client_case->stages ) ) {
+			return $client_case;
+		}
+
+		$targets = self::heirs( $stages->ids(), $edit['removed'] );
+		$now     = $this->app->clock->mysql();
+		$saved   = Transaction::run(
+			$this->app->db,
+			function () use ( $client_case, $targets, $states, $json, $now ): bool {
+				foreach ( $targets as $from => $to ) {
+					if ( ! $this->app->photos->move_stage( $client_case->id, $from, $to )
+						|| ! $this->app->schedule->move_stage( $client_case->id, $from, $to )
+						|| ! $this->app->plan->move_stage( $client_case->id, $from, $to ) ) {
+						return false;
+					}
+				}
+
+				return $this->app->cases->update(
+					$client_case->id,
+					array(
+						'stage'  => StageProgress::lead( $states ),
+						'stages' => $json,
+					),
+					$now
+				);
+			}
+		);
+
+		$after = $saved ? $this->app->cases->find( $client_case->id ) : null;
+
+		if ( null === $after ) {
+			return Errors::storage();
+		}
+
+		$this->app->audit->record( 'case.stages_edited', $client_case->id, 'case', $client_case->id, self::stage_changes( $stages, Stages::of( $after ), $edit['removed'] ), $now );
+
+		// A payment that now waits for a stage already done is due, as it would have been.
+		( new PlanService( $this->app ) )->catch_up_stages( $after, array_values( array_unique( $targets ) ) );
+
+		return $after;
+	}
+
+	/**
+	 * Where each stage taken out hands what was attached to it: the nearest
+	 * stage before it that stays, or the nearest after it when none does.
+	 *
+	 * @param int[] $ids     Stage ids in the order before the change.
+	 * @param int[] $removed Stages taken out.
+	 * @return array<int, int> Stage taken out => stage that receives.
+	 */
+	private static function heirs( array $ids, array $removed ): array {
+		$kept  = array_values( array_diff( $ids, $removed ) );
+		$heirs = array();
+
+		foreach ( $removed as $id ) {
+			$place  = (int) array_search( $id, $ids, true );
+			$before = array_values( array_filter( $kept, static fn( int $other ): bool => array_search( $other, $ids, true ) < $place ) );
+			$after  = array_values( array_diff( $kept, $before ) );
+
+			$heirs[ $id ] = array() !== $before ? $before[ count( $before ) - 1 ] : $after[0];
+		}
+
+		return $heirs;
+	}
+
+	/**
+	 * What an edit of the stages changed, for the case log.
+	 *
+	 * @param Stages $before  Stages before.
+	 * @param Stages $after   Stages after.
+	 * @param int[]  $removed Stages taken out.
+	 * @return array<string, mixed>
+	 */
+	private static function stage_changes( Stages $before, Stages $after, array $removed ): array {
+		$changes = array();
+		$added   = array_diff( $after->ids(), $before->ids() );
+		$renamed = array();
+
+		foreach ( array_intersect( $after->ids(), $before->ids() ) as $id ) {
+			if ( $before->name( $id ) !== $after->name( $id ) ) {
+				$renamed[] = $before->name( $id ) . ' → ' . $after->name( $id );
+			}
+		}
+
+		if ( array() !== $added ) {
+			$changes['added'] = array_values( array_map( array( $after, 'name' ), $added ) );
+		}
+
+		if ( array() !== $removed ) {
+			$changes['removed'] = array_values( array_map( array( $before, 'name' ), $removed ) );
+		}
+
+		if ( array() !== $renamed ) {
+			$changes['renamed'] = $renamed;
+		}
+
+		if ( array_values( array_intersect( $before->ids(), $after->ids() ) ) !== array_values( array_intersect( $after->ids(), $before->ids() ) ) ) {
+			$changes['order'] = array_values( $after->names() );
+		}
+
+		return $changes;
 	}
 
 	/**
@@ -222,7 +395,7 @@ final class CaseService {
 			return $client_case;
 		}
 
-		return $this->save( $client_case, array( 'stages' => (string) wp_json_encode( $stages ) ), $actor, 'case.schedule' );
+		return $this->save( $client_case, array( 'stages' => $client_case->stages_json( $stages ) ), $actor, 'case.schedule' );
 	}
 
 	/**

@@ -207,7 +207,7 @@ final class Settings {
 			// The office's payment plan for a new case (spec 21): empty until the office sets it.
 			'plan_template'        => array(),
 			// Typical length of each stage in weeks, for a new case's timeline (spec 22.5): 0 until the office sets it.
-			'schedule_weeks'       => array_fill( 1, Stages::COUNT, 0 ),
+			'schedule_weeks'       => array_fill( 1, Stages::BUILT_IN, 0 ),
 			'subcategories'        => array(
 				'consultants' => array(
 					'consultants-structure' => __( 'קונסטרוקציה', 'diromax-portal' ),
@@ -430,7 +430,7 @@ final class Settings {
 	private static function weeks_from( mixed $value ): array {
 		$weeks = array();
 
-		for ( $stage = 1; $stage <= Stages::COUNT; $stage++ ) {
+		for ( $stage = 1; $stage <= Stages::BUILT_IN; $stage++ ) {
 			$weeks[ $stage ] = self::int_in( is_array( $value ) ? ( $value[ $stage ] ?? null ) : null, 0, Timeline::MAX_WEEKS, 0 );
 		}
 
@@ -456,7 +456,7 @@ final class Settings {
 			$trigger = in_array( $row['trigger_on'] ?? '', array( 'stage', 'manual' ), true ) ? (string) $row['trigger_on'] : '';
 			$kind    = in_array( $row['kind'] ?? '', array( 'percent', 'fixed' ), true ) ? (string) $row['kind'] : '';
 			$pay_to  = 'supplier' === ( $row['pay_to'] ?? '' ) ? 'supplier' : 'diromax';
-			$stage   = self::int_in( $row['stage'] ?? null, 1, Stages::COUNT, 0 );
+			$stage   = self::int_in( $row['stage'] ?? null, 1, Stages::BUILT_IN, 0 );
 			$amount  = self::int_in( $row['amount'] ?? null, 0, Money::MAX, 0 );
 			$percent = self::int_in( $row['percent'] ?? null, 0, Money::BPS_WHOLE, 0 );
 			$payee   = 'supplier' === $pay_to && is_string( $row['payee'] ?? null ) ? mb_substr( Text::line( $row['payee'] ), 0, 120 ) : '';

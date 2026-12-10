@@ -13,6 +13,8 @@ use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Data\DocumentRecord;
 use Diromax\Portal\Domain\BudgetTemplate;
 use Diromax\Portal\Domain\PaymentPlan;
+use Diromax\Portal\Domain\StageEdit;
+use Diromax\Portal\Domain\StageProgress;
 use Diromax\Portal\Domain\Text;
 use Diromax\Portal\Plugin;
 use Diromax\Portal\Portal\Router;
@@ -62,6 +64,7 @@ final class Actions {
 		'member_mode'         => array( array( 'user_id', 'mode' ), array() ),
 		'invite'              => array( array( 'user_id' ), array() ),
 		'save_budget'         => array( array(), array() ),
+		'edit_stages'         => array( array(), array() ),
 		'add_entry'           => array( array( 'type', 'status', 'entry_date', 'due_date', 'amount', 'vat_mode', 'category', 'payee', 'description', 'funding', 'pay_to', 'method', 'reference', 'visible', 'notify' ), array( 'payment_details', 'internal_note' ) ),
 		'update_entry'        => array( array( 'entry_id', 'status', 'entry_date', 'due_date', 'amount', 'vat_mode', 'category', 'payee', 'description', 'funding', 'pay_to', 'method', 'reference', 'visible', 'notify' ), array( 'payment_details', 'internal_note' ) ),
 		'void_entry'          => array( array( 'entry_id', 'reason', 'notify' ), array() ),
@@ -198,6 +201,7 @@ final class Actions {
 			'member_mode'         => $this->member_mode( $client_case, $input, $actor ),
 			'invite'              => $this->invite( $client_case, $input, $actor ),
 			'save_budget'         => $this->save_budget( $client_case, $actor ),
+			'edit_stages'         => $this->edit_stages( $client_case, $actor ),
 			'add_entry'           => $this->add_entry( $client_case, $input, $actor ),
 			'update_entry'        => $this->update_entry( $client_case, $input, $actor ),
 			'void_entry'          => $this->void_entry( $client_case, $input, $actor ),
@@ -315,7 +319,7 @@ final class Actions {
 		foreach ( (array) $raw as $stage => $value ) {
 			$stage = absint( $stage );
 
-			if ( $stage >= 1 && $stage <= Stages::COUNT ) {
+			if ( $stage >= 1 && $stage <= StageProgress::MAX_ID ) {
 				$dates[ $stage ] = sanitize_text_field( is_string( $value ) ? $value : '' );
 			}
 		}
@@ -572,6 +576,50 @@ final class Actions {
 		}
 
 		$this->finish( $client_case, 'budget', $this->app->case_service->save_budget( $client_case, $input, $actor ), $saved, 'budget', $input );
+	}
+
+	/**
+	 * Save the stage form of a case (spec 42).
+	 *
+	 * @param CaseRecord $client_case Case.
+	 * @param int        $actor       Acting user.
+	 */
+	private function edit_stages( CaseRecord $client_case, int $actor ): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified in handle().
+		$raw  = isset( $_POST['stages'] ) && is_array( $_POST['stages'] ) ? wp_unslash( $_POST['stages'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized in stage_input().
+		$move = isset( $_POST['move'] ) ? sanitize_text_field( wp_unslash( $_POST['move'] ) ) : '';
+		// phpcs:enable
+		$input = self::stage_input( is_array( $raw ) ? $raw : array(), $move );
+		$saved = '' !== $input['move'] ? __( 'הסדר עודכן והשלבים נשמרו.', 'diromax-portal' ) : __( 'השלבים נשמרו.', 'diromax-portal' );
+
+		$this->finish( $client_case, 'details', $this->app->case_service->edit_stages( $client_case, $input, $actor ), $saved, 'stages', $input, true );
+	}
+
+	/**
+	 * Stage form rows, sanitized and flattened for StageEdit.
+	 *
+	 * @param array<mixed> $raw  Posted rows: stage id or "add" => fields.
+	 * @param string       $move Posted move button.
+	 * @return array<string, string>
+	 */
+	private static function stage_input( array $raw, string $move ): array {
+		$input = array( 'move' => 1 === preg_match( '/^[0-9]{1,3}:(up|down)$/', $move ) ? $move : '' );
+
+		foreach ( array_slice( $raw, 0, StageEdit::MAX + 1, true ) as $key => $fields ) {
+			$key = 'add' === $key ? 'add' : (string) absint( $key );
+
+			if ( '0' === $key || ! is_array( $fields ) ) {
+				continue;
+			}
+
+			foreach ( array( 'name', 'about', 'remove' ) as $name ) {
+				if ( isset( $fields[ $name ] ) && is_string( $fields[ $name ] ) ) {
+					$input[ $key . '.' . $name ] = sanitize_text_field( $fields[ $name ] );
+				}
+			}
+		}
+
+		return $input;
 	}
 
 	/**
@@ -933,7 +981,7 @@ final class Actions {
 				continue;
 			}
 
-			$checked = PaymentPlan::validate( $input, Stages::COUNT, false );
+			$checked = PaymentPlan::validate( $input, Stages::built_in()->ids(), false );
 
 			if ( null !== $checked['fields'] ) {
 				$keep[] = $checked['fields'];
@@ -1163,8 +1211,9 @@ final class Actions {
 	 * @param string                $success Success message.
 	 * @param string                $form    Form key for field errors.
 	 * @param array<string, string> $old     Submitted values.
+	 * @param bool                  $stay    Back to the form after a save too (forms used again and again).
 	 */
-	private function finish( CaseRecord $client_case, string $tab, mixed $result, string $success, string $form = '', array $old = array() ): never {
+	private function finish( CaseRecord $client_case, string $tab, mixed $result, string $success, string $form = '', array $old = array(), bool $stay = false ): never {
 		if ( $result instanceof WP_Error ) {
 			Flash::set( 'error', $result->get_error_message(), Errors::fields( $result ), $old, $form );
 		} else {
@@ -1175,7 +1224,7 @@ final class Actions {
 			self::redirect( Admin::page_url( Admin::PAGE_DASHBOARD ) );
 		}
 
-		self::redirect( Admin::case_url( $client_case->id, $tab ) . ( '' !== $form && $result instanceof WP_Error ? '#form-' . $form : '' ) );
+		self::redirect( Admin::case_url( $client_case->id, $tab ) . ( '' !== $form && ( $stay || $result instanceof WP_Error ) ? '#form-' . $form : '' ) );
 	}
 
 	/**
