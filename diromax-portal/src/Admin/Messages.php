@@ -77,7 +77,18 @@ final class Messages {
 			'send:too_few'          => __( 'כדי לשלוח ללקוח צריך לפחות שתי הצעות.', 'diromax-portal' ),
 			'supplier:too_many'     => __( 'הגעתם למספר ההצעות המרבי בהשוואה (6).', 'diromax-portal' ),
 			'category:required'     => __( 'כדי לרשום התחייבות, ההשוואה צריכה סעיף בתקציב.', 'diromax-portal' ),
+			'stage.name:duplicate'  => __( 'כבר יש בתיק שלב בשם הזה. בוחרים שם אחר.', 'diromax-portal' ),
+			'stage.name:too_long'   => __( 'שם השלב: עד 60 תווים.', 'diromax-portal' ),
+			'stage.name:too_many'   => __( 'בתיק יכולים להיות עד 12 שלבים.', 'diromax-portal' ),
+			'stage.about:too_long'  => __( 'תיאור השלב: עד 200 תווים.', 'diromax-portal' ),
+			'stages:none_left'      => __( 'צריך להשאיר בתיק לפחות שלב אחד.', 'diromax-portal' ),
+			'stages:case_closed'    => __( 'התיק סגור, ואי אפשר לשנות בו את השלבים.', 'diromax-portal' ),
 		);
+
+		// Stage form rows (spec 42): "{id}.name" and "add.name" read alike.
+		if ( 1 === preg_match( '/^(?:\d{1,3}|add)\.(name|about)$/', $field, $match ) ) {
+			$field = 'stage.' . $match[1];
+		}
 
 		if ( isset( $specific[ $field . ':' . $code ] ) ) {
 			return $specific[ $field . ':' . $code ];

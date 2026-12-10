@@ -164,7 +164,7 @@ final class MailRenderer {
 				'intro'     => __( 'הודעה אוטומטית מהאזור האישי של הלקוחות.', 'diromax-portal' ),
 				'body'      => 'case-update',
 				'items'     => array( $card ),
-				'stages'    => Stages::names(),
+				'stages'    => Stages::defaults(),
 				'summary'   => null,
 				'cta'       => array(
 					'label' => __( 'לפתיחת התיק בלוח הניהול', 'diromax-portal' ),
@@ -321,7 +321,7 @@ final class MailRenderer {
 				'intro'     => $intro,
 				'body'      => 'case-update',
 				'items'     => array( $card ),
-				'stages'    => Stages::names(),
+				'stages'    => Stages::defaults(),
 				'summary'   => null,
 				'cta'       => array(
 					'label' => __( 'לתיק באזור האישי', 'diromax-portal' ),
@@ -352,7 +352,7 @@ final class MailRenderer {
 				'intro'     => __( 'המשימות שלך שהגיע מועדן, הפגישות של היום ומחר, והשלבים שעברו את היעד בתיקים שלך.', 'diromax-portal' ),
 				'body'      => 'case-update',
 				'items'     => $cards,
-				'stages'    => Stages::names(),
+				'stages'    => Stages::defaults(),
 				'summary'   => null,
 				'cta'       => array(
 					'label' => __( 'ללוח הבקרה', 'diromax-portal' ),
@@ -661,7 +661,7 @@ final class MailRenderer {
 				'intro'     => $copy['intro'],
 				'body'      => 'case-update',
 				'items'     => $items,
-				'stages'    => Stages::names(),
+				'stages'    => Stages::defaults(),
 				'summary'   => null === $summary ? null : self::summary_view( $summary ),
 				'cta'       => array(
 					'label' => __( 'לצפייה בתיק המלא', 'diromax-portal' ),

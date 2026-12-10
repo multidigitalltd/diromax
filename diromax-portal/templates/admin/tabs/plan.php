@@ -67,8 +67,8 @@ $dx_plan_fields = static function ( Form $form, ?array $payment ) use ( $view ):
 	<p class="dxa-field">
 		<label for="<?php echo esc_attr( $form->id( 'stage' ) ); ?>"><?php esc_html_e( 'השלב (לתשלום בסיום שלב)', 'diromax-portal' ); ?></label>
 		<select <?php echo $form->attrs( 'stage' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Form::attrs(). ?>>
-			<?php foreach ( (array) $view['stages'] as $number => $name ) : ?>
-				<option value="<?php echo esc_attr( (string) $number ); ?>"<?php selected( $value( 'stage', (string) ( $payment['stage'] ?? 1 ) ), (string) $number ); ?>><?php echo esc_html( $number . '. ' . $name ); ?></option>
+			<?php foreach ( (array) $view['stages'] as $number => $label ) : ?>
+				<option value="<?php echo esc_attr( (string) $number ); ?>"<?php selected( $value( 'stage', (string) ( $payment['stage'] ?? array_key_first( (array) $view['stages'] ) ) ), (string) $number ); ?>><?php echo esc_html( (string) $label ); ?></option>
 			<?php endforeach; ?>
 		</select>
 		<?php $form->print_error( 'stage' ); ?>

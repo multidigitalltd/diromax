@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Diromax\Portal\Tests\Unit;
 
+use Diromax\Portal\Data\CaseRecord;
 use Diromax\Portal\Domain\StageProgress;
 use Diromax\Portal\Domain\StageStatus;
 use PHPUnit\Framework\TestCase;
@@ -116,10 +117,28 @@ final class StageProgressTest extends TestCase {
 		$this->assertSame( 1, StageProgress::lead( self::stages( 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped' ) ) );
 	}
 
+	public function test_the_case_order_decides_not_the_stage_id(): void {
+		$stages = array(
+			3 => self::stages( 'pending' )[1],
+			9 => self::stages( 'pending' )[1],
+			1 => self::stages( 'pending' )[1],
+		);
+
+		$this->assertSame( 3, StageProgress::lead( $stages ), 'A new case starts at the first stage in its order (spec 42).' );
+
+		$moved = StageProgress::advance( $stages, 9, self::TODAY );
+
+		$this->assertSame( array( 3, 9, 1 ), array_keys( $moved ), 'The order is kept.' );
+		$this->assertSame( array( 'done', 'active', 'pending' ), self::statuses( $moved ), 'Stages before it in the order are done; stages after it wait.' );
+		$this->assertSame( 9, StageProgress::lead( $moved ) );
+		$this->assertSame( $stages, StageProgress::advance( $stages, 4, self::TODAY ), 'A stage the case does not have changes nothing.' );
+	}
+
 	public function test_tally_counts_done_stages_out_of_those_that_count(): void {
 		$tally = static fn( array $stages ): array => array_values( StageProgress::tally( $stages ) );
 
-		$this->assertSame( array( 0, 7 ), $tally( array() ), 'A new case: nothing done, all seven count.' );
+		$this->assertSame( array( 0, 7 ), $tally( CaseRecord::default_stages() ), 'A new case: nothing done, all seven count.' );
+		$this->assertSame( array( 0, 0 ), $tally( array() ) );
 		$this->assertSame( array( 2, 7 ), $tally( self::stages( 'done', 'done', 'active', 'pending', 'pending', 'pending', 'pending' ) ) );
 		$this->assertSame( array( 5, 6 ), $tally( self::stages( 'done', 'done', 'done', 'done', 'skipped', 'done', 'active' ) ), 'A stage that is not relevant counts in neither.' );
 		$this->assertSame( array( 0, 0 ), $tally( self::stages( 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped' ) ) );
@@ -143,7 +162,9 @@ final class StageProgressTest extends TestCase {
 		);
 		$this->assertSame( array(), StageProgress::parse( '' ) );
 
-		foreach ( array( '8:active', '0:done', 'x:done', '2:started', '2', '2:done:1', '2:done,2:active', '-1:done' ) as $bad ) {
+		$this->assertSame( array( 8 => StageStatus::Active ), StageProgress::parse( '8:active' ), 'A stage added to the case (spec 42).' );
+
+		foreach ( array( '251:active', '0:done', 'x:done', '2:started', '2', '2:done:1', '2:done,2:active', '-1:done' ) as $bad ) {
 			$this->assertNull( StageProgress::parse( $bad ), $bad );
 		}
 	}
@@ -170,7 +191,7 @@ final class StageProgressTest extends TestCase {
 			StageProgress::parse_dues( '1:2027-01-31,2:' )
 		);
 
-		foreach ( array( '1:2027-02-30', '8:2027-01-01', '1:31/01/2027', '1:2027-01-01,1:', 'x:2027-01-01', '1' ) as $bad ) {
+		foreach ( array( '1:2027-02-30', '251:2027-01-01', '1:31/01/2027', '1:2027-01-01,1:', 'x:2027-01-01', '1' ) as $bad ) {
 			$this->assertNull( StageProgress::parse_dues( $bad ), $bad );
 		}
 

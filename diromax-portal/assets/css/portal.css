@@ -202,6 +202,7 @@
   .dxp-stage:nth-child(5) .dxp-stage__n { animation-delay: .24s; }
   .dxp-stage:nth-child(6) .dxp-stage__n { animation-delay: .3s; }
   .dxp-stage:nth-child(7) .dxp-stage__n { animation-delay: .36s; }
+  .dxp-stage:nth-child(n+8) .dxp-stage__n { animation-delay: .42s; }
 }
 @keyframes dxp-rise { from { transform: translateY(14px) scaleY(.35); } }
 

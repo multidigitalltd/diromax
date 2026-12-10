@@ -189,7 +189,7 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertStringContainsString( 'אנחנו עכשיו בשלב', $now );
 		$this->assertMatchesRegularExpression( '#שלב <span class="dxp-num">03</span> מתוך <span class="dxp-num">07</span>#u', $now );
 		$this->assertStringContainsString( '<h2 class="dxp-now__t">ליווי תכנוני — אדריכל ויועצים</h2>', $html );
-		$this->assertStringContainsString( Stages::about( 3 ), $html, 'What happens in the stage, in the words of the home page.' );
+		$this->assertStringContainsString( Stages::built_in()->about( 3 ), $html, 'What happens in the stage, in the words of the home page.' );
 		$this->assertMatchesRegularExpression( '#<span class="dxp-num">2</span> מתוך <span class="dxp-num">7</span> שלבים הושלמו#u', $html );
 		$this->assertStringContainsString( '<span class="dxp-progress__bar" aria-hidden="true"><i style="width:28%"></i></span>', $html );
 	}
@@ -228,8 +228,8 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertSame( 7, substr_count( $about, '<li class="dxp-about__item' ) );
 
 		foreach ( range( 1, 7 ) as $number ) {
-			$this->assertStringContainsString( Stages::name( $number ), $about );
-			$this->assertStringContainsString( Stages::about( $number ), $about );
+			$this->assertStringContainsString( Stages::built_in()->name( $number ), $about );
+			$this->assertStringContainsString( Stages::built_in()->about( $number ), $about );
 		}
 	}
 

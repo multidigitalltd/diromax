@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
 final class CaseCells {
 
 	/**
-	 * Where the case stands, with a seven-step strip.
+	 * Where the case stands, with a strip of its stages.
 	 *
 	 * @param CaseRecord $item Case.
 	 * @return string
@@ -32,14 +32,14 @@ final class CaseCells {
 	public static function stage( CaseRecord $item ): string {
 		return sprintf(
 			'<span class="dxa-cell-stack"><span>%1$s</span>%2$s</span>',
-			esc_html( Stages::summary( $item->stages ) ),
+			esc_html( Stages::of( $item )->summary( $item->stages ) ),
 			self::strip( $item )
 		);
 	}
 
 	/**
-	 * Seven segments, one per stage, coloured by status. Decorative: the
-	 * text next to it says the same.
+	 * One segment per stage, in the case's order, coloured by status.
+	 * Decorative: the text next to it says the same.
 	 *
 	 * @param CaseRecord $item Case.
 	 * @return string
@@ -52,8 +52,8 @@ final class CaseCells {
 		);
 		$segments = '';
 
-		for ( $step = 1; $step <= Stages::COUNT; $step++ ) {
-			$segments .= '<i class="' . esc_attr( $classes[ $item->stages[ $step ]['status'] ?? '' ] ?? '' ) . '"></i>';
+		foreach ( $item->stages as $state ) {
+			$segments .= '<i class="' . esc_attr( $classes[ $state['status'] ] ?? '' ) . '"></i>';
 		}
 
 		return '<span class="dxa-mini" aria-hidden="true">' . $segments . '</span>';

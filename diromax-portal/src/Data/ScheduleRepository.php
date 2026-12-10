@@ -151,4 +151,36 @@ final class ScheduleRepository {
 			'sort'          => (int) $row['sort'],
 		);
 	}
+
+	/**
+	 * A stage was taken out of the case (spec 42): its milestones go to
+	 * another stage, and its own row (planned start, first date shown,
+	 * note) goes with the stage.
+	 *
+	 * @param int $case_id Case.
+	 * @param int $from    Stage taken out.
+	 * @param int $to      Stage the milestones go to.
+	 * @return bool False on a database error.
+	 */
+	public function move_stage( int $case_id, int $from, int $to ): bool {
+		$moved   = $this->db->update(
+			Schema::table( 'schedule' ),
+			array( 'stage' => $to ),
+			array(
+				'case_id' => $case_id,
+				'kind'    => 'milestone',
+				'stage'   => $from,
+			)
+		);
+		$dropped = $this->db->delete(
+			Schema::table( 'schedule' ),
+			array(
+				'case_id' => $case_id,
+				'kind'    => 'stage',
+				'stage'   => $from,
+			)
+		);
+
+		return false !== $moved && false !== $dropped;
+	}
 }

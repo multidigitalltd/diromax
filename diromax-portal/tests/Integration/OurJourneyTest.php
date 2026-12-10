@@ -148,7 +148,7 @@ final class OurJourneyTest extends PortalTestCase {
 
 		$first = $this->page( $case, $client );
 		$this->assertStringContainsString( 'data-dxp-cheer', $first );
-		$this->assertStringContainsString( 'שלב <span class="dxp-num">' . Stages::number( 2 ) . '</span> הושלם!', $first );
+		$this->assertStringContainsString( 'שלב <span class="dxp-num">' . Stages::built_in()->number( 2 ) . '</span> הושלם!', $first );
 		$this->assertStringContainsString( 'dxp-stage--cheer', $first, 'The floor of the stage lights up in the building.' );
 		$this->assertSame( array( $case->id => '2@' . $this->clock->today() ), get_user_meta( $client, StoryService::SEEN_META, true ) );
 
@@ -166,7 +166,7 @@ final class OurJourneyTest extends PortalTestCase {
 			$manager
 		);
 		$this->assertInstanceOf( CaseRecord::class, $next );
-		$this->assertStringContainsString( 'שלב <span class="dxp-num">' . Stages::number( 3 ) . '</span> הושלם!', $this->page( $next, $client ), 'The next stage done is cheered too.' );
+		$this->assertStringContainsString( 'שלב <span class="dxp-num">' . Stages::built_in()->number( 3 ) . '</span> הושלם!', $this->page( $next, $client ), 'The next stage done is cheered too.' );
 	}
 
 	public function test_staff_see_the_cheer_without_using_it_up(): void {

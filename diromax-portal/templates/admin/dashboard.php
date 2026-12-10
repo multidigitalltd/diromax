@@ -518,7 +518,7 @@ $header = array(
 							<span class="dxa-cases__m">
 								<?php
 								/* translators: 1: case number, 2: where the case stands, e.g. "03 · stage name". */
-								echo esc_html( sprintf( __( '%1$s · %2$s', 'diromax-portal' ), $active->number, Stages::summary( $active->stages ) ) );
+								echo esc_html( sprintf( __( '%1$s · %2$s', 'diromax-portal' ), $active->number, Stages::of( $active )->summary( $active->stages ) ) );
 								?>
 							</span>
 							<?php echo CaseCells::strip( $active ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in CaseCells. ?>

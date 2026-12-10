@@ -1,6 +1,7 @@
 <?php
 /**
- * Admin part: the case's seven stages, as the client sees them.
+ * Admin part: the case's stages, as the client sees them. Up to seven sit
+ * in one row; more are split into even rows.
  *
  * @package Diromax\Portal
  *
@@ -11,9 +12,12 @@
 declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
+
+$dxa_count = max( 1, count( $stages ) );
+$dxa_cols  = (int) ceil( $dxa_count / (int) ceil( $dxa_count / 7 ) );
 ?>
 <div class="dxa-steps-wrap">
-	<ol class="dxa-steps" aria-label="<?php esc_attr_e( 'שלבי התיק', 'diromax-portal' ); ?>">
+	<ol class="dxa-steps" style="--dxa-cols:<?php echo esc_attr( (string) $dxa_cols ); ?>" aria-label="<?php esc_attr_e( 'שלבי התיק', 'diromax-portal' ); ?>">
 		<?php foreach ( $stages as $dxa_stage ) : ?>
 			<li class="dxa-step dxa-step--<?php echo esc_attr( $dxa_stage['status'] ); ?><?php echo $dxa_stage['late'] ? ' is-late' : ''; ?>"<?php echo $dxa_stage['current'] ? ' aria-current="step"' : ''; ?>>
 				<span class="dxa-step__n"><?php echo esc_html( $dxa_stage['number'] ); ?><?php echo 'done' === $dxa_stage['status'] ? ' <span aria-hidden="true">✓</span>' : ''; ?></span>

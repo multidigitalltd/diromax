@@ -267,7 +267,7 @@ final class WeeklySummaryTest extends PortalTestCase {
 		$message = $this->mails[0]['message'];
 		$this->assertStringContainsString( 'שלבים שהושלמו', $message );
 		$this->assertStringContainsString( 'שלבים שהתחילו', $message );
-		$this->assertSame( 1, substr_count( $message, esc_html( Stages::name( 1 ) ) ), 'A stage that started and finished in the week is named once, as finished.' );
+		$this->assertSame( 1, substr_count( $message, esc_html( Stages::built_in()->name( 1 ) ) ), 'A stage that started and finished in the week is named once, as finished.' );
 	}
 
 	public function test_what_is_new_counts_even_after_a_long_history(): void {

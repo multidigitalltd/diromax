@@ -93,13 +93,14 @@ final class ScheduleService {
 			return Errors::invalid( array( 'start_on' => 'date' ) );
 		}
 
-		$plan = Timeline::from_weeks( $start, Settings::all()['schedule_weeks'] );
+		$client_case = $this->app->cases->find( $client_case->id ) ?? $client_case;
+		$weeks       = Settings::all()['schedule_weeks'];
+		// The case's stages in its order; a stage the office added has no typical length.
+		$plan = Timeline::from_weeks( $start, array_map( static fn( int $id ): int => (int) ( $weeks[ $id ] ?? 0 ), array_combine( array_keys( $client_case->stages ), array_keys( $client_case->stages ) ) ) );
 
 		if ( array() === $plan ) {
 			return Errors::invalid( array( 'start_on' => 'no_weeks' ) );
 		}
-
-		$client_case = $this->app->cases->find( $client_case->id ) ?? $client_case;
 
 		return $this->apply(
 			$client_case,
@@ -328,7 +329,7 @@ final class ScheduleService {
 		$now   = $this->app->clock->mysql();
 		$moved = array();
 
-		for ( $stage = 1; $stage <= StageProgress::COUNT; $stage++ ) {
+		foreach ( array_keys( $saved->stages ) as $stage ) {
 			$row   = $rows[ $stage ] ?? null;
 			$end   = $saved->stages[ $stage ]['due'];
 			$first = $row['first_ends_on'] ?? null;
@@ -431,7 +432,7 @@ final class ScheduleService {
 			'errors' => array(),
 		);
 
-		for ( $stage = 1; $stage <= StageProgress::COUNT; $stage++ ) {
+		foreach ( array_unique( array_merge( array_keys( $starts ), array_keys( $ends ) ) ) as $stage ) {
 			$start = trim( $starts[ $stage ] ?? '' );
 			$end   = trim( $ends[ $stage ] ?? '' );
 
@@ -481,7 +482,7 @@ final class ScheduleService {
 			$errors['label'] = 'too_long';
 		}
 
-		if ( $stage < 1 || $stage > StageProgress::COUNT ) {
+		if ( ! isset( $client_case->stages[ $stage ] ) ) {
 			$errors['stage'] = 'invalid';
 		}
 
@@ -570,7 +571,7 @@ final class ScheduleService {
 		$rows   = $this->stage_rows( $client_case->id );
 		$starts = array();
 
-		for ( $stage = 1; $stage <= StageProgress::COUNT; $stage++ ) {
+		foreach ( array_keys( $client_case->stages ) as $stage ) {
 			$starts[ $stage ] = $rows[ $stage ]['starts_on'] ?? null;
 		}
 
@@ -599,6 +600,7 @@ final class ScheduleService {
 		}
 
 		$stage_rows = self::by_stage( $all );
+		$names      = Stages::of( $client_case );
 
 		foreach ( $client_case->stages as $number => $state ) {
 			if ( ! $staff && StageStatus::Skipped->value === $state['status'] ) {
@@ -632,7 +634,7 @@ final class ScheduleService {
 			$rows[] = array(
 				'key'          => $key,
 				'number'       => $number,
-				'label'        => Stages::name( $number ),
+				'label'        => $names->name( $number ),
 				'status'       => $state['status'],
 				'status_label' => Labels::stage_statuses()[ $state['status'] ] ?? '',
 				'start'        => $start,

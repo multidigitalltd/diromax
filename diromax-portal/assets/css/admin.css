@@ -168,7 +168,7 @@
 
 /* ---------- Stage tracker ---------- */
 .dxa-steps-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0 0 24px; }
-.dxa-steps { width: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; overflow: hidden; background: var(--a-white); border: 1px solid var(--a-card-line); border-radius: var(--a-r); box-shadow: var(--a-shadow); }
+.dxa-steps { width: 100%; display: grid; grid-template-columns: repeat(var(--dxa-cols, 7), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; overflow: hidden; background: var(--a-white); border: 1px solid var(--a-card-line); border-radius: var(--a-r); box-shadow: var(--a-shadow); }
 .dxa-step { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; padding: 12px 14px; border-top: 4px solid var(--a-line-soft); }
 .dxa-step + .dxa-step { border-inline-start: 1px solid var(--a-line-soft); }
 .dxa-step__n { font-family: var(--a-font-num); font-size: 18px; font-weight: 800; color: var(--a-muted); }
@@ -237,7 +237,7 @@
 .dxa-screen .wrap.dxa .dxa-cases__t:hover { color: var(--a-blue); text-decoration: underline; }
 .dxa-cases__m, .dxa-cases__b { font-size: 12.5px; color: var(--a-muted); }
 .dxa-cases__b .dxa-bar { margin: 2px 0 4px; }
-.dxa-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.dxa-mini { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
 .dxa-mini i { height: 5px; border-radius: var(--a-pill); background: var(--a-line-soft); }
 .dxa-mini i.is-done { background: var(--a-blue); }
 .dxa-mini i.is-now { background: var(--a-orange); }
@@ -349,6 +349,11 @@
 .dxa-budget__moves { display: inline-flex; gap: 4px; }
 .dxa-budget__moves .button { min-width: 32px; min-height: 32px; }
 .dxa-budget tfoot th, .dxa-budget tfoot td { border-top: 2px solid var(--a-card-line); }
+/* The stage form of one case (spec 42): name, description, order, removal. */
+.dxa-stage-edit__table th[scope="row"] { min-width: 200px; }
+.dxa-stage-edit__table input[type="text"] { width: 100%; }
+.dxa-stage-edit__table td:nth-child(3) { min-width: 240px; }
+.dxa-stage-edit__n { width: 3em; font-family: var(--a-font-num); font-weight: 800; color: var(--a-muted); }
 
 .dxa-screen .wrap.dxa form > h2, .dxa-screen .wrap.dxa .dxa-panel > h2, .dxa-screen .wrap.dxa section > h2 { font-size: 18px; font-weight: 800; }
 .dxa-screen .wrap.dxa .form-table { margin: 0 0 24px; background: var(--a-white); border: 1px solid var(--a-line); }

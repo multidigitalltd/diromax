@@ -86,27 +86,38 @@ foreach ( $items as $index => $item ) :
 
 		<?php
 		if ( null !== $item->stage ) :
-			$current = (int) $item->stage;
+			// The case's own stages, in its order (spec 42); the built-in seven for older cards.
+			$current  = (int) $item->stage;
+			$dx_names = array() !== $item->stage_names ? $item->stage_names : $stages;
+			$dx_ids   = array_keys( $dx_names );
+			$dx_place = array_search( $current, $dx_ids, true );
+			$dx_place = false === $dx_place ? 0 : (int) $dx_place + 1;
+			$dx_width = max( 4, intdiv( 92, max( 1, count( $dx_ids ) ) ) );
+			$dx_last  = count( $dx_ids ) - 1;
 			?>
 		<tr><td style="padding:16px 22px 4px;">
 			<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl"><tr>
-				<?php for ( $n = 1; $n <= 7; $n++ ) : ?>
+				<?php foreach ( $dx_ids as $dx_index => $n ) : ?>
 					<?php
-					$step_status = $item->progress[ $n ] ?? ( $n < $current ? 'done' : ( $n === $current ? 'active' : 'pending' ) );
+					$step_status = $item->progress[ $n ] ?? ( $dx_index + 1 < $dx_place ? 'done' : ( $n === $current ? 'active' : 'pending' ) );
 					$color       = 'done' === $step_status ? '#1d3a8f' : ( 'active' === $step_status ? '#ee7c1a' : '#d9deea' );
 					?>
-					<td class="dx-step-<?php echo esc_attr( $step_status ); ?>" width="13%" height="6" bgcolor="<?php echo esc_attr( $color ); ?>" style="height:6px;background:<?php echo esc_attr( $color ); ?>;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>
-					<?php if ( $n < 7 ) : ?>
+					<td class="dx-step-<?php echo esc_attr( $step_status ); ?>" width="<?php echo esc_attr( (string) $dx_width ); ?>%" height="6" bgcolor="<?php echo esc_attr( $color ); ?>" style="height:6px;background:<?php echo esc_attr( $color ); ?>;border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>
+					<?php if ( $dx_index < $dx_last ) : ?>
 						<td width="1%" style="font-size:0;line-height:0;">&nbsp;</td>
 					<?php endif; ?>
-				<?php endfor; ?>
+				<?php endforeach; ?>
 			</tr></table>
 		</td></tr>
 		<tr><td style="padding:4px 22px 4px;text-align:right;font-family:<?php echo esc_attr( $font ); ?>;font-size:14.5px;line-height:1.5;">
 			<span class="dx-text" style="color:#0c1330;font-weight:800;">
 				<?php
-				/* translators: 1: stage number, 2: stage name. */
-				echo esc_html( sprintf( __( 'שלב %1$s מתוך 07: %2$s', 'diromax-portal' ), str_pad( (string) $current, 2, '0', STR_PAD_LEFT ), (string) ( $stages[ $current ] ?? '' ) ) );
+				echo esc_html(
+					0 === $dx_place
+						? (string) ( $dx_names[ $current ] ?? '' )
+						/* translators: 1: stage number, 2: number of stages, 3: stage name. */
+						: sprintf( __( 'שלב %1$s מתוך %2$s: %3$s', 'diromax-portal' ), str_pad( (string) $dx_place, 2, '0', STR_PAD_LEFT ), str_pad( (string) count( $dx_ids ), 2, '0', STR_PAD_LEFT ), (string) ( $dx_names[ $current ] ?? '' ) )
+				);
 				?>
 			</span>
 		</td></tr>

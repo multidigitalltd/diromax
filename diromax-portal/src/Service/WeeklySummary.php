@@ -116,7 +116,7 @@ final class WeeklySummary {
 		}
 
 		// Staff see the photo from the portal; the email itself carries it inside.
-		$photo = null === $week['photo'] ? null : self::photo_view( $week['photo'], Router::photo_url( $week['photo']['public_id'], true ) );
+		$photo = null === $week['photo'] ? null : self::photo_view( $week['photo'], Router::photo_url( $week['photo']['public_id'], true ), Stages::of( $client_case ) );
 
 		return $this->app->renderer->weekly( $client_case, $week['cards'], $photo, __( 'שם הלקוח', 'diromax-portal' ), self::range( $from, $to ) )->html;
 	}
@@ -173,7 +173,7 @@ final class WeeklySummary {
 			}
 
 			$file   = null === $week['photo'] ? '' : ( new PhotoService( $this->app ) )->thumb_to_temp( $week['photo'] );
-			$photo  = '' === $file || null === $week['photo'] ? null : self::photo_view( $week['photo'], 'cid:' . self::CID );
+			$photo  = '' === $file || null === $week['photo'] ? null : self::photo_view( $week['photo'], 'cid:' . self::CID, Stages::of( $client_case ) );
 			$inline = null === $photo || null === $week['photo'] ? array() : array(
 				array(
 					'cid'  => self::CID,
@@ -285,6 +285,7 @@ final class WeeklySummary {
 			),
 			subject: '',
 			progress: Stages::statuses( $client_case->stages ),
+			stage_names: Stages::of( $client_case )->names(),
 		);
 
 		return array(
@@ -304,6 +305,7 @@ final class WeeklySummary {
 	private static function stages( CaseRecord $client_case, callable $in_days ): array {
 		$started = array();
 		$done    = array();
+		$names   = Stages::of( $client_case );
 
 		foreach ( $client_case->stages as $number => $state ) {
 			if ( StageStatus::Skipped->value === $state['status'] ) {
@@ -311,9 +313,9 @@ final class WeeklySummary {
 			}
 
 			if ( StageStatus::Done->value === $state['status'] && $in_days( $state['done'] ) ) {
-				$done[] = Stages::name( $number );
+				$done[] = $names->name( $number );
 			} elseif ( $in_days( $state['started'] ) ) {
-				$started[] = Stages::name( $number );
+				$started[] = $names->name( $number );
 			}
 		}
 
@@ -343,12 +345,13 @@ final class WeeklySummary {
 	 * The photo as the email shows it: no wider than the card, and a photo
 	 * taken upright no taller than a square.
 	 *
-	 * @param array  $photo Photo.
-	 * @param string $src   Where the email takes it from.
+	 * @param array  $photo  Photo.
+	 * @param string $src    Where the email takes it from.
+	 * @param Stages $stages The case's stages.
 	 * @return WeekPhoto
 	 * @phpstan-param PhotoRow $photo
 	 */
-	private static function photo_view( array $photo, string $src ): array {
+	private static function photo_view( array $photo, string $src, Stages $stages ): array {
 		$w     = max( 1, $photo['thumb_width'] );
 		$h     = max( 1, $photo['thumb_height'] );
 		$width = $w >= $h ? min( self::PHOTO_WIDTH, $w ) : min( $w, (int) round( self::PHOTO_WIDTH * $w / $h ) );
@@ -358,7 +361,7 @@ final class WeeklySummary {
 			'alt'     => $photo['caption'],
 			'caption' => $photo['caption'],
 			'date'    => Labels::date( $photo['taken_on'] ),
-			'stage'   => $photo['stage'] >= 1 ? Stages::name( $photo['stage'] ) : '',
+			'stage'   => $photo['stage'] >= 1 ? $stages->name( $photo['stage'] ) : '',
 			'width'   => $width,
 			'height'  => max( 1, (int) round( $width * $h / $w ) ),
 		);

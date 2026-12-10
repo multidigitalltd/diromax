@@ -89,11 +89,11 @@ final class PaymentPlan {
 	 * Check one payment of the plan form.
 	 *
 	 * @param array<string, string> $input        label, trigger_on, stage, trigger_date (Y-m-d), kind, value (shekels, or percent), pay_to, payee, days.
-	 * @param int                   $stages       Number of stages.
+	 * @param int[]                 $stages       Ids of the stages a payment can wait for.
 	 * @param bool                  $allow_dates  A date trigger is allowed (not in the office's template).
 	 * @return array{fields:PlanFields|null, errors:array<string, string>}
 	 */
-	public static function validate( array $input, int $stages, bool $allow_dates ): array {
+	public static function validate( array $input, array $stages, bool $allow_dates ): array {
 		$errors  = array();
 		$label   = Text::line( $input['label'] ?? '' );
 		$trigger = (string) ( $input['trigger_on'] ?? '' );
@@ -112,7 +112,7 @@ final class PaymentPlan {
 
 		if ( ! in_array( $trigger, self::TRIGGERS, true ) || ( 'date' === $trigger && ! $allow_dates ) ) {
 			$errors['trigger_on'] = 'invalid';
-		} elseif ( 'stage' === $trigger && ( $stage < 1 || $stage > $stages ) ) {
+		} elseif ( 'stage' === $trigger && ! in_array( $stage, $stages, true ) ) {
 			$errors['stage'] = 'invalid';
 		} elseif ( 'date' === $trigger && ! self::is_date( $date ) ) {
 			$errors['trigger_date'] = 'invalid';

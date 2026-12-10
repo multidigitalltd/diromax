@@ -331,15 +331,15 @@ final class PhotoService {
 	}
 
 	/**
-	 * The journal for a screen: stages that have photos, in order, each with
-	 * its photos by date.
+	 * The journal for a screen: stages that have photos, in the case's
+	 * order, each with its photos by date.
 	 *
 	 * @param CaseRecord $client_case  Case.
 	 * @param bool       $visible_only Only those shown to the client.
 	 * @return array<int, array{number:string, name:string, photos:array<int, array{id:int, date:string, iso:string, caption:string, alt:string, thumb:string, full:string, width:int, height:int, visible:bool}>}>
 	 */
 	public function journal( CaseRecord $client_case, bool $visible_only ): array {
-		$names   = Stages::names();
+		$stages  = Stages::of( $client_case );
 		$journal = array();
 
 		foreach ( $this->app->photos->for_case( $client_case->id, $visible_only ) as $photo ) {
@@ -347,8 +347,8 @@ final class PhotoService {
 
 			if ( ! isset( $journal[ $stage ] ) ) {
 				$journal[ $stage ] = array(
-					'number' => Stages::number( $stage ),
-					'name'   => (string) ( $names[ $stage ] ?? '' ),
+					'number' => $stages->number( $stage ),
+					'name'   => $stages->name( $stage ),
 					'photos' => array(),
 				);
 			}
@@ -361,7 +361,7 @@ final class PhotoService {
 				'iso'     => $photo['taken_on'],
 				'caption' => $photo['caption'],
 				/* translators: 1: stage name, 2: date. */
-				'alt'     => '' !== $photo['caption'] ? $photo['caption'] : sprintf( __( 'צילום מהשטח, %1$s, %2$s', 'diromax-portal' ), (string) ( $names[ $stage ] ?? '' ), $date ),
+				'alt'     => '' !== $photo['caption'] ? $photo['caption'] : sprintf( __( 'צילום מהשטח, %1$s, %2$s', 'diromax-portal' ), $stages->name( $stage ), $date ),
 				'thumb'   => Router::photo_url( $photo['public_id'], true ),
 				'full'    => Router::photo_url( $photo['public_id'], false ),
 				'width'   => $photo['thumb_width'],
@@ -369,6 +369,10 @@ final class PhotoService {
 				'visible' => $photo['visible'],
 			);
 		}
+
+		// The query sorts by stage id; the case's own order decides (spec 42).
+		$place = static fn( int $id ): int => $stages->has( $id ) ? $stages->place( $id ) : PHP_INT_MAX;
+		uksort( $journal, static fn( int $a, int $b ): int => $place( $a ) <=> $place( $b ) );
 
 		return array_values( $journal );
 	}
@@ -387,7 +391,7 @@ final class PhotoService {
 		$stage  = '' === $stage ? StageProgress::lead( $client_case->stages ) : (int) $stage;
 		$date   = trim( (string) ( $input['taken_on'] ?? '' ) );
 
-		if ( ! isset( Stages::names()[ $stage ] ) ) {
+		if ( ! Stages::of( $client_case )->has( $stage ) ) {
 			$errors['stage'] = 'invalid';
 		}
 

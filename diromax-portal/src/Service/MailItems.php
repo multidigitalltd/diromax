@@ -161,10 +161,10 @@ final class MailItems {
 			return null;
 		}
 
+		$stages  = Stages::of( $client_case );
 		$subject = null === $update['stage']
 			? __( 'עדכון מהשטח', 'diromax-portal' )
-			/* translators: 1: stage number, 2: stage name. */
-			: sprintf( __( 'התקדמנו לשלב %1$s: %2$s', 'diromax-portal' ), str_pad( (string) $update['stage'], 2, '0', STR_PAD_LEFT ), Stages::name( $update['stage'] ) );
+			: self::moved_to( $stages, $update['stage'] );
 
 		return new MailCard(
 			tone: 'teal',
@@ -177,7 +177,24 @@ final class MailItems {
 			link: null,
 			subject: $subject,
 			progress: null === $update['stage'] ? array() : Stages::statuses( $client_case->stages ),
+			stage_names: $stages->names(),
 		);
+	}
+
+	/**
+	 * "We moved on to stage 03: name", or just the name for a stage the
+	 * case no longer has.
+	 *
+	 * @param Stages $stages The case's stages.
+	 * @param int    $stage  Stage id.
+	 * @return string
+	 */
+	private static function moved_to( Stages $stages, int $stage ): string {
+		return '' === $stages->number( $stage )
+			/* translators: %s: stage name. */
+			? sprintf( __( 'התקדמנו לשלב: %s', 'diromax-portal' ), $stages->name( $stage ) )
+			/* translators: 1: stage number, 2: stage name. */
+			: sprintf( __( 'התקדמנו לשלב %1$s: %2$s', 'diromax-portal' ), $stages->number( $stage ), $stages->name( $stage ) );
 	}
 
 	/**
@@ -260,7 +277,7 @@ final class MailItems {
 			badge: __( 'צילומים חדשים', 'diromax-portal' ),
 			title: $title,
 			rows: array(
-				array( __( 'שלב', 'diromax-portal' ), Stages::label( $shown[0]['stage'] ) ),
+				array( __( 'שלב', 'diromax-portal' ), Stages::of( $client_case )->label( $shown[0]['stage'] ) ),
 				array( __( 'צולם', 'diromax-portal' ), Labels::date( $shown[0]['taken_on'] ) ),
 			),
 			amount: null,
@@ -271,7 +288,7 @@ final class MailItems {
 				'url'   => Router::case_url( $client_case, 'photos' ),
 			),
 			/* translators: %s: stage label. */
-			subject: sprintf( __( 'צילומים חדשים מהשטח: %s', 'diromax-portal' ), Stages::label( $shown[0]['stage'] ) ),
+			subject: sprintf( __( 'צילומים חדשים מהשטח: %s', 'diromax-portal' ), Stages::of( $client_case )->label( $shown[0]['stage'] ) ),
 		);
 	}
 

@@ -64,13 +64,15 @@ final class MorningSummary {
 		$rows  = array();
 
 		foreach ( $this->app->cases->active_for( $scope, self::CASE_LIMIT ) as $client_case ) {
+			$stages = Stages::of( $client_case );
+
 			foreach ( StageProgress::late( $client_case->stages, $today ) as $number ) {
 				$due    = (string) $client_case->stages[ $number ]['due'];
 				$rows[] = array(
 					'case_id'    => $client_case->id,
 					'case_title' => $client_case->title,
 					'number'     => $client_case->number,
-					'stage'      => Stages::label( $number ),
+					'stage'      => $stages->label( $number ),
 					'due'        => $due,
 					'days'       => intdiv( (int) strtotime( $today . ' UTC' ) - (int) strtotime( $due . ' UTC' ), DAY_IN_SECONDS ),
 				);
