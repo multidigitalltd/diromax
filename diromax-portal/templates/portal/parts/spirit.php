@@ -30,7 +30,6 @@ $dx_last = array() === $dx_vision ? '' : (string) array_pop( $dx_vision );
 		<div class="dxp-spirit__in<?php echo 0 === $dx_count ? ' dxp-spirit__in--solo' : ''; ?>">
 			<?php if ( '' !== $dx_last ) : ?>
 				<div class="dxp-spirit__say">
-					<p class="dxp-eyebrow"><?php esc_html_e( 'החזון שלנו', 'diromax-portal' ); ?></p>
 					<h2 class="dxp-spirit__t" id="dxp-spirit-title">
 						<?php foreach ( $dx_vision as $dx_line ) : ?>
 							<span class="dxp-spirit__l"><?php echo esc_html( (string) $dx_line ); ?></span>
@@ -60,7 +59,6 @@ $dx_last = array() === $dx_vision ? '' : (string) array_pop( $dx_vision );
 							<button type="button" class="dxp-notes__btn" data-dxp-notes-next aria-label="<?php esc_attr_e( 'הפתק הבא', 'diromax-portal' ); ?>">
 								<?php echo Icon::svg( 'next', 20 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from Icon. ?>
 							</button>
-							<span class="dxp-notes__at" aria-hidden="true"><span class="dxp-num" data-dxp-notes-at>1</span> / <span class="dxp-num"><?php echo esc_html( (string) $dx_count ); ?></span></span>
 						</div>
 					<?php endif; ?>
 				</div>

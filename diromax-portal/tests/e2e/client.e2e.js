@@ -111,7 +111,8 @@ async function dismissPrivacy(page) {
   await page.click('[data-dxp-notes-play]');
   check('…a button stops them turning', (await page.getAttribute('[data-dxp-notes-play]', 'aria-label')) === 'הפעלת החלפת הפתקים' && (await page.getAttribute('.dxp-notes__stack', 'aria-live')) === 'polite');
   await page.click('[data-dxp-notes-next]');
-  check('…and "next" puts the next note on top', (await page.textContent('.dxp-memo.is-on')) !== firstNote && (await page.textContent('[data-dxp-notes-at]')) === '2');
+  check('…and "next" puts the next note on top', (await page.textContent('.dxp-memo.is-on')) !== firstNote && ((await page.getAttribute('.dxp-memo.is-on', 'aria-label')) || '').startsWith('2 מתוך'));
+  check('…with no counter beside the buttons and no small title over the vision', (await page.locator('.dxp-notes__at').count()) === 0 && !(await page.textContent('.dxp-spirit')).includes('החזון שלנו'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   check('…with less motion asked for, they do not turn on their own', (await page.getAttribute('[data-dxp-notes-play]', 'aria-label')) === 'הפעלת החלפת הפתקים');

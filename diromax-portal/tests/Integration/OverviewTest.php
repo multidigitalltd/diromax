@@ -307,6 +307,8 @@ final class OverviewTest extends PortalTestCase {
 		$spirit = self::part( $html, 'dxp-spirit', 'section' );
 
 		$this->assertStringContainsString( 'aria-labelledby="dxp-spirit-title"', $html );
+		$this->assertStringNotContainsString( 'החזון שלנו', $spirit, 'No small title over the vision (1.31.1).' );
+		$this->assertStringNotContainsString( 'dxp-eyebrow', $spirit );
 		$this->assertMatchesRegularExpression( '#<h2 class="dxp-spirit__t" id="dxp-spirit-title">\s*<span class="dxp-spirit__l">שורה ראשונה</span>\s*<span class="dxp-spirit__l dxp-go">שורה שנייה</span>\s*</h2>#u', $html, 'The last line in orange.' );
 		$this->assertMatchesRegularExpression( '#<figure class="dxp-memo is-on">\s*<blockquote class="dxp-memo__q"><p>המשפט של היום.</p></blockquote>\s*<figcaption class="dxp-memo__by">צוות דירומקס</figcaption>#u', $html );
 		$this->assertNotSame( '', $spirit );
@@ -397,7 +399,8 @@ final class OverviewTest extends PortalTestCase {
 		$this->assertStringContainsString( 'data-dxp-notes-play data-dxp-stop="עצירת החלפת הפתקים" data-dxp-start="הפעלת החלפת הפתקים" aria-label="עצירת החלפת הפתקים"', $spirit, 'A way to stop what moves (WCAG 2.2.2).' );
 		$this->assertStringContainsString( 'data-dxp-notes-prev aria-label="הפתק הקודם"', $spirit );
 		$this->assertStringContainsString( 'data-dxp-notes-next aria-label="הפתק הבא"', $spirit );
-		$this->assertStringContainsString( '<span class="dxp-num">3</span>', $spirit );
+		$this->assertStringContainsString( 'aria-label="3 מתוך 3"', $spirit, 'A screen reader hears which note it is.' );
+		$this->assertStringNotContainsString( 'dxp-notes__at', $spirit, 'No counter beside the buttons (1.31.1).' );
 	}
 
 	public function test_the_texts_of_the_first_version_follow_the_new_ones_until_someone_edits_them(): void {
