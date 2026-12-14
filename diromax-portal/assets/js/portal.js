@@ -161,7 +161,6 @@
 			var play    = root.querySelector( '[data-dxp-notes-play]' );
 			var prev    = root.querySelector( '[data-dxp-notes-prev]' );
 			var next    = root.querySelector( '[data-dxp-notes-next]' );
-			var at      = root.querySelector( '[data-dxp-notes-at]' );
 			var calm    = !! ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches );
 			var index   = 0;
 			var stopped = calm;
@@ -182,10 +181,6 @@
 				notes[ index ].classList.remove( 'is-on' );
 				index = ( to + notes.length ) % notes.length;
 				notes[ index ].classList.add( 'is-on' );
-
-				if ( at ) {
-					at.textContent = String( index + 1 );
-				}
 
 				if ( ! calm && notes[ index ].animate ) {
 					notes[ index ].animate(
